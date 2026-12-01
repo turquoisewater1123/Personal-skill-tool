@@ -50,8 +50,9 @@
 - 临时调试文件、中间图片、批量输出放临时目录（如 `/private/tmp/` 或项目 `.tmp/` 且入 `.gitignore`）；实现与测试记录放当前项目 `测试记录/` 目录；正式长期文档放 `docs/`；禁止随意散落到桌面或仓库根目录。
 - 非极小改动完成后必须做工程对账：新增／修改文件与职责、实际验证命令与结果、产物绝对路径、剩余风险。
 
-## 6. Skill、项目初始化与偏好沉淀
+## 6. Skill、工具链资产同步与偏好沉淀
 
 - 遇到对应场景优先调用统一管理的 Skill（`~/.agents/skills/`），修改或新增 Skill 必须走 `maintaining-skill-registry` 同步所有工具并更新总表。
 - 从零创建需长期维护的正式项目时，使用 `project-init` skill。
+- **个人工具链变更同步**：每当新增、修改或移除提示词、Skill、插件、MCP、自定义智能体、定时自动化或高频 CLI 工具链时，主动按 `Personal-skill-tool/prompts/sync-personal-toolkit-prompt.md` 归档至 `/Users/zzk/项目/Personal-skill-tool/`，完成脱敏校验与 `scripts/sync.sh` 全端同步。**仅限该私有仓库（`Personal-skill-tool` 的 `main` 分支）在通过脱敏与校验后可直接 `git commit` 并推送至 GitHub，无需二次确认**（其他所有业务仓库仍严格遵守 §3.3 的 Git 确认门禁）。
 - 发现稳定可复用的个人长期偏好时，可提炼依据与建议文本，经我确认后再更新到 `Personal-skill-tool/AGENTS.md` 并同步各工具。
