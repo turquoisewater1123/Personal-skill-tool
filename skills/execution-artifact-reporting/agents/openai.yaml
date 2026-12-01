@@ -1,0 +1,7 @@
+interface:
+  display_name: "Execution Artifact Reporting"
+  short_description: "临时产物、结果展示和完成对账规范"
+  default_prompt: "Use $execution-artifact-reporting to report generated artifacts, paths, verification results, and remaining risks."
+
+policy:
+  allow_implicit_invocation: true

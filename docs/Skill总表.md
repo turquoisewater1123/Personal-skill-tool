@@ -1,0 +1,88 @@
+# Skill 总表
+
+*最后更新：2026-12-01*  
+*维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
+
+## 一、目录约定
+
+| 用途 | 路径 | 说明 |
+| :--- | :--- | :--- |
+| Git 单一真源仓库 | `/Users/zzk/项目/Personal-skill-tool/` | 统一维护 `AGENTS.md`、`skills/`、`scripts/` 与 `archive/` |
+| 共享运行源（含 Antigravity） | `/Users/zzk/.agents/skills/` | 由 `sync.sh` 实体同步，Antigravity 直接挂载读取 |
+| Cursor 读取目录 | `/Users/zzk/.cursor/skills/` | 由 `sync.sh` 实体同步 |
+| Claude Code 读取目录 | `/Users/zzk/.claude/skills/` | 由 `sync.sh` 实体同步 |
+| Codex 读取目录 | `/Users/zzk/.codex/skills/` | 由 `sync.sh` 实体同步，**严禁 symlink** |
+| 全局 `AGENTS.md` | `~/.agents/AGENTS.md`、`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md`、`~/.gemini/config/GEMINI.md`、`~/.gemini/GEMINI.md` | 由 `sync.sh` 自动备份旧文件后实体同步 |
+| 公共契约目录 | `/Users/zzk/项目/公共契约/` | 存放跨项目公共规范与本总表 |
+
+## 二、公共契约文件
+
+| 文件 | 用途 |
+| :--- | :--- |
+| `/Users/zzk/项目/公共契约/Skill总表.md` | 记录所有统一管理的 skill、用途、路径、同步状态（与 `Personal-skill-tool/docs/Skill总表.md` 同步） |
+| `/Users/zzk/项目/公共契约/结构化日志/结构化日志公共契约-v1.md` | 跨项目结构化日志通用治理规则 |
+| `/Users/zzk/项目/公共契约/结构化日志/结构化日志项目表.md` | 已接入结构化日志治理的项目注册表 |
+| `/Users/zzk/项目/公共契约/结构化日志/项目/*.md` | ANPING、BridgeCap、地系梁、隧道破碎带、Algorithm Service、桥梁标高图纸复核的项目级日志维护 |
+
+## 三、同步规则
+
+- 新增或更新 skill 时，先在 `Personal-skill-tool/skills/` 修改，再执行 `python3 scripts/validate.py` 与 `bash scripts/sync.sh`。
+- 所有工具目录一律使用实体文件（Codex 严禁 symlink）。
+- 写完或更新本总表后必须读盘自检，确认改动真实落盘。
+- 所有 skill 不得授权自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
+- Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
+
+## 四、用户自主引导设计 Skill（12 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+
+| # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `algorithm-rule-governance` | 管理算法规则、阈值、兜底逻辑，防止样例补丁和无界黑名单 | OCR/CV/解析/评分算法新增规则或调阈值 | `skills/algorithm-rule-governance` | 全端实体同步；用户算法规则治理标准 |
+| 2 | `confirming-git-operations` | 在提交、推送、合并、PR 等 git 状态变更前确认用户授权 | 即将执行 commit/push/merge/rebase/PR/删分支 | `skills/confirming-git-operations` | 全端实体同步；用户硬安全门禁 |
+| 3 | `execution-artifact-reporting` | 管理临时产物、图片展示、日志/报告路径、`.tmp/handoffs/` 交接与完成对账 | 任务生成图片、报告、日志、临时输出 | `skills/execution-artifact-reporting` | 全端实体同步；2026-12-01 补充 `.tmp/handoffs/` 阶段交接说明 |
+| 4 | `feature-implementation-test-record` | 写代码同步维护「实现与测试记录」MD；默认放最小项目 `测试记录/` 且不提交 | 改代码、实现功能、修 bug、重构 | `skills/feature-implementation-test-record` | 全端实体同步；2026-12-01 瘦身：模板拆入 `references/record-template.md`，增加极小改动豁免，硬规则 100% 保留 |
+| 5 | `gitignore-project-hygiene` | 主动治理 `.gitignore` 与工程卫生（`.DS_Store`、`.env`、`.gitnexus/`、`测试记录/`、`docs/`、`tests/`） | 整理提交边界、发现本地脏产物或编辑 `.gitignore` | `skills/gitignore-project-hygiene` | 全端实体同步；用户 `.gitignore` 治理规范 |
+| 6 | `maintainable-code-architecture` | 通用代码工程质量规范（功能子包、600 行拆分、中文 Google 风格 docstring、普通 logger 门禁、结构化日志触发） | 实现/重构代码、拆包、改 public API、超 600 行、加日志/依赖/并发 | `skills/maintainable-code-architecture` | 全端实体同步；用户工程质量规范 |
+| 7 | `maintaining-skill-registry` | 维护 Skill 真源仓库、跨工具同步状态与本总表 | 新增、修改、同步、删除、校验 skill | `skills/maintaining-skill-registry` | 全端实体同步；2026-12-01 升级接入 `Personal-skill-tool` 与 `sync.sh` |
+| 8 | `python-environment-governance` | 审计 Python 解释器与依赖声明（Conda/venv/uv），设置文件与环境双确认门 | 创建、固定或调整 Python 环境与依赖清单 | `skills/python-environment-governance` | 全端实体同步；用户 Python 环境治理规范 |
+| 9 | `readable-multimodal-prompt` | 规范纯文本及多模态 Prompt 的完整可读正文与示例配对 | 写、改、优化或整理 Prompt／提示词 | `skills/readable-multimodal-prompt` | 全端实体同步；用户唯一正式 Prompt 编写规范 |
+| 10 | `software-copyright-materials` (`chinese-copyright-application`) | 生成中国软件著作权申请材料（登记表、前后各 30 页源码、说明书） | 申请软著、生成软著材料 | `skills/software-copyright-materials` | 全端实体同步；业务型个人 skill |
+| 11 | `structured-logging-governance` | 生产结构化日志治理执行规范，联动结构化日志公共契约与项目登记表 | 新增/修改/验证结构化日志、任务日志、进度事件 | `skills/structured-logging-governance` | 全端实体同步；用户结构化日志治理标准 |
+| 12 | `test-and-verification-governance` | 防止代码变更偷懒不测，治理临时与持久化测试归属及 `tests/` 结构 | 改代码决定验证方式、写测试或组织 `tests/` | `skills/test-and-verification-governance` | 全端实体同步；用户测试治理规范 |
+
+> **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
+
+## 五、开源或外部引入 Skill（14 个现役）
+
+| # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `project-init` | 从零初始化长期维护正式项目的目录骨架、`.gitignore` 与三份根文档模板（`AGENTS.md`/`README.md`/`ROADMAP.md`） | 从零新建长期维护项目 | `skills/project-init` | 全端实体同步；2026-12-01 吸收自 `agents-config-kit/rules/project-init.md` 并深度适配本地 `docs/`/`测试记录/`/`tests/` 规范 |
+| 2 | `gitnexus` | GitNexus 统一工作流（8 合 1 路由：CLI 索引、接入、探索、排障、影响面、重构、PR 审查、总览） | 使用 GitNexus 建索引、查调用链、影响分析或 PR 审查 | `skills/gitnexus` | 全端实体同步；2026-12-01 由原 8 个 `gitnexus-*` 合并为 1 个，子指南存于 `references/`；保留 `npx --no-install` 与 `--skip-agents-md` 补丁 |
+| 3 | `douyin-ide` | 使用 `douyinide` CLI 完成抖音开发者工具编译、预览、上传与模拟器调试 | 打开抖音项目、编译、扫码预览、上传、模拟器交互 | `skills/douyin-ide` | 全端实体同步；2026-12-01 补齐跨端同步与总表登记 |
+| 4 | `dashiai-ppt` | 生成可浏览器编辑并导出 PPTX/PDF 的网页 PPT | 制作可编辑网页 PPT / 演示文稿 | `skills/dashiai-ppt` | 全端实体同步；外部引入 `chuspeeism/dashi-ppt-skill`；2026-12-01 从 Codex 迁入统一真源 |
+| 5 | `decision-log` | 记录 AI 辅助开发中的关键人工决策、理由、备选方案与影响 | 记录架构选择、技术路线、产品取舍 | `skills/decision-log` | 全端实体同步；外部引入 `wenboxia/decision-log` |
+| 6 | `dependency-guard` | 安装/升级第三方依赖前扫描供应链风险、投毒、可疑维护者与替代方案 | 新增/升级 npm、pip、MCP、plugin 等依赖前 | `skills/dependency-guard` | 全端实体同步；外部引入 `aptratcn/skill-dependency-guard` |
+| 7 | `frontend-design` | 新建或重塑前端界面时提供高辨识度视觉设计指导 | 创建网页、React/Vue 界面、重做 UI | `skills/frontend-design` | 全端实体同步；Anthropic 官方 `frontend-design` |
+| 8 | `github-release` | 基于 git diff/tag 生成分类 Release Notes，显式确认后发布 Release | 生成 release notes / changelog / 准备发版 | `skills/github-release` | 全端实体同步；外部引入 `johankitti/github-release-skill` |
+| 9 | `markdown-to-word-textutil` | macOS 下用 `textutil` 将 Markdown 转为 `.doc` / `.docx` | `.md` 转 Word 交付物 | `skills/markdown-to-word-textutil` | 全端实体同步；外部引入（来源待确认） |
+| 10 | `mcp-builder` | 创建高质量 MCP Server（Python FastMCP / Node MCP SDK） | 构建 MCP server 封装外部 API 或本地工具 | `skills/mcp-builder` | 全端实体同步；Anthropic 官方 `mcp-builder` |
+| 11 | `repo-cartographer` | 快速梳理陌生仓库架构、入口、数据流与低风险修改路径 | 接手陌生仓库、改代码前定位入口 | `skills/repo-cartographer` | 全端实体同步；外部引入 `tieJason/codex-skill-repo-cartographer` |
+| 12 | `smart-screenshot-qa` | 结合 DOM、局部缩放与整页截图做高效前端视觉 QA | 浏览器视觉 QA、响应式检查 | `skills/smart-screenshot-qa` | 全端实体同步；外部引入 `tghoffdev/smart-screenshot-qa-skill` |
+| 13 | `worktrunk-project-workflow` | 用 Worktrunk 为并行任务创建独立 worktree 工作目录 | 并行开发、基于分支开独立工作目录 | `skills/worktrunk-project-workflow` | 全端实体同步；外部引入 |
+| 14 | `writing-skills` | 创建、编辑与校验 Skill 的精简执行规范（完整方法论拆入 `references/`） | 新增/修改/部署 skill | `skills/writing-skills` | 全端实体同步；2026-12-01 瘦身并接入 `Personal-skill-tool/scripts/sync.sh` |
+
+## 六、已退役归档 Skill（存于 `Personal-skill-tool/archive/`，不参与同步）
+
+面向 GPT Asra 6/6.2 与 Gemini 4 Neon 等前沿模型及现代宿主原生能力，以下 18 个 Skill 已于 2026-12-01 退役归档（随时可从 `archive/` 恢复）：
+
+- **无损升格进 `AGENTS.md`（1）**：`markdown-write-selfcheck`
+- **弱模型元拐杖（1）**：`using-superpowers`
+- **宿主原生编排已吞噬（5）**：`brainstorming`、`writing-plans`、`executing-plans`、`subagent-driven-development`、`dispatching-parallel-agents`
+- **前沿模型默认能力 + `AGENTS.md` 兜底（6）**：`systematic-debugging`、`test-driven-development`、`verification-before-completion`、`requesting-code-review`、`receiving-code-review`、`code-simplifier`
+- **重复、过重或强绑定插件（5）**：`finishing-a-development-branch`、`boost-prompt`、`prompt-clarity-review`、`frontend-app-builder`、`using-git-worktrees`
+
+## 七、非统一同步说明
+
+| 项 | 位置 | 说明 |
+| :--- | :--- | :--- |
+| Codex 系统内置 skill | `/Users/zzk/.codex/skills/.system/` | Codex 系统管理，`sync.sh` 自动排除 |
+| Codex 本地专用 skill：`hatch-pet` | `/Users/zzk/.codex/skills/hatch-pet` | Codex 本地娱乐插件，`sync.sh` 自动保留但不跨端同步 |

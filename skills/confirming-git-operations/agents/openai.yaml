@@ -1,0 +1,4 @@
+interface:
+  display_name: "Confirming Git Operations"
+  short_description: "Gate commit, push, merge, and PR actions"
+  default_prompt: "Use $confirming-git-operations before running any commit, push, merge, PR, or branch-changing git operation."

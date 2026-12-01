@@ -1,0 +1,7 @@
+interface:
+  display_name: "Algorithm Rule Governance"
+  short_description: "算法规则、阈值和兜底逻辑治理"
+  default_prompt: "Use $algorithm-rule-governance to evaluate whether heuristic rules, thresholds, and fallbacks are generic and validated."
+
+policy:
+  allow_implicit_invocation: true

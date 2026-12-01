@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test And Verification Governance"
+  short_description: "主动验证代码变更并治理测试产物的临时或持久化存储决策"
+  default_prompt: "Use this skill when changing code to decide how to test, whether to persist tests, and how to report verification."

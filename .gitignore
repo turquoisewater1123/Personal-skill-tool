@@ -1,0 +1,14 @@
+# OS & Editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local private overrides (optional)
+AGENTS.local.md
+
+# Temp & backups
+.tmp/
+*.bak.*
+__pycache__/
+*.pyc

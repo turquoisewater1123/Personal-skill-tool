@@ -1,0 +1,7 @@
+interface:
+  display_name: "Maintainable Code Architecture"
+  short_description: "文件模块日志协议依赖测试和并发规范"
+  default_prompt: "Use $maintainable-code-architecture before large code changes, package splits, dependency additions, concurrency work, or structured logging changes."
+
+policy:
+  allow_implicit_invocation: true

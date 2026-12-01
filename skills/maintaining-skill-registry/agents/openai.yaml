@@ -1,0 +1,7 @@
+interface:
+  display_name: "Maintaining Skill Registry"
+  short_description: "Keep the shared skill registry current"
+  default_prompt: "Use $maintaining-skill-registry when creating, updating, syncing, validating, or deleting skills."
+
+policy:
+  allow_implicit_invocation: true
