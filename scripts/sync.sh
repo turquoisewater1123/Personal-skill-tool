@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 一键将 Personal-skill-tool 的 AGENTS.md 与 skills/ 实体同步到本机所有已装 Coding 工具
+# 一键将 Personal-skill-tool 的全局规则、Skills、Codex 自定义智能体、AGV 插件与 Cursor User Rules
+# 实体同步到本机所有已装 Coding 工具。
 # 规则：
-#   1. 覆盖任意旧 AGENTS.md / CLAUDE.md / GEMINI.md 前自动带时间戳备份；
+#   1. 覆盖任意旧配置或 Cursor state.vscdb 前自动带时间戳备份；
 #   2. 所有工具统一使用实体文件复制（Codex 严禁 symlink）；
 #   3. Codex 目录自动保留 .system/ 与本地专用目录（如 hatch-pet）。
 
@@ -14,6 +15,9 @@ TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 SRC_AGENTS="${REPO_ROOT}/AGENTS.md"
 SRC_LOCAL="${REPO_ROOT}/AGENTS.local.md"
 SRC_SKILLS="${REPO_ROOT}/skills"
+SRC_CODEX_AGENTS="${REPO_ROOT}/codex/agents"
+SRC_CODEX_HOOKS="${REPO_ROOT}/codex/hooks"
+SRC_AGV_PLUGINS="${REPO_ROOT}/antigravity/plugins"
 SRC_REGISTRY="${REPO_ROOT}/docs/Skill总表.md"
 PUBLIC_CONTRACT_DIR="/Users/zzk/项目/公共契约"
 
@@ -68,6 +72,40 @@ sync_skills_dir() {
   echo "  [SYNC]   ${label} -> ${target} (${count} 个目录)"
 }
 
+sync_cursor_user_rules() {
+  local db="${HOME}/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
+  if [[ ! -f "${db}" ]]; then
+    return 0
+  fi
+  if pgrep -x Cursor >/dev/null 2>&1; then
+    echo "  [SKIP]   Cursor 正在运行，跳过直接写 state.vscdb（退出 Cursor 后重跑 sync.sh 即可自动写入 User Rules）"
+    return 0
+  fi
+
+  local backup="${db}.bak.${TIMESTAMP}"
+  cp -p "${db}" "${backup}"
+  echo "  [BACKUP] Cursor state.vscdb -> ${backup}"
+
+  python3 - "${db}" "${MERGED_AGENTS}" <<'PYEOF'
+import sqlite3, sys
+db_path, md_path = sys.argv[1], sys.argv[2]
+content = open(md_path, "r", encoding="utf-8").read()
+conn = sqlite3.connect(db_path)
+cur = conn.cursor()
+cur.execute(
+    "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
+    ("aicontext.personalContext", content),
+)
+conn.commit()
+row = cur.execute(
+    "SELECT length(value) FROM ItemTable WHERE key = ?",
+    ("aicontext.personalContext",),
+).fetchone()
+conn.close()
+print(f"  [SYNC]   Cursor User Rules (aicontext.personalContext) -> {db_path} ({row[0]} chars)")
+PYEOF
+}
+
 echo "=== 1. 同步共享真源 ~/.agents ==="
 sync_file_with_backup "${HOME}/.agents/AGENTS.md" "Shared AGENTS.md"
 sync_skills_dir "${HOME}/.agents/skills" "Shared skills (Antigravity 同步挂载)"
@@ -78,6 +116,17 @@ echo "=== 2. 同步各本地 Coding 工具 ==="
 if [[ -d "${HOME}/.gemini" ]]; then
   sync_file_with_backup "${HOME}/.gemini/config/GEMINI.md" "Antigravity GEMINI.md"
   sync_file_with_backup "${HOME}/.gemini/GEMINI.md" "Gemini CLI GEMINI.md"
+  if [[ -d "${SRC_AGV_PLUGINS}" ]]; then
+    mkdir -p "${HOME}/.gemini/config/plugins"
+    for pdir in "${SRC_AGV_PLUGINS}"/*; do
+      [[ -d "${pdir}" ]] || continue
+      pname="$(basename "${pdir}")"
+      mkdir -p "${HOME}/.gemini/config/plugins/${pname}"
+      rsync -a --copy-links --exclude='node_modules' --exclude='.DS_Store' \
+        "${pdir}/" "${HOME}/.gemini/config/plugins/${pname}/"
+      echo "  [SYNC]   Antigravity plugin -> ~/.gemini/config/plugins/${pname}"
+    done
+  fi
 fi
 
 # Codex（严禁 symlink，保留 .system 与 hatch-pet）
@@ -86,6 +135,17 @@ if [[ -d "${HOME}/.codex" ]]; then
   sync_skills_dir "${HOME}/.codex/skills" "Codex skills" \
     --exclude='.system/' \
     --exclude='hatch-pet/'
+  if [[ -d "${SRC_CODEX_AGENTS}" ]]; then
+    mkdir -p "${HOME}/.codex/agents"
+    rsync -a --copy-links --exclude='.DS_Store' "${SRC_CODEX_AGENTS}/" "${HOME}/.codex/agents/"
+    acount="$(find "${HOME}/.codex/agents" -maxdepth 1 -name '*.toml' | wc -l | tr -d ' ')"
+    echo "  [SYNC]   Codex custom agents -> ~/.codex/agents (${acount} 个)"
+  fi
+  if [[ -d "${SRC_CODEX_HOOKS}" ]]; then
+    mkdir -p "${HOME}/.codex/hooks"
+    rsync -a --copy-links --exclude='.DS_Store' "${SRC_CODEX_HOOKS}/" "${HOME}/.codex/hooks/"
+    echo "  [SYNC]   Codex hooks -> ~/.codex/hooks"
+  fi
 fi
 
 # Claude Code
@@ -97,7 +157,7 @@ fi
 # Cursor
 if [[ -d "${HOME}/.cursor" ]]; then
   sync_skills_dir "${HOME}/.cursor/skills" "Cursor skills"
-  echo "  [INFO]   Cursor 全局规则请在 Cursor Settings -> Rules 中粘贴 ${SRC_AGENTS}（Skills 已自动同步）"
+  sync_cursor_user_rules
 fi
 
 # OpenCode（如已安装）

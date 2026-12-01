@@ -1,0 +1,12 @@
+{
+  "name": "agy-glass-console",
+  "displayName": "Agy Glass Console",
+  "version": "1.0.0",
+  "description": "Local read-only Apple Liquid Glass context, prompt cache, and model telemetry workbench with native input Context Chip synchronization.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Agy Glass Console to inspect current context usage and cache hit rate",
+    "Check which files and tool calls consume the most tokens in this session",
+    "Prepare a pre-compaction handoff snapshot before context compaction"
+  ]
+}

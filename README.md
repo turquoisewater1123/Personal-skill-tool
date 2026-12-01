@@ -7,13 +7,20 @@
 ```text
 Personal-skill-tool/
 ├── AGENTS.md           # 跨工具全局规则单一真源
-├── skills/             # 精选且精简后的统一管理 Skill（24 个）
+├── skills/             # 精选且精简后的统一管理 Skill（26 个）
+├── codex/
+│   ├── agents/         # Codex 12 个自定义智能体提示词（*.toml）
+│   └── hooks/          # Codex 本地 hook 脚本（gitnexus 等）
+├── antigravity/
+│   └── plugins/        # Antigravity 插件源码（agy-glass-console、demolab）
 ├── docs/
-│   └── Skill总表.md    # Skill 注册与分类总表
+│   ├── Skill总表.md              # Skill 注册与分类总表
+│   ├── Codex智能体使用规则与分类.md # Codex 12 个智能体选型规则
+│   └── 环境与插件复刻清单.md      # Codex / AGV / Cursor / Claude 完整插件与 MCP 复刻清单
 ├── scripts/
-│   ├── sync.sh         # 一键同步本机所有已装 Coding 工具（自动带时间戳备份）
+│   ├── sync.sh         # 一键同步本机所有已装 Coding 工具（含 Cursor User Rules 自动写库与备份）
 │   └── validate.py     # 校验 Frontmatter、体积预算与无非法 symlink
-└── archive/            # 退役的外部 Skill 归档备份（不参与同步，随时可恢复）
+└── archive/            # 退役的 18 个外部 Skill 归档备份（不参与同步，随时可恢复）
 ```
 
 ## 新设备无痛切换（2 步完成）

@@ -1,0 +1,932 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const HOME_DIR = os.homedir();
+const DEFAULT_GEMINI_DIR = path.join(HOME_DIR, '.gemini', 'antigravity');
+
+// Known model context specs: native context window & Antigravity compaction budget.
+// Locally observed CHECKPOINT compactions in ~/.gemini/antigravity/brain confirm:
+// - gemini-3.8-flash-medium compacts at ~256K tokens (native 1M)
+// - gemini-4-hydrogen-medium compacts at ~512K tokens (native 1M)
+const MODEL_SPECS = [
+  {
+    match: /gemini-4-hydrogen/i,
+    displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Hydrogen'),
+    nativeLimit: 1_048_576,
+    compactionBudget: 512_000,
+  },
+  {
+    match: /gemini-4-neon/i,
+    displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Neon'),
+    nativeLimit: 1_048_576,
+    compactionBudget: 512_000,
+  },
+  {
+    match: /gemini-3\.8-flash/i,
+    displayName: (raw) => formatGeminiName(raw, 'Gemini 3.8 Flash'),
+    nativeLimit: 1_048_576,
+    compactionBudget: 256_000,
+  },
+  {
+    match: /gemini-2\.5-pro|gemini-3/i,
+    displayName: (raw) => formatGeminiName(raw, 'Gemini Pro'),
+    nativeLimit: 1_000_000,
+    compactionBudget: 256_000,
+  },
+  {
+    match: /claude-opus-4-6/i,
+    displayName: () => 'Claude Opus 4.6 Thinking',
+    nativeLimit: 200_000,
+    compactionBudget: 160_000,
+  },
+  {
+    match: /claude-sonnet-4/i,
+    displayName: () => 'Claude Sonnet 4',
+    nativeLimit: 200_000,
+    compactionBudget: 160_000,
+  },
+  {
+    match: /claude/i,
+    displayName: (raw) => titleCase(raw),
+    nativeLimit: 200_000,
+    compactionBudget: 160_000,
+  },
+];
+
+function formatGeminiName(raw, base) {
+  const lower = String(raw || '').toLowerCase();
+  const qualifiers = [];
+  if (lower.includes('tiered')) qualifiers.push('Tiered');
+  if (lower.includes('high')) qualifiers.push('High');
+  else if (lower.includes('medium')) qualifiers.push('Medium');
+  else if (lower.includes('low')) qualifiers.push('Low');
+  return qualifiers.length ? `${base} (${qualifiers.join(' ')})` : base;
+}
+
+function titleCase(raw) {
+  return String(raw || 'Unknown Model')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function resolveModelSpec(rawModel) {
+  const id = rawModel || 'unknown';
+  for (const spec of MODEL_SPECS) {
+    if (spec.match.test(id)) {
+      return {
+        rawId: id,
+        displayName: spec.displayName(id),
+        nativeLimit: spec.nativeLimit,
+        compactionBudget: spec.compactionBudget,
+      };
+    }
+  }
+  return {
+    rawId: id,
+    displayName: rawModel ? titleCase(rawModel) : 'Antigravity Model',
+    nativeLimit: 1_000_000,
+    compactionBudget: 256_000,
+  };
+}
+
+// Estimate tokens from character length (conservative mixed CJK + ASCII heuristic)
+function estimateTokensFromText(text) {
+  if (!text || typeof text !== 'string') return 0;
+  let cjkCount = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0x4e00 && code <= 0x9fff) cjkCount++;
+  }
+  const nonCjk = text.length - cjkCount;
+  return Math.max(1, Math.round(cjkCount * 0.75 + nonCjk / 3.8));
+}
+
+// Sanitize a local path so we never expose raw usernames or sensitive full directories unnecessarily
+export function sanitizePath(filePath) {
+  if (!filePath || typeof filePath !== 'string') return null;
+  let cleaned = filePath.trim();
+  if (cleaned.startsWith('file://')) {
+    try {
+      cleaned = decodeURIComponent(new URL(cleaned).pathname);
+    } catch {
+      cleaned = cleaned.replace(/^file:\/\//, '');
+    }
+  }
+  if (cleaned.startsWith(HOME_DIR)) {
+    cleaned = '~' + cleaned.slice(HOME_DIR.length);
+  }
+  // Keep tail concise if very deep
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length > 5) {
+    const prefix = cleaned.startsWith('~') ? '~' : '';
+    return `${prefix}/…/${parts.slice(-3).join('/')}`;
+  }
+  return cleaned;
+}
+
+function unwrapJsonString(val) {
+  if (typeof val !== 'string') return null;
+  let s = val.trim();
+  if (s.startsWith('"') && s.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === 'string') s = parsed.trim();
+    } catch {
+      s = s.slice(1, -1).trim();
+    }
+  }
+  return s;
+}
+
+function extractFilePathFromToolArgs(args) {
+  if (!args || typeof args !== 'object') return null;
+  const candidates = [
+    args.Path,
+    args.path,
+    args.TargetFile,
+    args.AbsolutePath,
+    args.file_path,
+    args.filePath,
+    args.ScriptPath,
+    args.DirectoryPath,
+  ];
+  for (const raw of candidates) {
+    const c = unwrapJsonString(raw);
+    if (c && c.startsWith('/')) {
+      return c;
+    }
+  }
+  return null;
+}
+
+function extractToolSummary(args) {
+  if (!args || typeof args !== 'object') return null;
+  const summary = unwrapJsonString(args.toolSummary || args.Description || args.focus);
+  if (summary && summary.length > 0) {
+    return summary.length > 48 ? summary.slice(0, 47) + '…' : summary;
+  }
+  return null;
+}
+
+function parseTimestampMs(iso) {
+  if (!iso || typeof iso !== 'string') return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function parseCompletedAtFromGeneric(content) {
+  if (!content || typeof content !== 'string') return null;
+  const m = content.match(/Completed At:\s*([0-9T:+-]+)/);
+  if (!m) return null;
+  return parseTimestampMs(m[1]);
+}
+
+// Incremental JSONL cache keyed by transcript absolute path
+const transcriptCache = new Map();
+
+function readTranscriptIncremental(transcriptPath) {
+  let stat;
+  try {
+    stat = fs.statSync(transcriptPath);
+  } catch {
+    return [];
+  }
+
+  const cached = transcriptCache.get(transcriptPath);
+  if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) {
+    return cached.entries;
+  }
+
+  let entries = [];
+  let offset = 0;
+  let remainder = '';
+
+  if (cached && stat.size > cached.size && cached.inode === stat.ino) {
+    entries = cached.entries;
+    offset = cached.offset;
+    remainder = cached.remainder;
+  }
+
+  const fd = fs.openSync(transcriptPath, 'r');
+  try {
+    const bytesToRead = stat.size - offset;
+    if (bytesToRead > 0) {
+      const buf = Buffer.allocUnsafe(bytesToRead);
+      const readBytes = fs.readSync(fd, buf, 0, bytesToRead, offset);
+      const chunk = remainder + buf.toString('utf8', 0, readBytes);
+      const lines = chunk.split('\n');
+      remainder = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          entries.push(JSON.parse(trimmed));
+        } catch {
+          // Skip malformed partial line safely
+        }
+      }
+      offset += readBytes;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  transcriptCache.set(transcriptPath, {
+    size: stat.size,
+    mtimeMs: stat.mtimeMs,
+    inode: stat.ino,
+    offset,
+    remainder,
+    entries,
+  });
+
+  return entries;
+}
+
+export class LocalTelemetryStore {
+  constructor(geminiDir = DEFAULT_GEMINI_DIR) {
+    this.geminiDir = geminiDir;
+  }
+
+  getSummaryDbPath() {
+    return path.join(this.geminiDir, 'conversation_summaries.db');
+  }
+
+  getTranscriptPath(conversationId) {
+    return path.join(
+      this.geminiDir,
+      'brain',
+      conversationId,
+      '.system_generated',
+      'logs',
+      'transcript.jsonl',
+    );
+  }
+
+  listSessions(limit = 20) {
+    const dbPath = this.getSummaryDbPath();
+    const rows = [];
+
+    if (fs.existsSync(dbPath)) {
+      let db;
+      try {
+        db = new DatabaseSync(dbPath, { readOnly: true });
+        const stmt = db.prepare(`
+          SELECT
+            conversation_id,
+            title,
+            step_count,
+            last_modified_time,
+            workspace_uris,
+            status,
+            project_id,
+            nesting_depth
+          FROM conversation_summaries
+          WHERE nesting_depth = 0
+          ORDER BY last_modified_time DESC
+          LIMIT ?
+        `);
+        for (const r of stmt.all(Math.max(1, Math.min(limit, 50)))) {
+          rows.push(r);
+        }
+      } catch {
+        // Fallback to brain directory scan if DB is momentarily locked
+      } finally {
+        try {
+          db?.close();
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    // Enrich with transcript quick stats
+    const sessions = [];
+    const seen = new Set();
+
+    for (const r of rows) {
+      const id = r.conversation_id;
+      seen.add(id);
+      const tp = this.getTranscriptPath(id);
+      const hasTranscript = fs.existsSync(tp);
+      let quick = null;
+      if (hasTranscript) {
+        const entries = readTranscriptIncremental(tp);
+        quick = extractQuickStats(entries);
+      }
+      sessions.push({
+        conversationId: id,
+        title: (r.title || 'Untitled Session').trim(),
+        stepCount: Number(r.step_count || 0),
+        lastModifiedTime: r.last_modified_time || null,
+        status: normalizeStatus(r.status),
+        projectId: r.project_id || '',
+        hasTranscript,
+        modelDisplay: quick?.modelDisplay || '—',
+        contextTokens: quick?.contextTokens || 0,
+        compactionPercent: quick?.compactionPercent || 0,
+        cacheHitRate: quick?.cacheHitRate ?? null,
+      });
+    }
+
+    // Also include any top-level brain folders missing from DB (skipping subagents)
+    const knownSubagents = new Set();
+    if (fs.existsSync(dbPath)) {
+      let db2;
+      try {
+        db2 = new DatabaseSync(dbPath, { readOnly: true });
+        for (const r of db2
+          .prepare('SELECT conversation_id FROM conversation_summaries WHERE nesting_depth > 0')
+          .all()) {
+          knownSubagents.add(r.conversation_id);
+        }
+      } catch {
+        // ignore
+      } finally {
+        try {
+          db2?.close();
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    const brainDir = path.join(this.geminiDir, 'brain');
+    if (fs.existsSync(brainDir)) {
+      for (const dir of fs.readdirSync(brainDir)) {
+        if (dir.startsWith('.') || seen.has(dir) || knownSubagents.has(dir)) continue;
+        const tp = this.getTranscriptPath(dir);
+        if (!fs.existsSync(tp)) continue;
+        const stat = fs.statSync(tp);
+        const entries = readTranscriptIncremental(tp);
+        const quick = extractQuickStats(entries);
+        sessions.push({
+          conversationId: dir,
+          title: `Session ${dir.slice(0, 8)}`,
+          stepCount: entries.length,
+          lastModifiedTime: stat.mtime.toISOString(),
+          status: 'active',
+          projectId: '',
+          hasTranscript: true,
+          modelDisplay: quick?.modelDisplay || '—',
+          contextTokens: quick?.contextTokens || 0,
+          compactionPercent: quick?.compactionPercent || 0,
+          cacheHitRate: quick?.cacheHitRate ?? null,
+        });
+      }
+    }
+
+    sessions.sort((a, b) => {
+      const ta = parseTimestampMs(a.lastModifiedTime) || 0;
+      const tb = parseTimestampMs(b.lastModifiedTime) || 0;
+      return tb - ta;
+    });
+
+    return sessions.slice(0, limit);
+  }
+
+  getTelemetry(conversationId) {
+    const sessions = this.listSessions(25);
+    let targetId = conversationId;
+    if (!targetId) {
+      const preferred = sessions.find((s) => s.hasTranscript && s.contextTokens > 0) || sessions[0];
+      targetId = preferred?.conversationId;
+    }
+
+    if (!targetId) {
+      return buildEmptyTelemetry();
+    }
+
+    const sessionMeta = sessions.find((s) => s.conversationId === targetId) || {
+      conversationId: targetId,
+      title: `Session ${targetId.slice(0, 8)}`,
+      stepCount: 0,
+      lastModifiedTime: null,
+      status: 'unknown',
+    };
+
+    const tp = this.getTranscriptPath(targetId);
+    const entries = fs.existsSync(tp) ? readTranscriptIncremental(tp) : [];
+    const transcriptBytes = fs.existsSync(tp) ? fs.statSync(tp).size : 0;
+
+    return analyzeTranscript({
+      sessionMeta,
+      entries,
+      transcriptBytes,
+      sessions,
+    });
+  }
+}
+
+function normalizeStatus(raw) {
+  if (!raw) return 'idle';
+  const upper = String(raw).toUpperCase();
+  if (upper.includes('RUNNING') || upper.includes('ACTIVE')) return 'running';
+  if (upper.includes('ERROR') || upper.includes('FAILED')) return 'error';
+  return 'idle';
+}
+
+function extractQuickStats(entries) {
+  let lastPlanner = null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (entries[i]?.type === 'PLANNER_RESPONSE') {
+      lastPlanner = entries[i];
+      break;
+    }
+  }
+  if (!lastPlanner) return null;
+  const spec = resolveModelSpec(lastPlanner.model);
+  const inTok = Number(lastPlanner.input_tokens || 0);
+  const cacheTok = Number(lastPlanner.cache_read_tokens || 0);
+  const totalIn = inTok + cacheTok;
+  return {
+    modelDisplay: spec.displayName,
+    contextTokens: totalIn,
+    compactionPercent: Math.min(100, Math.round((totalIn / spec.compactionBudget) * 1000) / 10),
+    cacheHitRate: totalIn > 0 ? Math.round((cacheTok / totalIn) * 1000) / 10 : 0,
+  };
+}
+
+function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) {
+  let latestModelRaw = null;
+  let compactionCount = 0;
+  let lastCompactionStep = -1;
+  let lastCompactionAt = null;
+  let observedCompactionPeak = 0;
+
+  const plannerTurns = [];
+  let pendingToolCalls = [];
+  const heavyMap = new Map();
+
+  let totalCacheReadAll = 0;
+  let totalPromptAll = 0;
+  let totalOutputAll = 0;
+
+  // Track cumulative estimates since last compaction for breakdown visualization
+  let sinceCompactionToolTokens = 0;
+  let sinceCompactionThinkingTokens = 0;
+  let sinceCompactionOutputTokens = 0;
+
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!e || typeof e !== 'object') continue;
+
+    if (e.type === 'CHECKPOINT') {
+      compactionCount++;
+      lastCompactionStep = e.step_index ?? i;
+      lastCompactionAt = e.created_at || null;
+      const prevTurn = plannerTurns[plannerTurns.length - 1];
+      if (prevTurn && prevTurn.totalIn > observedCompactionPeak) {
+        observedCompactionPeak = prevTurn.totalIn;
+      }
+      sinceCompactionToolTokens = 0;
+      sinceCompactionThinkingTokens = 0;
+      sinceCompactionOutputTokens = 0;
+      continue;
+    }
+
+    if (e.type === 'PLANNER_RESPONSE') {
+      if (e.model) latestModelRaw = e.model;
+      const inputTokens = Number(e.input_tokens || 0);
+      const cacheReadTokens = Number(e.cache_read_tokens || 0);
+      const outputTokens = Number(e.output_tokens || 0);
+      const totalIn = inputTokens + cacheReadTokens;
+
+      totalCacheReadAll += cacheReadTokens;
+      totalPromptAll += totalIn;
+      totalOutputAll += outputTokens;
+
+      const thinkingEst = estimateTokensFromText(e.thinking || '');
+      const boundedThinking = Math.min(thinkingEst, Math.max(outputTokens, thinkingEst));
+      sinceCompactionThinkingTokens += boundedThinking;
+      sinceCompactionOutputTokens += outputTokens;
+
+      // Compute generation speed if we have timestamp of this step and next step
+      let tokPerSec = null;
+      const startMs = parseTimestampMs(e.created_at);
+      const nextEntry = entries[i + 1];
+      let endMs = nextEntry ? parseTimestampMs(nextEntry.created_at) : null;
+      if (!endMs && nextEntry?.type === 'GENERIC') {
+        endMs = parseCompletedAtFromGeneric(nextEntry.content);
+      }
+      if (startMs && endMs && endMs > startMs && outputTokens >= 12) {
+        const dtSec = (endMs - startMs) / 1000;
+        if (dtSec >= 0.4 && dtSec <= 180) {
+          const speed = outputTokens / dtSec;
+          if (speed >= 2 && speed <= 600) {
+            tokPerSec = Math.round(speed * 10) / 10;
+          }
+        }
+      }
+
+      const hitRate = totalIn > 0 ? Math.round((cacheReadTokens / totalIn) * 1000) / 10 : 0;
+      const isPostCompaction =
+        lastCompactionStep >= 0 &&
+        plannerTurns.length > 0 &&
+        plannerTurns[plannerTurns.length - 1].stepIndex < lastCompactionStep;
+
+      plannerTurns.push({
+        turnNumber: plannerTurns.length + 1,
+        stepIndex: e.step_index ?? i,
+        model: e.model || latestModelRaw || 'unknown',
+        inputTokens,
+        cacheReadTokens,
+        outputTokens,
+        thinkingEst: boundedThinking,
+        totalIn,
+        hitRate,
+        tokPerSec,
+        isPostCompaction,
+        timestamp: e.created_at || null,
+      });
+
+      pendingToolCalls = Array.isArray(e.tool_calls) ? e.tool_calls.slice() : [];
+
+      // Record heavy planner step if large output or large tool args
+      const callArgsSize = pendingToolCalls.reduce(
+        (acc, tc) => acc + JSON.stringify(tc.args || {}).length,
+        0,
+      );
+      if (callArgsSize > 2400) {
+        const primaryTool = pendingToolCalls[0];
+        const rawPath = extractFilePathFromToolArgs(primaryTool?.args);
+        const key = rawPath ? `file:${rawPath}` : `step:${e.step_index ?? i}`;
+        accumulateHeavyItem(heavyMap, {
+          key,
+          kind: rawPath ? 'file' : 'tool_call',
+          label: rawPath ? path.basename(rawPath) : primaryTool?.name || 'tool_call',
+          rawPath,
+          toolName: primaryTool?.name || 'planner',
+          stepIndex: e.step_index ?? i,
+          bytes: callArgsSize,
+          tokens: Math.round(callArgsSize / 3.8),
+        });
+      }
+      continue;
+    }
+
+    if (e.type === 'GENERIC' && typeof e.content === 'string') {
+      const contentBytes = Buffer.byteLength(e.content, 'utf8');
+      const estTok = estimateTokensFromText(e.content);
+      sinceCompactionToolTokens += estTok;
+
+      const matchedCall = pendingToolCalls.shift();
+      const rawPath = extractFilePathFromToolArgs(matchedCall?.args);
+      const toolName = matchedCall?.name || 'tool_output';
+      const toolSummary = extractToolSummary(matchedCall?.args);
+
+      // If tool read/edited a file, attribute to that file; otherwise attribute to step
+      const key = rawPath ? `file:${rawPath}` : `step:${e.step_index ?? i}:${toolName}`;
+      accumulateHeavyItem(heavyMap, {
+        key,
+        kind: rawPath ? 'file' : 'step',
+        label: rawPath
+          ? path.basename(rawPath)
+          : toolSummary || `${toolName} #${e.step_index ?? i}`,
+        rawPath,
+        toolName,
+        stepIndex: e.step_index ?? i,
+        bytes: contentBytes,
+        tokens: estTok,
+      });
+    }
+  }
+
+  const spec = resolveModelSpec(latestModelRaw);
+  const compactionBudget =
+    observedCompactionPeak > 40_000
+      ? Math.round(observedCompactionPeak / 1000) * 1000
+      : spec.compactionBudget;
+  const budgetSource = observedCompactionPeak > 40_000 ? 'observed' : 'calibrated';
+
+  const latestTurn = plannerTurns[plannerTurns.length - 1] || null;
+  const cachedPrefixTokens = latestTurn?.cacheReadTokens || 0;
+  const freshInputRaw = latestTurn?.inputTokens || 0;
+  const modelOutputTokens = latestTurn?.outputTokens || 0;
+  const totalContextTokens = cachedPrefixTokens + freshInputRaw;
+
+  // Partition the active context window + latest generation cleanly into 5 categories:
+  // 1. Cached Prefix (exact from cache_read_tokens)
+  // 2. Tool Outputs (estimated tool payload share inside fresh/active context)
+  // 3. Fresh Input (remaining non-cached input tokens)
+  // 4. Thinking (estimated reasoning tokens from latest turn)
+  // 5. Model Output (exact output_tokens from latest turn)
+  const latestThinkingTokens = latestTurn?.thinkingEst || 0;
+  const toolOutputShare = Math.min(
+    Math.round(freshInputRaw * 0.72),
+    sinceCompactionToolTokens,
+  );
+  const freshInputTokens = Math.max(0, freshInputRaw - toolOutputShare);
+  const totalVisualTokens =
+    cachedPrefixTokens +
+    freshInputTokens +
+    toolOutputShare +
+    latestThinkingTokens +
+    modelOutputTokens;
+
+  const compactionPercent =
+    compactionBudget > 0
+      ? Math.min(100, Math.round((totalContextTokens / compactionBudget) * 1000) / 10)
+      : 0;
+  const nativePercent =
+    spec.nativeLimit > 0
+      ? Math.min(100, Math.round((totalContextTokens / spec.nativeLimit) * 1000) / 10)
+      : 0;
+
+  let compactionWarningLevel = 'healthy';
+  if (compactionPercent >= 90) compactionWarningLevel = 'critical';
+  else if (compactionPercent >= 75) compactionWarningLevel = 'warning';
+  else if (compactionPercent >= 55) compactionWarningLevel = 'elevated';
+
+  const sessionAvgHitRate =
+    totalPromptAll > 0 ? Math.round((totalCacheReadAll / totalPromptAll) * 1000) / 10 : 0;
+  const lastTurnHitRate = latestTurn?.hitRate ?? 0;
+
+  const speedSamples = plannerTurns
+    .map((t) => t.tokPerSec)
+    .filter((v) => typeof v === 'number' && Number.isFinite(v));
+  const avgTokPerSec =
+    speedSamples.length > 0
+      ? Math.round((speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length) * 10) / 10
+      : null;
+  const lastTurnTokPerSec =
+    speedSamples.length > 0 ? speedSamples[speedSamples.length - 1] : null;
+
+  // Top 5 heavy items (sanitized paths only, never leaking content)
+  const heavyList = [...heavyMap.values()]
+    .sort((a, b) => b.tokens - a.tokens)
+    .slice(0, 5)
+    .map((item, idx) => {
+      let fileUri = null;
+      if (item.rawPath && fs.existsSync(item.rawPath)) {
+        try {
+          fileUri = pathToFileURL(item.rawPath).href;
+        } catch {
+          fileUri = null;
+        }
+      }
+      const shareBase = Math.max(1, totalContextTokens || totalVisualTokens);
+      return {
+        rank: idx + 1,
+        kind: item.kind,
+        label: item.label,
+        sanitizedPath: item.rawPath ? sanitizePath(item.rawPath) : `Step #${item.stepIndex}`,
+        fileUri,
+        toolName: item.toolName,
+        stepIndex: item.stepIndex,
+        estimatedTokens: item.tokens,
+        sizeBytes: item.bytes,
+        sharePercent: Math.min(100, Math.round((item.tokens / shareBase) * 1000) / 10),
+      };
+    });
+
+  const breakdown = [
+    {
+      id: 'cached_prefix',
+      label: 'Cached Prefix',
+      labelZh: '命中缓存',
+      tokens: cachedPrefixTokens,
+      percent: pct(cachedPrefixTokens, totalVisualTokens),
+    },
+    {
+      id: 'fresh_input',
+      label: 'Fresh Input',
+      labelZh: '新增输入',
+      tokens: freshInputTokens,
+      percent: pct(freshInputTokens, totalVisualTokens),
+    },
+    {
+      id: 'tool_outputs',
+      label: 'Tool Outputs',
+      labelZh: '工具输出',
+      tokens: toolOutputShare,
+      percent: pct(toolOutputShare, totalVisualTokens),
+    },
+    {
+      id: 'thinking',
+      label: 'Thinking',
+      labelZh: '思考消耗',
+      tokens: latestThinkingTokens,
+      percent: pct(latestThinkingTokens, totalVisualTokens),
+    },
+    {
+      id: 'model_output',
+      label: 'Model Output',
+      labelZh: '回复输出',
+      tokens: modelOutputTokens,
+      percent: pct(modelOutputTokens, totalVisualTokens),
+    },
+  ];
+
+  const telemetry = {
+    generatedAt: new Date().toISOString(),
+    session: {
+      conversationId: sessionMeta.conversationId,
+      title: sessionMeta.title,
+      status: sessionMeta.status,
+      stepCount: Math.max(sessionMeta.stepCount || 0, entries.length),
+      plannerTurnCount: plannerTurns.length,
+      lastModifiedTime: sessionMeta.lastModifiedTime,
+      transcriptBytes,
+      compactionCount,
+      lastCompactionAt,
+    },
+    model: {
+      rawId: spec.rawId,
+      displayName: spec.displayName,
+      nativeLimit: spec.nativeLimit,
+      compactionBudget,
+      budgetSource,
+    },
+    context: {
+      totalContextTokens,
+      totalVisualTokens,
+      cachedPrefixTokens,
+      freshInputTokens,
+      toolOutputTokens: toolOutputShare,
+      thinkingTokens: latestThinkingTokens,
+      modelOutputTokens,
+      compactionPercent,
+      nativePercent,
+      tokensUntilCompaction: Math.max(0, compactionBudget - totalContextTokens),
+      compactionWarningLevel,
+      breakdown,
+    },
+    cache: {
+      lastTurnHitRate,
+      sessionAvgHitRate,
+      totalCacheReadTokens: totalCacheReadAll,
+      totalPromptTokens: totalPromptAll,
+      totalOutputTokens: totalOutputAll,
+    },
+    speed: {
+      lastTurnTokPerSec,
+      avgTokPerSec,
+      sampleCount: speedSamples.length,
+      hasTimestamps: speedSamples.length > 0,
+    },
+    trend: plannerTurns.slice(-16),
+    topHeavyItems: heavyList,
+    sessions: sessions.slice(0, 12),
+  };
+
+  telemetry.chips = buildChipPayloads(telemetry);
+  return telemetry;
+}
+
+function accumulateHeavyItem(map, item) {
+  const existing = map.get(item.key);
+  if (existing) {
+    existing.bytes += item.bytes;
+    existing.tokens += item.tokens;
+    existing.stepIndex = item.stepIndex;
+  } else {
+    map.set(item.key, { ...item });
+  }
+}
+
+function pct(part, total) {
+  if (!total || total <= 0) return 0;
+  return Math.round((part / total) * 1000) / 10;
+}
+
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString('en-US');
+}
+
+function buildChipPayloads(t) {
+  const topLines =
+    t.topHeavyItems.length > 0
+      ? t.topHeavyItems
+          .map(
+            (x) =>
+              `${x.rank}. ${x.sanitizedPath} (${x.toolName}, ~${fmtNum(x.estimatedTokens)} tok, ${(
+                x.sizeBytes / 1024
+              ).toFixed(1)} KB)`,
+          )
+          .join('\n')
+      : 'No heavy file/tool steps recorded yet.';
+
+  return [
+    {
+      id: 'context_snapshot',
+      title: '上下文快照',
+      subtitle: `${t.context.compactionPercent}% 压缩预算`,
+      accent: 'blue',
+      text: [
+        `[Agy Glass Console · Context Snapshot]`,
+        `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)})`,
+        `Model: ${t.model.displayName}`,
+        `Active Context: ${fmtNum(t.context.totalContextTokens)} tokens`,
+        `Compaction Budget: ${t.context.compactionPercent}% of ${fmtNum(t.model.compactionBudget)} (${fmtNum(t.context.tokensUntilCompaction)} remaining, status: ${t.context.compactionWarningLevel})`,
+        `Native Window: ${t.context.nativePercent}% of ${fmtNum(t.model.nativeLimit)}`,
+        `Breakdown: Cached ${fmtNum(t.context.cachedPrefixTokens)} | Fresh ${fmtNum(t.context.freshInputTokens)} | Tools ~${fmtNum(t.context.toolOutputTokens)} | Thinking ~${fmtNum(t.context.thinkingTokens)} | Output ${fmtNum(t.context.modelOutputTokens)}`,
+      ].join('\n'),
+    },
+    {
+      id: 'cache_diagnostics',
+      title: '缓存诊断',
+      subtitle: `${t.cache.lastTurnHitRate}% 本轮命中`,
+      accent: 'emerald',
+      text: [
+        `[Agy Glass Console · Prompt Cache Diagnostics]`,
+        `Model: ${t.model.displayName}`,
+        `Last Turn Cache Hit: ${t.cache.lastTurnHitRate}% (${fmtNum(t.context.cachedPrefixTokens)} cached / ${fmtNum(t.context.totalContextTokens)} total)`,
+        `Session Avg Cache Hit: ${t.cache.sessionAvgHitRate}% (${fmtNum(t.cache.totalCacheReadTokens)} / ${fmtNum(t.cache.totalPromptTokens)} cumulative prompt tokens)`,
+        `Generation Speed: ${t.speed.avgTokPerSec ? `${t.speed.avgTokPerSec} tok/s avg (${t.speed.lastTurnTokPerSec} tok/s last)` : 'N/A (insufficient timestamp delta)'}`,
+        `Guidance: Keep stable prefix instructions and avoid unnecessary edits to early context to sustain >80% cache hit rate.`,
+      ].join('\n'),
+    },
+    {
+      id: 'top_cost_files',
+      title: 'Top 高耗文件清单',
+      subtitle: `Top ${t.topHeavyItems.length} 脱敏路径`,
+      accent: 'amber',
+      text: [
+        `[Agy Glass Console · Top Token-Heavy Steps & Files (Sanitized)]`,
+        `Session: ${t.session.title}`,
+        topLines,
+        `Note: Paths are sanitized and volumes are metadata-only; no raw file contents included.`,
+      ].join('\n'),
+    },
+    {
+      id: 'pre_compaction_handoff',
+      title: '压缩前交接摘要',
+      subtitle:
+        t.context.compactionWarningLevel === 'critical' ||
+        t.context.compactionWarningLevel === 'warning'
+          ? '建议立即交接'
+          : '随时就绪',
+      accent: 'violet',
+      text: [
+        `[Agy Glass Console · Pre-Compaction Handoff Directive]`,
+        `Current context is at ${t.context.compactionPercent}% of compaction budget (${fmtNum(t.context.totalContextTokens)} / ${fmtNum(t.model.compactionBudget)} tokens, ${t.session.compactionCount} prior compactions).`,
+        `Before compaction triggers, please summarize: (1) completed decisions & verified facts, (2) modified files & current workspace state, (3) exact next steps and open blockers.`,
+        `Key referenced paths (sanitized): ${
+          t.topHeavyItems
+            .filter((x) => x.kind === 'file')
+            .map((x) => x.sanitizedPath)
+            .join(', ') || 'None'
+        }`,
+      ].join('\n'),
+    },
+  ];
+}
+
+function buildEmptyTelemetry() {
+  return {
+    generatedAt: new Date().toISOString(),
+    session: {
+      conversationId: '',
+      title: 'No Local Sessions Found',
+      status: 'idle',
+      stepCount: 0,
+      plannerTurnCount: 0,
+      lastModifiedTime: null,
+      transcriptBytes: 0,
+      compactionCount: 0,
+      lastCompactionAt: null,
+    },
+    model: {
+      rawId: 'unknown',
+      displayName: 'Antigravity Model',
+      nativeLimit: 1_000_000,
+      compactionBudget: 256_000,
+      budgetSource: 'calibrated',
+    },
+    context: {
+      totalContextTokens: 0,
+      totalVisualTokens: 0,
+      cachedPrefixTokens: 0,
+      freshInputTokens: 0,
+      toolOutputTokens: 0,
+      thinkingTokens: 0,
+      modelOutputTokens: 0,
+      compactionPercent: 0,
+      nativePercent: 0,
+      tokensUntilCompaction: 256_000,
+      compactionWarningLevel: 'healthy',
+      breakdown: [],
+    },
+    cache: {
+      lastTurnHitRate: 0,
+      sessionAvgHitRate: 0,
+      totalCacheReadTokens: 0,
+      totalPromptTokens: 0,
+      totalOutputTokens: 0,
+    },
+    speed: {
+      lastTurnTokPerSec: null,
+      avgTokPerSec: null,
+      sampleCount: 0,
+      hasTimestamps: false,
+    },
+    trend: [],
+    topHeavyItems: [],
+    sessions: [],
+    chips: [],
+  };
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agy-glass-console": {
+      "command": "node",
+      "args": [
+        "--experimental-sqlite",
+        "--no-warnings",
+        "${PLUGIN_ROOT}/bin/agy-glass-server.mjs"
+      ]
+    }
+  }
+}

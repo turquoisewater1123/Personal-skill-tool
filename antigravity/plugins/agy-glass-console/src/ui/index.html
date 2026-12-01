@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agy Glass Console</title>
+  <style>/* __INLINE_CSS__ */</style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Floating Glass Capsule Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"></circle>
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="session-select-wrap">
+          <select id="sessionSelect" class="session-select" aria-label="切换本地会话">
+            <option value="">正在读取本地会话…</option>
+          </select>
+          <svg class="session-select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="chipStatusPill" class="chip-status-pill" title="当前挂载至下一条消息的 Context Chip 数量">
+          <span class="breath-dot"></span>
+          <span id="chipStatusText" class="pill-count">未挂载 Chip</span>
+        </div>
+        <button id="clearChipsTopBtn" class="icon-btn danger-ghost hidden" type="button" title="清空已挂载的 Chip">
+          清空
+        </button>
+        <button id="themeToggleBtn" class="icon-btn icon-only" type="button" title="切换曜石深色玻璃 / 磨砂浅色玻璃">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button id="refreshBtn" class="icon-btn icon-only" type="button" title="立即刷新本地只读遥测">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="bento-grid">
+      <!-- 1. Context Window & Compaction -->
+      <article class="glass card col-12">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-eyebrow">Context Window &amp; Compaction</span>
+            <h2 class="card-title">上下文窗口与压缩预警</h2>
+          </div>
+
+          <div class="header-controls">
+            <div class="segmented" role="tablist" aria-label="主标尺切换">
+              <button class="seg-btn active" data-scale="compaction" id="scaleBtnCompaction" type="button">压缩预算 512K</button>
+              <button class="seg-btn" data-scale="native" id="scaleBtnNative" type="button">原生上限 1.05M</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gauge-hero-row">
+          <div class="gauge-primary-metric">
+            <span id="gaugePercent" class="gauge-big-num">0.0%</span>
+            <span id="gaugeRatio" class="gauge-sub-meta num">0 / 512,000 tok · 剩余 512.0K</span>
+          </div>
+          <span id="compactionBadge" class="badge healthy">上下文充裕</span>
+        </div>
+
+        <!-- Dual Glowing Glass Ruler Bars -->
+        <div class="dual-rulers-stack">
+          <div class="ruler-card focused" id="rulerCardCompaction">
+            <div class="ruler-card-top">
+              <span class="ruler-card-title">压缩预算 (Compaction Budget)</span>
+              <span id="compactionRulerMeta" class="ruler-card-meta num">0.0% · 0 / 512.0K</span>
+            </div>
+            <div class="ruler-bar-track">
+              <div id="compactionBarFill" class="ruler-bar-fill compaction" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="ruler-card" id="rulerCardNative">
+            <div class="ruler-card-top">
+              <span class="ruler-card-title">原生上限 (Model Native Limit)</span>
+              <span id="nativeRulerMeta" class="ruler-card-meta num">0.0% · 0 / 1.05M</span>
+            </div>
+            <div class="ruler-bar-track">
+              <div id="nativeBarFill" class="ruler-bar-fill native" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown Section -->
+        <div class="breakdown-header">
+          <span id="breakdownTotalTitle" class="breakdown-title num">最新轮次构成拆解 (0 tok)</span>
+          <div class="segmented" role="tablist" aria-label="构成视图切换">
+            <button class="seg-btn active" data-view="bar" type="button">堆叠条</button>
+            <button class="seg-btn" data-view="grid" type="button">视觉网格</button>
+          </div>
+        </div>
+
+        <div id="stackedBarContainer">
+          <div class="stacked-bar-track" id="stackedTrack">
+            <div class="stacked-seg cached_prefix" id="seg-cached_prefix" style="width:0%"></div>
+            <div class="stacked-seg fresh_input" id="seg-fresh_input" style="width:0%"></div>
+            <div class="stacked-seg tool_outputs" id="seg-tool_outputs" style="width:0%"></div>
+            <div class="stacked-seg thinking" id="seg-thinking" style="width:0%"></div>
+            <div class="stacked-seg model_output" id="seg-model_output" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="visualGridContainer" class="visual-grid hidden" aria-label="100 格上下文占比网格"></div>
+
+        <div class="legend-grid" id="breakdownLegend"></div>
+      </article>
+
+      <!-- 2. Model & Prompt Cache Telemetry -->
+      <article class="glass card col-7">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-eyebrow">Model &amp; Prompt Cache</span>
+            <h2 class="card-title">模型与缓存遥测</h2>
+          </div>
+          <span id="modelNamePill" class="model-pill">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/></svg>
+            <span id="modelName">Antigravity Model</span>
+          </span>
+        </div>
+
+        <div class="kpi-grid-4">
+          <div class="kpi-tile">
+            <span class="kpi-label">单轮缓存命中率</span>
+            <span id="kpiLastHit" class="kpi-value">—</span>
+            <span id="kpiLastHitNote" class="kpi-note num">Cached Prefix</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">会话缓存均值</span>
+            <span id="kpiAvgHit" class="kpi-value">—</span>
+            <span id="kpiAvgHitNote" class="kpi-note num">累计命中</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">生成速率</span>
+            <span class="kpi-value"><span id="kpiSpeed">—</span><span class="kpi-unit">tok/s</span></span>
+            <span id="kpiSpeedNote" class="kpi-note num">均值</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">轮次与压缩</span>
+            <span class="kpi-value"><span id="kpiTurns">0</span><span class="kpi-unit">轮</span></span>
+            <span id="kpiCompactions" class="kpi-note num">已压缩 0 次</span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-header">
+            <span>最近轮次 Token 增长趋势</span>
+            <span id="chartRangeLabel" class="num">—</span>
+          </div>
+          <svg id="trendChart" class="chart-svg" viewBox="0 0 460 116" preserveAspectRatio="none" aria-label="Token 增长趋势图"></svg>
+        </div>
+      </article>
+
+      <!-- 3. Top 5 Heavy Steps & Files -->
+      <article class="glass card col-5">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-eyebrow">Top 5 Token Weight · Sanitized</span>
+            <h2 class="card-title">高开销步骤与文件</h2>
+          </div>
+          <span class="model-pill" style="font-size:11px;font-weight:500;">零正文泄露</span>
+        </div>
+
+        <div id="heavyList" class="heavy-list">
+          <div class="kpi-note">等待读取本地会话步骤…</div>
+        </div>
+      </article>
+
+      <!-- 4. Native Input Context Chips Dock -->
+      <article class="glass card col-12">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-eyebrow">Native Input Context Binding · updateModelContext()</span>
+            <h2 class="card-title">输入框 Context Chip 挂载</h2>
+          </div>
+          <div class="header-controls">
+            <button id="togglePreviewBtn" class="icon-btn" type="button">预览结构化载荷</button>
+            <button id="clearChipsBtn" class="icon-btn danger-ghost hidden" type="button">清空已挂载 Chip</button>
+          </div>
+        </div>
+
+        <div id="chipsGrid" class="chips-grid"></div>
+
+        <div class="chip-footer-bar">
+          <span id="chipCapabilityHint">点击任意光感玻璃 Chip，即可同步挂载为 agy 聊天输入框的原生 Context Pill。</span>
+          <span id="lastUpdatedMeta" class="num">纯本地只读 · 零模型 Token 占用</span>
+        </div>
+
+        <pre id="chipPreviewBox" class="chip-preview hidden"></pre>
+      </article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">/* __INLINE_JS__ */</script>
+</body>
+</html>

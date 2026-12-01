@@ -1,0 +1,20 @@
+{
+  "name": "agy-glass-console",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agy Glass Console - Local read-only Apple Liquid Glass MCP App for Antigravity",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "validate": "node scripts/validate-plugin.mjs",
+    "preview": "node --experimental-sqlite --no-warnings scripts/preview-server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
