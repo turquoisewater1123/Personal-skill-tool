@@ -1,0 +1,24 @@
+{
+  "_comment": "Antigravity (AGV) 脱敏偏好模板，供换新设备参考对照 ~/.gemini/config/config.json（不包含机器名与项目 ID）",
+  "sidecars": {
+    "swarm/swarm_board": {
+      "resolvedPermissions": {},
+      "schemaVersion": 1
+    }
+  },
+  "userSettings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO",
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    "enableTerminalSandbox": false,
+    "globalPermissionGrants": {
+      "allow": [
+        "command(pgrep)"
+      ]
+    },
+    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    "queuedMessageDeliveryStrategy": "MESSAGE_DELIVERY_STRATEGY_WHEN_IDLE",
+    "themeMode": "THEME_MODE_INHERIT",
+    "useAiCredits": false
+  }
+}

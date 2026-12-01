@@ -8,15 +8,20 @@
 Personal-skill-tool/
 ├── AGENTS.md           # 跨工具全局规则单一真源
 ├── skills/             # 精选且精简后的统一管理 Skill（26 个）
+├── prompts/            # 自研插件与高价值工具的原始生成提示词（如 agy-glass-console）
 ├── codex/
 │   ├── agents/         # Codex 12 个自定义智能体提示词（*.toml）
-│   └── hooks/          # Codex 本地 hook 脚本（gitnexus 等）
+│   ├── automations/    # Codex 长期可复用定时自动化（周报、每日简报）
+│   ├── hooks/          # Codex 本地 hook 脚本（gitnexus 等）
+│   ├── plugins-marketplace/ # 本地个人插件市场清单（cowart 无限画布）
+│   └── config.template.toml # Codex 脱敏配置模板（模型/桌面/插件/MCP）
 ├── antigravity/
-│   └── plugins/        # Antigravity 插件源码（agy-glass-console、demolab）
+│   ├── plugins/        # Antigravity 插件源码（agy-glass-console、demolab）
+│   └── config.template.json # AGV 脱敏偏好与 Swarm Sidecar 配置模板
 ├── docs/
 │   ├── Skill总表.md              # Skill 注册与分类总表
 │   ├── Codex智能体使用规则与分类.md # Codex 12 个智能体选型规则
-│   └── 环境与插件复刻清单.md      # Codex / AGV / Cursor / Claude 完整插件与 MCP 复刻清单
+│   └── 环境与插件复刻清单.md      # Codex 无限画布 / AGV Swarm / 插件 / MCP 完整复刻清单
 ├── scripts/
 │   ├── sync.sh         # 一键同步本机所有已装 Coding 工具（含 Cursor User Rules 自动写库与备份）
 │   └── validate.py     # 校验 Frontmatter、体积预算与无非法 symlink

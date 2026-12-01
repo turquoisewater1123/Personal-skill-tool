@@ -1,0 +1,66 @@
+# Codex 脱敏配置模板（供换新设备对照合并到 ~/.codex/config.toml）
+# 注意：不含任何 API Key / Token / 本机项目绝对路径列表
+
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
+service_tier = "default"
+
+# 本地个人插件市场（存放无限画布 cowart 等插件）
+[marketplaces.personal]
+source_type = "local"
+source = "$HOME/plugins" # 合并到 config.toml 时替换为本机绝对路径，如 /Users/zzk/plugins
+
+# 已启用插件
+[plugins."cowart@personal"]
+enabled = true
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+[plugins."visualize@openai-bundled"]
+enabled = true
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+[plugins."browser@openai-bundled"]
+enabled = true
+[plugins."chrome@openai-bundled"]
+enabled = true
+[plugins."computer-use@openai-bundled"]
+enabled = true
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+[plugins."codex-security@openai-curated"]
+enabled = true
+[plugins."linear@openai-curated"]
+enabled = true
+[plugins."google-calendar@openai-curated"]
+enabled = true
+[plugins."atlassian-rovo@openai-curated"]
+enabled = true
+
+[features]
+skills = true
+js_repl = false
+
+[mcp_servers.gitnexus]
+command = "gitnexus" # 或绝对路径，如 /Users/<user>/miniconda3/bin/gitnexus
+args = ["mcp"]
+
+[desktop]
+conversationDetailMode = "STEPS_COMMANDS"
+ambient-suggestions-enabled = true
+show-context-window-usage = true
+preventSleepWhileRunning = true
+keepRemoteControlAwakeWhilePluggedIn = true
+reviewDelivery = "detached"
+dock-icon-preference = "codex-system"
+localeOverride = "zh-CN"
+enabled-reasoning-efforts = ["low", "medium", "high", "xhigh", "max"]
+defaultTerminalLocation = "right"
+migratedFollowUpQueueToSteer = true
