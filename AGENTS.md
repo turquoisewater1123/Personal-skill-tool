@@ -54,6 +54,7 @@
 ## 6. Skill、工具链资产同步与偏好沉淀
 
 - 遇到对应场景优先调用统一管理的 Skill（`~/.agents/skills/`），修改或新增 Skill 必须走 `maintaining-skill-registry` 同步所有工具并更新总表。
+- **游戏研发模糊需求自动路由**：当我仅给出宽泛想法或模糊优化方向（如“做个啥样的游戏”“怎么优化更好玩”“界面太挤”“留存不够”“手感不对”）而未点名 Skill 时，主动按阶段自动组合调用对应游戏 Skill：立项／玩法优化先查 `hit-game-patterns` + `game-design`（小说／剧本改游戏走 `novel-to-game` / `novel-game-analyze`）；改界面／控范围／排障止损走 `gamestudio`（含 6 寸屏 UI 审查）；写代码与微信／抖音小游戏适配走 `game-build`；调动作特效／校准数值经济／查包体零 DOM 自动启用 `game-dev-workbench`；完工发版前走 `game-qa` 独立盲玩验收。
 - 从零创建需长期维护的正式项目时，使用 `project-init` skill。
 - **个人工具链变更同步**：每当新增、修改或移除提示词、Skill、插件、MCP、自定义智能体、定时自动化或高频 CLI 工具链时，主动按 `Personal-skill-tool/prompts/sync-personal-toolkit-prompt.md` 归档至 `/Users/zzk/项目/Personal-skill-tool/`，完成脱敏校验与 `scripts/sync.sh` 全端同步。**仅限该私有仓库（`Personal-skill-tool` 的 `main` 分支）在通过脱敏与校验后可直接 `git commit` 并推送至 GitHub，无需二次确认**（其他所有业务仓库仍严格遵守 §3.3 的 Git 确认门禁）。
 - 发现稳定可复用的个人长期偏好时，可提炼依据与建议文本，经我确认后再更新到 `Personal-skill-tool/AGENTS.md` 并同步各工具。
