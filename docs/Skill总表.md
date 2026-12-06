@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-01*  
+*最后更新：2026-12-06*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 所有 skill 不得授权自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（12 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（14 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -48,10 +48,12 @@
 | 10 | `software-copyright-materials` (`chinese-copyright-application`) | 生成中国软件著作权申请材料（登记表、前后各 30 页源码、说明书） | 申请软著、生成软著材料 | `skills/software-copyright-materials` | 全端实体同步；业务型个人 skill |
 | 11 | `structured-logging-governance` | 生产结构化日志治理执行规范，联动结构化日志公共契约与项目登记表 | 新增/修改/验证结构化日志、任务日志、进度事件 | `skills/structured-logging-governance` | 全端实体同步；用户结构化日志治理标准 |
 | 12 | `test-and-verification-governance` | 防止代码变更偷懒不测，治理临时与持久化测试归属及 `tests/` 结构 | 改代码决定验证方式、写测试或组织 `tests/` | `skills/test-and-verification-governance` | 全端实体同步；用户测试治理规范 |
+| 13 | `game-dev-workbench` | 通用游戏研发工具台（独立动作/特效审片台模板、蒙特卡洛经济/抽卡仿真脚本、微信/抖音零 DOM 与包体体检脚本） | 调游戏视觉/特效/换装、校准经济与抽卡曲线、小游戏包体体检 | `skills/game-dev-workbench` | 全端实体同步；2026-12-06 逆向沉淀自独立游戏研发实战 |
+| 14 | `hit-game-patterns` | 爆款游戏核心循环、留存钩子与商业化模式库（支持持续追加爆款拆解卡片） | 游戏立项、玩法微创新、留存诊断、商业化定型 | `skills/hit-game-patterns` | 全端实体同步；2026-12-06 首批收录微信 5 款百小时小游戏 + 潜行休闲 IAA 模板 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
-## 五、开源或外部引入 Skill（14 个现役）
+## 五、开源或外部引入 Skill（20 个现役）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -69,6 +71,12 @@
 | 12 | `smart-screenshot-qa` | 结合 DOM、局部缩放与整页截图做高效前端视觉 QA | 浏览器视觉 QA、响应式检查 | `skills/smart-screenshot-qa` | 全端实体同步；外部引入 `tghoffdev/smart-screenshot-qa-skill` |
 | 13 | `worktrunk-project-workflow` | 用 Worktrunk 为并行任务创建独立 worktree 工作目录 | 并行开发、基于分支开独立工作目录 | `skills/worktrunk-project-workflow` | 全端实体同步；外部引入 |
 | 14 | `writing-skills` | 创建、编辑与校验 Skill 的精简执行规范（完整方法论拆入 `references/`） | 新增/修改/部署 skill | `skills/writing-skills` | 全端实体同步；2026-12-01 瘦身并接入 `Personal-skill-tool/scripts/sync.sh` |
+| 15 | `gamestudio` | 通用游戏工作室全周期工作流（十视角按需协作、7 阶段门禁、6 寸手机屏 UI 专项打分、LiveOps、Debug 止损交接） | 游戏立项、原型、垂直切片、量产、移动端 UI 审查、提审上线 | `skills/gamestudio` | 全端实体同步；2026-12-06 引入 `guangyuspace/codex-gamestudio-skill`（含 12 份 `references/`） |
+| 16 | `game-design` | 游戏策划与美术方向（概念一票否决、世界规则、叙事/影游分镜、视听与胶囊避让规范） | 游戏概念比选、编写 `GAME_DESIGN` 与 `ART_DIRECTION` | `skills/game-design` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
+| 17 | `game-build` | 游戏构建执行（灰盒优先、去字可玩、微信/抖音小游戏与 TapTap 制造规范、生成式媒体质检与文案打磨） | 实现游戏策划案、构建微信/抖音小游戏或 Web/3D 游戏 | `skills/game-build` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game`（含微信/抖音小游戏规范） |
+| 18 | `game-qa` | 冷启动隔离盲玩与六项通关硬验收（`launch/render/input/coreLoop/outcome/restart`） | 新玩家视角盲玩验游、端到端通关验收 | `skills/game-qa` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
+| 19 | `novel-game-analyze` | 小说原著拆书分析，产出标注出处的 `SOURCE_BIBLE` 防止改编跑偏 | 小说/长文本改编游戏前的原著拆解 | `skills/novel-game-analyze` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
+| 20 | `novel-to-game` | 小说一键改编可通关游戏全流程总控（串联拆书、策划、构建与盲玩验收） | 将小说或剧本改编为可玩游戏 | `skills/novel-to-game` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
 
 ## 六、已退役归档 Skill（存于 `Personal-skill-tool/archive/`，不参与同步）
 
