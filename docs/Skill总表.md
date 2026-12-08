@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-06*  
+*最后更新：2026-12-08*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 所有 skill 不得授权自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（14 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（15 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -41,15 +41,16 @@
 | 3 | `execution-artifact-reporting` | 管理临时产物、图片展示、日志/报告路径、`.tmp/handoffs/` 交接与完成对账 | 任务生成图片、报告、日志、临时输出 | `skills/execution-artifact-reporting` | 全端实体同步；2026-12-01 补充 `.tmp/handoffs/` 阶段交接说明 |
 | 4 | `feature-implementation-test-record` | 写代码同步维护「实现与测试记录」MD；默认放最小项目 `测试记录/` 且不提交 | 改代码、实现功能、修 bug、重构 | `skills/feature-implementation-test-record` | 全端实体同步；2026-12-01 瘦身：模板拆入 `references/record-template.md`，增加极小改动豁免，硬规则 100% 保留 |
 | 5 | `gitignore-project-hygiene` | 主动治理 `.gitignore` 与工程卫生（`.DS_Store`、`.env`、`.gitnexus/`、`测试记录/`、`docs/`、`tests/`） | 整理提交边界、发现本地脏产物或编辑 `.gitignore` | `skills/gitignore-project-hygiene` | 全端实体同步；用户 `.gitignore` 治理规范 |
-| 6 | `maintainable-code-architecture` | 通用代码工程质量规范（功能子包、600 行拆分、中文 Google 风格 docstring、普通 logger 门禁、结构化日志触发） | 实现/重构代码、拆包、改 public API、超 600 行、加日志/依赖/并发 | `skills/maintainable-code-architecture` | 全端实体同步；用户工程质量规范 |
-| 7 | `maintaining-skill-registry` | 维护 Skill 真源仓库、跨工具同步状态与本总表 | 新增、修改、同步、删除、校验 skill | `skills/maintaining-skill-registry` | 全端实体同步；2026-12-01 升级接入 `Personal-skill-tool` 与 `sync.sh` |
-| 8 | `python-environment-governance` | 审计 Python 解释器与依赖声明（Conda/venv/uv），设置文件与环境双确认门 | 创建、固定或调整 Python 环境与依赖清单 | `skills/python-environment-governance` | 全端实体同步；用户 Python 环境治理规范 |
-| 9 | `readable-multimodal-prompt` | 规范纯文本及多模态 Prompt 的完整可读正文与示例配对 | 写、改、优化或整理 Prompt／提示词 | `skills/readable-multimodal-prompt` | 全端实体同步；用户唯一正式 Prompt 编写规范 |
-| 10 | `software-copyright-materials` (`chinese-copyright-application`) | 生成中国软件著作权申请材料（登记表、前后各 30 页源码、说明书） | 申请软著、生成软著材料 | `skills/software-copyright-materials` | 全端实体同步；业务型个人 skill |
-| 11 | `structured-logging-governance` | 生产结构化日志治理执行规范，联动结构化日志公共契约与项目登记表 | 新增/修改/验证结构化日志、任务日志、进度事件 | `skills/structured-logging-governance` | 全端实体同步；用户结构化日志治理标准 |
-| 12 | `test-and-verification-governance` | 防止代码变更偷懒不测，治理临时与持久化测试归属及 `tests/` 结构 | 改代码决定验证方式、写测试或组织 `tests/` | `skills/test-and-verification-governance` | 全端实体同步；用户测试治理规范 |
-| 13 | `game-dev-workbench` | 通用游戏研发工具台（独立动作/特效审片台模板、蒙特卡洛经济/抽卡仿真脚本、微信/抖音零 DOM 与包体体检脚本） | 调游戏视觉/特效/换装、校准经济与抽卡曲线、小游戏包体体检 | `skills/game-dev-workbench` | 全端实体同步；2026-12-06 逆向沉淀自独立游戏研发实战 |
-| 14 | `hit-game-patterns` | 爆款游戏核心循环、留存钩子与商业化模式库（支持持续追加爆款拆解卡片） | 游戏立项、玩法微创新、留存诊断、商业化定型 | `skills/hit-game-patterns` | 全端实体同步；2026-12-06 首批收录微信 5 款百小时小游戏 + 潜行休闲 IAA 模板 |
+| 6 | `lark-cli` | 飞书 / Lark 统一 CLI 入口与路由规范，强制飞书链接与操作走 `lark-cli` 并按需加载内置 25 个子技能 | 任何 `*.feishu.cn` / `*.larksuite.com` 链接、云文档/Wiki/表格/云盘/消息/日历/任务/审批操作 | `skills/lark-cli` | 全端实体同步；2026-12-08 按 Casper 规则新建，路由至本机 `@larksuite/cli` |
+| 7 | `maintainable-code-architecture` | 通用代码工程质量规范（功能子包、600 行拆分、中文 Google 风格 docstring、普通 logger 门禁、结构化日志触发） | 实现/重构代码、拆包、改 public API、超 600 行、加日志/依赖/并发 | `skills/maintainable-code-architecture` | 全端实体同步；用户工程质量规范 |
+| 8 | `maintaining-skill-registry` | 维护 Skill 真源仓库、跨工具同步状态与本总表 | 新增、修改、同步、删除、校验 skill | `skills/maintaining-skill-registry` | 全端实体同步；2026-12-01 升级接入 `Personal-skill-tool` 与 `sync.sh` |
+| 9 | `python-environment-governance` | 审计 Python 解释器与依赖声明（Conda/venv/uv），设置文件与环境双确认门 | 创建、固定或调整 Python 环境与依赖清单 | `skills/python-environment-governance` | 全端实体同步；用户 Python 环境治理规范 |
+| 10 | `readable-multimodal-prompt` | 规范纯文本及多模态 Prompt 的完整可读正文与示例配对 | 写、改、优化或整理 Prompt／提示词 | `skills/readable-multimodal-prompt` | 全端实体同步；用户唯一正式 Prompt 编写规范 |
+| 11 | `software-copyright-materials` (`chinese-copyright-application`) | 生成中国软件著作权申请材料（登记表、前后各 30 页源码、说明书） | 申请软著、生成软著材料 | `skills/software-copyright-materials` | 全端实体同步；业务型个人 skill |
+| 12 | `structured-logging-governance` | 生产结构化日志治理执行规范，联动结构化日志公共契约与项目登记表 | 新增/修改/验证结构化日志、任务日志、进度事件 | `skills/structured-logging-governance` | 全端实体同步；用户结构化日志治理标准 |
+| 13 | `test-and-verification-governance` | 防止代码变更偷懒不测，治理临时与持久化测试归属及 `tests/` 结构 | 改代码决定验证方式、写测试或组织 `tests/` | `skills/test-and-verification-governance` | 全端实体同步；用户测试治理规范 |
+| 14 | `game-dev-workbench` | 通用游戏研发工具台（独立动作/特效审片台模板、蒙特卡洛经济/抽卡仿真脚本、微信/抖音零 DOM 与包体体检脚本） | 调游戏视觉/特效/换装、校准经济与抽卡曲线、小游戏包体体检 | `skills/game-dev-workbench` | 全端实体同步；2026-12-06 逆向沉淀自独立游戏研发实战 |
+| 15 | `hit-game-patterns` | 爆款游戏核心循环、留存钩子与商业化模式库（支持持续追加爆款拆解卡片） | 游戏立项、玩法微创新、留存诊断、商业化定型 | `skills/hit-game-patterns` | 全端实体同步；2026-12-06 首批收录微信 5 款百小时小游戏 + 潜行休闲 IAA 模板 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 

@@ -7,7 +7,7 @@
 ```text
 Personal-skill-tool/
 ├── AGENTS.md           # 跨工具全局规则单一真源
-├── skills/             # 精选且精简后的统一管理 Skill（26 个）
+├── skills/             # 精选且精简后的统一管理 Skill（35 个）
 ├── prompts/            # 自研插件与高价值工具的原始生成提示词（如 agy-glass-console）
 ├── codex/
 │   ├── agents/         # Codex 12 个自定义智能体提示词（*.toml）
