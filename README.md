@@ -21,7 +21,8 @@ Personal-skill-tool/
 ├── docs/
 │   ├── Skill总表.md              # Skill 注册与分类总表
 │   ├── Codex智能体使用规则与分类.md # Codex 12 个智能体选型规则
-│   └── 环境与插件复刻清单.md      # Codex 无限画布 / AGV Swarm / 插件 / MCP 完整复刻清单
+│   ├── 环境与插件复刻清单.md      # Codex 无限画布 / AGV Swarm / 插件 / MCP 完整复刻清单
+│   └── Antigravity_MCP_App防闪烁与稳定性规范.md # MCP App 防闪烁准则与 macOS 客户端排障手册
 ├── scripts/
 │   ├── sync.sh         # 一键同步本机所有已装 Coding 工具（含 Cursor User Rules 自动写库与备份）
 │   └── validate.py     # 校验 Frontmatter、体积预算与无非法 symlink

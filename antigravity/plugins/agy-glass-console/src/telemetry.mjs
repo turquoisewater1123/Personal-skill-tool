@@ -184,20 +184,24 @@ function parseCompletedAtFromGeneric(content) {
   return parseTimestampMs(m[1]);
 }
 
-// Incremental JSONL cache keyed by transcript absolute path
+// Incremental JSONL + quickStats cache keyed by transcript absolute path (bounded LRU)
 const transcriptCache = new Map();
+const MAX_TRANSCRIPT_CACHE = 30;
 
 function readTranscriptIncremental(transcriptPath) {
   let stat;
   try {
     stat = fs.statSync(transcriptPath);
   } catch {
-    return [];
+    return { entries: [], quick: null };
   }
 
   const cached = transcriptCache.get(transcriptPath);
   if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) {
-    return cached.entries;
+    // Touch LRU order
+    transcriptCache.delete(transcriptPath);
+    transcriptCache.set(transcriptPath, cached);
+    return { entries: cached.entries, quick: cached.quick };
   }
 
   let entries = [];
@@ -234,6 +238,8 @@ function readTranscriptIncremental(transcriptPath) {
     fs.closeSync(fd);
   }
 
+  const quick = extractQuickStats(entries);
+  transcriptCache.delete(transcriptPath);
   transcriptCache.set(transcriptPath, {
     size: stat.size,
     mtimeMs: stat.mtimeMs,
@@ -241,9 +247,15 @@ function readTranscriptIncremental(transcriptPath) {
     offset,
     remainder,
     entries,
+    quick,
   });
 
-  return entries;
+  if (transcriptCache.size > MAX_TRANSCRIPT_CACHE) {
+    const oldestKey = transcriptCache.keys().next().value;
+    if (oldestKey) transcriptCache.delete(oldestKey);
+  }
+
+  return { entries, quick };
 }
 
 export class LocalTelemetryStore {
@@ -269,6 +281,7 @@ export class LocalTelemetryStore {
   listSessions(limit = 20) {
     const dbPath = this.getSummaryDbPath();
     const rows = [];
+    const allDbIds = new Set();
 
     if (fs.existsSync(dbPath)) {
       let db;
@@ -292,6 +305,10 @@ export class LocalTelemetryStore {
         for (const r of stmt.all(Math.max(1, Math.min(limit, 50)))) {
           rows.push(r);
         }
+        // Track all known DB conversation IDs (both depth=0 and subagents) in one pass
+        for (const r of db.prepare('SELECT conversation_id FROM conversation_summaries').all()) {
+          allDbIds.add(r.conversation_id);
+        }
       } catch {
         // Fallback to brain directory scan if DB is momentarily locked
       } finally {
@@ -303,19 +320,15 @@ export class LocalTelemetryStore {
       }
     }
 
-    // Enrich with transcript quick stats
     const sessions = [];
-    const seen = new Set();
 
     for (const r of rows) {
       const id = r.conversation_id;
-      seen.add(id);
       const tp = this.getTranscriptPath(id);
       const hasTranscript = fs.existsSync(tp);
       let quick = null;
       if (hasTranscript) {
-        const entries = readTranscriptIncremental(tp);
-        quick = extractQuickStats(entries);
+        ({ quick } = readTranscriptIncremental(tp));
       }
       sessions.push({
         conversationId: id,
@@ -332,37 +345,15 @@ export class LocalTelemetryStore {
       });
     }
 
-    // Also include any top-level brain folders missing from DB (skipping subagents)
-    const knownSubagents = new Set();
-    if (fs.existsSync(dbPath)) {
-      let db2;
-      try {
-        db2 = new DatabaseSync(dbPath, { readOnly: true });
-        for (const r of db2
-          .prepare('SELECT conversation_id FROM conversation_summaries WHERE nesting_depth > 0')
-          .all()) {
-          knownSubagents.add(r.conversation_id);
-        }
-      } catch {
-        // ignore
-      } finally {
-        try {
-          db2?.close();
-        } catch {
-          // ignore
-        }
-      }
-    }
-
+    // Only inspect brand-new brain folders that are not yet indexed in SQLite
     const brainDir = path.join(this.geminiDir, 'brain');
     if (fs.existsSync(brainDir)) {
       for (const dir of fs.readdirSync(brainDir)) {
-        if (dir.startsWith('.') || seen.has(dir) || knownSubagents.has(dir)) continue;
+        if (dir.startsWith('.') || allDbIds.has(dir)) continue;
         const tp = this.getTranscriptPath(dir);
         if (!fs.existsSync(tp)) continue;
         const stat = fs.statSync(tp);
-        const entries = readTranscriptIncremental(tp);
-        const quick = extractQuickStats(entries);
+        const { entries, quick } = readTranscriptIncremental(tp);
         sessions.push({
           conversationId: dir,
           title: `Session ${dir.slice(0, 8)}`,
@@ -389,7 +380,7 @@ export class LocalTelemetryStore {
   }
 
   getTelemetry(conversationId) {
-    const sessions = this.listSessions(25);
+    const sessions = this.listSessions(20);
     let targetId = conversationId;
     if (!targetId) {
       const preferred = sessions.find((s) => s.hasTranscript && s.contextTokens > 0) || sessions[0];
@@ -409,7 +400,7 @@ export class LocalTelemetryStore {
     };
 
     const tp = this.getTranscriptPath(targetId);
-    const entries = fs.existsSync(tp) ? readTranscriptIncremental(tp) : [];
+    const { entries } = fs.existsSync(tp) ? readTranscriptIncremental(tp) : { entries: [] };
     const transcriptBytes = fs.existsSync(tp) ? fs.statSync(tp).size : 0;
 
     return analyzeTranscript({

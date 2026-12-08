@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 const state = {
   telemetry: null,
+  lastTelemetrySig: '',
+  lastSessionsSig: '',
   selectedConversationId: '',
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
@@ -16,10 +18,13 @@ const state = {
   isConnectedToHost: false,
   canUpdateModelContext: false,
   canCallServerTools: false,
+  isFetching: false,
+  lastSentInlineHeight: 0,
   pollTimer: null,
 };
 
-const app = new App({ name: 'Agy Glass Console', version: '1.0.0' }, {});
+// Disable SDK autoResize loop (which mutates html.style.height = "max-content" on every rAF/ResizeObserver)
+const app = new App({ name: 'Agy Glass Console', version: '1.0.0' }, {}, { autoResize: false });
 
 const $ = (id) => document.getElementById(id);
 
@@ -158,11 +163,20 @@ function escapeHtml(str) {
 function renderSessionSelector(t) {
   const sessions = Array.isArray(t.sessions) ? t.sessions : [];
   if (!sessions.length) {
-    els.sessionSelect.innerHTML = `<option value="">未发现本地会话</option>`;
+    if (state.lastSessionsSig !== 'empty') {
+      state.lastSessionsSig = 'empty';
+      els.sessionSelect.innerHTML = `<option value="">未发现本地会话</option>`;
+    }
     return;
   }
   const activeId = t.session?.conversationId || '';
   state.selectedConversationId = activeId;
+  const sig =
+    activeId +
+    '|' +
+    sessions.map((s) => `${s.conversationId}:${s.title}`).join(',');
+  if (sig === state.lastSessionsSig) return;
+  state.lastSessionsSig = sig;
   els.sessionSelect.innerHTML = sessions
     .map((s) => {
       const selected = s.conversationId === activeId ? 'selected' : '';
@@ -541,9 +555,61 @@ function clearAllChips() {
   syncMountedChipsToHost();
 }
 
+function computeTelemetrySignature(t) {
+  const s = t.session || {};
+  const c = t.context || {};
+  const ca = t.cache || {};
+  const sp = t.speed || {};
+  const topIds = (t.topHeavyItems || [])
+    .map((i) => `${i.sanitizedPath}:${i.estimatedTokens}`)
+    .join(',');
+  const sessSig = (t.sessions || [])
+    .map((x) => `${x.conversationId}:${x.title}:${x.stepCount}`)
+    .join(',');
+  return [
+    s.conversationId,
+    s.stepCount,
+    s.plannerTurnCount,
+    s.compactionCount,
+    s.transcriptBytes,
+    t.model?.rawId,
+    c.totalContextTokens,
+    c.totalVisualTokens,
+    ca.lastTurnHitRate,
+    ca.sessionAvgHitRate,
+    sp.lastTurnTokPerSec,
+    topIds,
+    sessSig,
+  ].join('|');
+}
+
+function reportBoundedInlineSize() {
+  if (!state.isConnectedToHost) return;
+  try {
+    const ctx = app.getHostContext();
+    if (ctx?.displayMode !== 'inline') return;
+    const maxH = ctx?.containerDimensions?.maxHeight || 760;
+    const shell = document.querySelector('.shell');
+    const measured = shell ? Math.ceil(shell.getBoundingClientRect().height) + 16 : 640;
+    const targetH = Math.min(maxH, Math.max(320, measured));
+    if (Math.abs(targetH - state.lastSentInlineHeight) > 4) {
+      state.lastSentInlineHeight = targetH;
+      app.sendSizeChanged({ width: Math.ceil(window.innerWidth), height: targetH });
+    }
+  } catch {
+    // ignore
+  }
+}
+
 function renderAll(telemetry) {
   if (!telemetry) return;
   state.telemetry = telemetry;
+  const sig = computeTelemetrySignature(telemetry);
+  if (sig === state.lastTelemetrySig) {
+    return;
+  }
+  state.lastTelemetrySig = sig;
+
   renderSessionSelector(telemetry);
   renderContextGauge(telemetry);
   renderTelemetryAndChart(telemetry);
@@ -554,9 +620,12 @@ function renderAll(telemetry) {
     ? new Date(telemetry.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })
     : '';
   els.lastUpdatedMeta.textContent = `本地只读 · 零 Token · 更新于 ${timeStr}`;
+  reportBoundedInlineSize();
 }
 
 async function fetchTelemetry(conversationId, manual = false) {
+  if (state.isFetching && !manual) return;
+  state.isFetching = true;
   if (manual) els.refreshBtn.classList.add('spinning');
   try {
     if (state.isConnectedToHost && state.canCallServerTools) {
@@ -578,6 +647,7 @@ async function fetchTelemetry(conversationId, manual = false) {
   } catch {
     if (manual) showToast('刷新遥测失败，请稍后重试');
   } finally {
+    state.isFetching = false;
     if (manual) setTimeout(() => els.refreshBtn.classList.remove('spinning'), 320);
   }
 }
@@ -690,10 +760,17 @@ async function bootstrap() {
 
     if (state.canCallServerTools) {
       state.pollTimer = setInterval(() => {
-        if (!document.hidden) {
+        if (document.visibilityState === 'visible' && !state.isFetching) {
           fetchTelemetry(state.selectedConversationId, false);
         }
-      }, 4500);
+      }, 10000);
+
+      window.addEventListener('pagehide', () => {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      });
     }
   } catch {
     updateChipStatusUI();
