@@ -601,7 +601,7 @@ function renderAll(telemetry) {
   const timeStr = telemetry.generatedAt
     ? new Date(telemetry.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })
     : '';
-  els.lastUpdatedMeta.textContent = `本地只读 · 零轮询 · 更新于 ${timeStr}`;
+  els.lastUpdatedMeta.textContent = `本地只读 · 手动刷新 · 更新于 ${timeStr}`;
 }
 
 async function fetchTelemetry(conversationId, manual = false) {
@@ -738,6 +738,7 @@ async function bootstrap() {
     if (!state.telemetry && state.canCallServerTools) {
       await fetchTelemetry(state.selectedConversationId, false);
     }
+    // Zero background polling: refresh only on user click or session switch to prevent any idle repaint/flicker.
   } catch {
     updateChipStatusUI();
   }

@@ -360,12 +360,8 @@ body {
   background: var(--danger-soft);
 }
 
-.icon-btn.spinning svg {
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.icon-btn.spinning {
+  opacity: 0.55;
 }
 
 /* Bento Grid */
@@ -570,7 +566,6 @@ body {
 .ruler-bar-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.55s var(--ease-spring);
 }
 
 .ruler-bar-fill.compaction {
@@ -614,7 +609,6 @@ body {
   height: 100%;
   border-radius: 999px;
   min-width: 0;
-  transition: width 0.55s var(--ease-spring);
 }
 
 .stacked-seg.cached_prefix { background: linear-gradient(90deg, #38bdf8, #60a5fa); }
