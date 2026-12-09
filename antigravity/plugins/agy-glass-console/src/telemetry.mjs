@@ -456,10 +456,8 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
   let totalPromptAll = 0;
   let totalOutputAll = 0;
 
-  // Track cumulative estimates since last compaction for breakdown visualization
+  // Track cumulative tool output estimate since last compaction for breakdown visualization
   let sinceCompactionToolTokens = 0;
-  let sinceCompactionThinkingTokens = 0;
-  let sinceCompactionOutputTokens = 0;
 
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i];
@@ -474,8 +472,6 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
         observedCompactionPeak = prevTurn.totalIn;
       }
       sinceCompactionToolTokens = 0;
-      sinceCompactionThinkingTokens = 0;
-      sinceCompactionOutputTokens = 0;
       continue;
     }
 
@@ -492,8 +488,6 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
 
       const thinkingEst = estimateTokensFromText(e.thinking || '');
       const boundedThinking = Math.min(thinkingEst, Math.max(outputTokens, thinkingEst));
-      sinceCompactionThinkingTokens += boundedThinking;
-      sinceCompactionOutputTokens += outputTokens;
 
       // Compute generation speed if we have timestamp of this step and next step
       let tokPerSec = null;

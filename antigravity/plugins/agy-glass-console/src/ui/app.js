@@ -19,8 +19,6 @@ const state = {
   canUpdateModelContext: false,
   canCallServerTools: false,
   isFetching: false,
-  lastSentInlineHeight: 0,
-  pollTimer: null,
 };
 
 // Disable SDK autoResize loop (which mutates html.style.height = "max-content" on every rAF/ResizeObserver)

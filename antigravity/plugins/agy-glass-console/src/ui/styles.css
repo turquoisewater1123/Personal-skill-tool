@@ -156,7 +156,7 @@ body {
   gap: 14px;
 }
 
-/* Authentic Apple Liquid Glass Surface (zero GPU backdrop-filter flicker in Electron Graphite) */
+/* Authentic Apple Liquid Glass Surface (static multi-layer gradients + specular borders) */
 .glass {
   position: relative;
   contain: layout style;
@@ -180,7 +180,7 @@ body {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 26%);
 }
 
-/* Top Floating Glass Capsule Bar (no nested sticky backdrop-filter over cards) */
+/* Top Floating Glass Capsule Bar */
 .topbar {
   position: relative;
   z-index: 20;
@@ -248,7 +248,7 @@ body {
   cursor: pointer;
   outline: none;
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  transition: all 0.2s var(--ease-smooth);
+  transition: border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth);
 }
 
 .session-select::picker-icon {
@@ -295,7 +295,7 @@ body {
   color: var(--text-secondary);
   border: 1px solid var(--divider);
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  transition: all 0.3s var(--ease-spring);
+  transition: border-color 0.25s var(--ease-smooth), color 0.25s var(--ease-smooth);
 }
 
 .chip-status-pill.active {
@@ -336,7 +336,7 @@ body {
   font-weight: 500;
   cursor: pointer;
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  transition: all 0.22s var(--ease-spring);
+  transition: color 0.2s var(--ease-smooth), opacity 0.2s var(--ease-smooth);
 }
 
 .icon-btn:hover {
@@ -446,7 +446,7 @@ body {
   border-radius: 9px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.25s var(--ease-spring);
+  transition: color 0.2s var(--ease-smooth), background-color 0.2s var(--ease-smooth);
 }
 
 .seg-btn:hover {
@@ -800,7 +800,7 @@ body {
   background: var(--glass-bg-inner);
   border: 1px solid var(--divider);
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  transition: all 0.24s var(--ease-spring);
+  transition: border-color 0.22s var(--ease-smooth), transform 0.22s var(--ease-spring);
 }
 
 .heavy-row.clickable {
@@ -913,7 +913,7 @@ body {
   flex-direction: column;
   gap: 6px;
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  transition: all 0.28s var(--ease-spring);
+  transition: border-color 0.24s var(--ease-smooth), transform 0.24s var(--ease-spring);
 }
 
 .glass-chip:hover {
@@ -949,7 +949,7 @@ body {
   place-items: center;
   background: var(--seg-track);
   color: var(--text-secondary);
-  transition: all 0.25s var(--ease-spring);
+  transition: color 0.2s var(--ease-smooth), background-color 0.2s var(--ease-smooth);
 }
 
 .glass-chip.mounted .chip-icon {
@@ -965,7 +965,7 @@ body {
   display: grid;
   place-items: center;
   color: transparent;
-  transition: all 0.24s var(--ease-spring);
+  transition: border-color 0.22s var(--ease-smooth), transform 0.22s var(--ease-spring);
 }
 
 .glass-chip.mounted .chip-check {
