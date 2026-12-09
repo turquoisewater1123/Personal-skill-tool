@@ -7,6 +7,7 @@
   "scripts": {
     "build:ui": "node scripts/build-ui.mjs",
     "validate": "node scripts/validate-plugin.mjs",
+    "test": "node --experimental-sqlite --no-warnings --test tests/self-test.mjs",
     "preview": "node --experimental-sqlite --no-warnings scripts/preview-server.mjs"
   },
   "dependencies": {

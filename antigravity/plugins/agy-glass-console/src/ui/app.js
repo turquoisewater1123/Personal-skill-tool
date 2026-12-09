@@ -583,24 +583,6 @@ function computeTelemetrySignature(t) {
   ].join('|');
 }
 
-function reportBoundedInlineSize() {
-  if (!state.isConnectedToHost) return;
-  try {
-    const ctx = app.getHostContext();
-    if (ctx?.displayMode !== 'inline') return;
-    const maxH = ctx?.containerDimensions?.maxHeight || 760;
-    const shell = document.querySelector('.shell');
-    const measured = shell ? Math.ceil(shell.getBoundingClientRect().height) + 16 : 640;
-    const targetH = Math.min(maxH, Math.max(320, measured));
-    if (Math.abs(targetH - state.lastSentInlineHeight) > 4) {
-      state.lastSentInlineHeight = targetH;
-      app.sendSizeChanged({ width: Math.ceil(window.innerWidth), height: targetH });
-    }
-  } catch {
-    // ignore
-  }
-}
-
 function renderAll(telemetry) {
   if (!telemetry) return;
   state.telemetry = telemetry;
@@ -619,8 +601,7 @@ function renderAll(telemetry) {
   const timeStr = telemetry.generatedAt
     ? new Date(telemetry.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })
     : '';
-  els.lastUpdatedMeta.textContent = `本地只读 · 零 Token · 更新于 ${timeStr}`;
-  reportBoundedInlineSize();
+  els.lastUpdatedMeta.textContent = `本地只读 · 零轮询 · 更新于 ${timeStr}`;
 }
 
 async function fetchTelemetry(conversationId, manual = false) {
@@ -756,21 +737,6 @@ async function bootstrap() {
 
     if (!state.telemetry && state.canCallServerTools) {
       await fetchTelemetry(state.selectedConversationId, false);
-    }
-
-    if (state.canCallServerTools) {
-      state.pollTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && !state.isFetching) {
-          fetchTelemetry(state.selectedConversationId, false);
-        }
-      }, 10000);
-
-      window.addEventListener('pagehide', () => {
-        if (state.pollTimer) {
-          clearInterval(state.pollTimer);
-          state.pollTimer = null;
-        }
-      });
     }
   } catch {
     updateChipStatusUI();
