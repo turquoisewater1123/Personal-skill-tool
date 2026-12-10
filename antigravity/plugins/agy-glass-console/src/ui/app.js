@@ -58,6 +58,10 @@ const els = {
   kpiSpeedNote: $('kpiSpeedNote'),
   kpiTurns: $('kpiTurns'),
   kpiCompactions: $('kpiCompactions'),
+  modelMixBox: $('modelMixBox'),
+  modelCountBadge: $('modelCountBadge'),
+  modelSwitchMeta: $('modelSwitchMeta'),
+  modelMixList: $('modelMixList'),
   chartRangeLabel: $('chartRangeLabel'),
   trendChart: $('trendChart'),
   heavyList: $('heavyList'),
@@ -295,6 +299,54 @@ function renderTelemetryAndChart(t) {
   els.kpiTurns.textContent = String(t.session.plannerTurnCount || 0);
   els.kpiCompactions.textContent = `已压缩 ${t.session.compactionCount || 0} 次`;
 
+  // Session Model Mix & Switch Cache Impact
+  const mu = t.modelUsage || {};
+  const models = Array.isArray(mu.models) ? mu.models : [];
+  const distinctCount = mu.distinctModelCount || models.length || 0;
+  els.modelCountBadge.textContent = `${distinctCount || 1} 个模型`;
+
+  const swCount = Number(mu.switchCount || 0);
+  const coldCount = Number(mu.coldSwitchCount || 0);
+  const coldTok = Number(mu.coldSwitchFreshTokens || 0);
+  els.modelSwitchMeta.className = 'model-switch-meta num';
+  if (swCount === 0) {
+    els.modelSwitchMeta.textContent = '单模型运行 · 无切换损耗';
+  } else if (coldCount === 0) {
+    els.modelSwitchMeta.classList.add('ok');
+    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 双缓存热命中`;
+  } else {
+    els.modelSwitchMeta.classList.add('warn');
+    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 冷启动 ${coldCount} 次 (+${fmtCompact(coldTok)} tok)`;
+  }
+
+  const mixPalette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+  if (models.length === 0) {
+    els.modelMixList.innerHTML = `<div class="kpi-note">等待模型调用记录…</div>`;
+  } else {
+    els.modelMixList.innerHTML = models
+      .map((m, idx) => {
+        const dotColor = mixPalette[idx % mixPalette.length];
+        const latestTag = m.isLatest ? `<span class="model-mix-latest">最新</span>` : '';
+        const barW = Math.max(4, Math.min(100, Number(m.sharePercent || 0)));
+        return `
+          <div class="model-mix-item ${m.isLatest ? 'is-latest' : ''}">
+            <div class="model-mix-top">
+              <span class="model-mix-left">
+                <span class="model-mix-dot" style="background:${dotColor}"></span>
+                <span class="model-mix-name">${escapeHtml(m.displayName)}</span>
+                ${latestTag}
+              </span>
+              <span class="model-mix-stats num">${m.turns} 轮 (${m.sharePercent.toFixed(1)}%) · 命中 ${m.avgHitRate.toFixed(1)}%</span>
+            </div>
+            <div class="model-mix-bar">
+              <div class="model-mix-bar-fill" style="width:${barW}%;background:${dotColor}"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
   const trend = Array.isArray(t.trend) ? t.trend : [];
   if (trend.length === 0) {
     els.chartRangeLabel.textContent = '暂无轮次数据';
@@ -304,7 +356,10 @@ function renderTelemetryAndChart(t) {
 
   const firstTurn = trend[0].turnNumber;
   const lastTurn = trend[trend.length - 1].turnNumber;
-  els.chartRangeLabel.textContent = `Turn ${firstTurn}–${lastTurn}`;
+  const hasSwitchInWindow = trend.some((p) => p.isModelSwitch);
+  els.chartRangeLabel.textContent = hasSwitchInWindow
+    ? `Turn ${firstTurn}–${lastTurn} · 含切换`
+    : `Turn ${firstTurn}–${lastTurn}`;
 
   const W = 460;
   const H = 116;
@@ -343,6 +398,21 @@ function renderTelemetryAndChart(t) {
     )
     .join('');
 
+  const switchMarkers = trend
+    .map((p, i) => {
+      if (!p.isModelSwitch) return '';
+      const x = xAt(i).toFixed(1);
+      const yCache = yAt(p.cacheReadTokens).toFixed(1);
+      const strokeColor = p.isColdSwitchMiss ? '#fb7185' : '#a78bfa';
+      const title = escapeHtml(
+        p.isColdSwitchMiss
+          ? `Turn ${p.turnNumber} 切换至 ${p.modelDisplay || p.model}（冷启动，命中 ${p.hitRate}%）`
+          : `Turn ${p.turnNumber} 切换至 ${p.modelDisplay || p.model}（热缓存，命中 ${p.hitRate}%）`,
+      );
+      return `<g><title>${title}</title><line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + innerH}" stroke="${strokeColor}" stroke-opacity="0.72" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="${x}" cy="${yCache}" r="3.4" fill="${strokeColor}" stroke="#ffffff" stroke-width="1.2"/></g>`;
+    })
+    .join('');
+
   const lastPt = totalPts[totalPts.length - 1];
   els.trendChart.innerHTML = `
     <defs>
@@ -361,6 +431,7 @@ function renderTelemetryAndChart(t) {
     <path d="${areaPath(cachePts)}" fill="url(#gradCache)"/>
     <path d="${linePath(totalPts)}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="${linePath(cachePts)}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    ${switchMarkers}
     <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="4" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5"/>
     <text x="${padL}" y="${H - 3}" fill="currentColor" opacity="0.45" font-size="10">0</text>
     <text x="${W - padR}" y="${H - 3}" text-anchor="end" fill="currentColor" opacity="0.45" font-size="10">峰值 ${fmtCompact(peak)}</text>
@@ -558,6 +629,10 @@ function computeTelemetrySignature(t) {
   const c = t.context || {};
   const ca = t.cache || {};
   const sp = t.speed || {};
+  const mu = t.modelUsage || {};
+  const muSig = (mu.models || [])
+    .map((m) => `${m.rawId}:${m.turns}:${m.avgHitRate}`)
+    .join(',');
   const topIds = (t.topHeavyItems || [])
     .map((i) => `${i.sanitizedPath}:${i.estimatedTokens}`)
     .join(',');
@@ -576,6 +651,10 @@ function computeTelemetrySignature(t) {
     ca.lastTurnHitRate,
     ca.sessionAvgHitRate,
     sp.lastTurnTokPerSec,
+    mu.distinctModelCount,
+    mu.switchCount,
+    mu.coldSwitchCount,
+    muSig,
     topIds,
     sessSig,
   ].join('|');

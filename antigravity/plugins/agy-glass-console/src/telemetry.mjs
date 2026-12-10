@@ -451,10 +451,14 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
   const plannerTurns = [];
   let pendingToolCalls = [];
   const heavyMap = new Map();
+  const modelStatsMap = new Map();
 
   let totalCacheReadAll = 0;
   let totalPromptAll = 0;
   let totalOutputAll = 0;
+  let switchCount = 0;
+  let coldSwitchCount = 0;
+  let coldSwitchFreshTokens = 0;
 
   // Track cumulative tool output estimate since last compaction for breakdown visualization
   let sinceCompactionToolTokens = 0;
@@ -477,6 +481,8 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
 
     if (e.type === 'PLANNER_RESPONSE') {
       if (e.model) latestModelRaw = e.model;
+      const rawModel = e.model || latestModelRaw || 'unknown';
+      const turnModelSpec = resolveModelSpec(rawModel);
       const inputTokens = Number(e.input_tokens || 0);
       const cacheReadTokens = Number(e.cache_read_tokens || 0);
       const outputTokens = Number(e.output_tokens || 0);
@@ -508,6 +514,35 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
       }
 
       const hitRate = totalIn > 0 ? Math.round((cacheReadTokens / totalIn) * 1000) / 10 : 0;
+      const prevTurn = plannerTurns[plannerTurns.length - 1];
+      const isModelSwitch = Boolean(
+        prevTurn && prevTurn.model && prevTurn.model !== turnModelSpec.rawId,
+      );
+      const isColdSwitchMiss = Boolean(isModelSwitch && totalIn >= 10_000 && hitRate < 25);
+      if (isModelSwitch) switchCount++;
+      if (isColdSwitchMiss) {
+        coldSwitchCount++;
+        coldSwitchFreshTokens += inputTokens;
+      }
+
+      const statKey = turnModelSpec.rawId;
+      let modelStat = modelStatsMap.get(statKey);
+      if (!modelStat) {
+        modelStat = {
+          rawId: turnModelSpec.rawId,
+          displayName: turnModelSpec.displayName,
+          turns: 0,
+          totalPromptTokens: 0,
+          totalCacheReadTokens: 0,
+          totalOutputTokens: 0,
+        };
+        modelStatsMap.set(statKey, modelStat);
+      }
+      modelStat.turns += 1;
+      modelStat.totalPromptTokens += totalIn;
+      modelStat.totalCacheReadTokens += cacheReadTokens;
+      modelStat.totalOutputTokens += outputTokens;
+
       const isPostCompaction =
         lastCompactionStep >= 0 &&
         plannerTurns.length > 0 &&
@@ -516,7 +551,8 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
       plannerTurns.push({
         turnNumber: plannerTurns.length + 1,
         stepIndex: e.step_index ?? i,
-        model: e.model || latestModelRaw || 'unknown',
+        model: turnModelSpec.rawId,
+        modelDisplay: turnModelSpec.displayName,
         inputTokens,
         cacheReadTokens,
         outputTokens,
@@ -525,6 +561,8 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
         hitRate,
         tokPerSec,
         isPostCompaction,
+        isModelSwitch,
+        isColdSwitchMiss,
         timestamp: e.created_at || null,
       });
 
@@ -706,6 +744,24 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
     },
   ];
 
+  const models = [...modelStatsMap.values()]
+    .sort((a, b) => b.turns - a.turns || b.totalPromptTokens - a.totalPromptTokens)
+    .map((m) => ({
+      rawId: m.rawId,
+      displayName: m.displayName,
+      turns: m.turns,
+      sharePercent:
+        plannerTurns.length > 0 ? Math.round((m.turns / plannerTurns.length) * 1000) / 10 : 0,
+      avgHitRate:
+        m.totalPromptTokens > 0
+          ? Math.round((m.totalCacheReadTokens / m.totalPromptTokens) * 1000) / 10
+          : 0,
+      totalPromptTokens: m.totalPromptTokens,
+      totalCacheReadTokens: m.totalCacheReadTokens,
+      totalOutputTokens: m.totalOutputTokens,
+      isLatest: m.rawId === spec.rawId,
+    }));
+
   const telemetry = {
     generatedAt: new Date().toISOString(),
     session: {
@@ -725,6 +781,13 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
       nativeLimit: spec.nativeLimit,
       compactionBudget,
       budgetSource,
+    },
+    modelUsage: {
+      distinctModelCount: models.length,
+      switchCount,
+      coldSwitchCount,
+      coldSwitchFreshTokens,
+      models,
     },
     context: {
       totalContextTokens,
@@ -821,6 +884,14 @@ function buildChipPayloads(t) {
         `Model: ${t.model.displayName}`,
         `Last Turn Cache Hit: ${t.cache.lastTurnHitRate}% (${fmtNum(t.context.cachedPrefixTokens)} cached / ${fmtNum(t.context.totalContextTokens)} total)`,
         `Session Avg Cache Hit: ${t.cache.sessionAvgHitRate}% (${fmtNum(t.cache.totalCacheReadTokens)} / ${fmtNum(t.cache.totalPromptTokens)} cumulative prompt tokens)`,
+        ...(t.modelUsage?.distinctModelCount > 1
+          ? [
+              `Model Mix (${t.modelUsage.distinctModelCount} models): ${t.modelUsage.models
+                .map((m) => `${m.displayName} ${m.turns}t/${m.avgHitRate}%`)
+                .join(' | ')}`,
+              `Switches: ${t.modelUsage.switchCount} (${t.modelUsage.coldSwitchCount} cold miss, ${fmtNum(t.modelUsage.coldSwitchFreshTokens)} fresh tok)`,
+            ]
+          : []),
         `Generation Speed: ${t.speed.avgTokPerSec ? `${t.speed.avgTokPerSec} tok/s avg (${t.speed.lastTurnTokPerSec} tok/s last)` : 'N/A (insufficient timestamp delta)'}`,
         `Guidance: Keep stable prefix instructions and avoid unnecessary edits to early context to sustain >80% cache hit rate.`,
       ].join('\n'),
@@ -881,6 +952,13 @@ function buildEmptyTelemetry() {
       nativeLimit: 1_000_000,
       compactionBudget: 256_000,
       budgetSource: 'calibrated',
+    },
+    modelUsage: {
+      distinctModelCount: 0,
+      switchCount: 0,
+      coldSwitchCount: 0,
+      coldSwitchFreshTokens: 0,
+      models: [],
     },
     context: {
       totalContextTokens: 0,

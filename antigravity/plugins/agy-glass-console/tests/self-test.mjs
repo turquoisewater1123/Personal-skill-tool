@@ -1,0 +1,291 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { LocalTelemetryStore, resolveModelSpec, sanitizePath } from '../src/telemetry.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+function stripCssComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+test('resolveModelSpec maps known models and fallback cleanly', () => {
+  const neon = resolveModelSpec('gemini-4-neon-medium');
+  assert.equal(neon.displayName, 'Gemini 4 Neon (Medium)');
+  assert.equal(neon.compactionBudget, 512_000);
+  assert.equal(neon.nativeLimit, 1_048_576);
+
+  const hydro = resolveModelSpec('gemini-4-hydrogen-tiered-high');
+  assert.equal(hydro.displayName, 'Gemini 4 Hydrogen (Tiered High)');
+  assert.equal(hydro.compactionBudget, 512_000);
+
+  const opus = resolveModelSpec('claude-opus-4-6-thinking');
+  assert.equal(opus.displayName, 'Claude Opus 4.6 Thinking');
+  assert.equal(opus.nativeLimit, 200_000);
+});
+
+test('sanitizePath strips HOME directory and truncates deep paths', () => {
+  const home = os.homedir();
+  const sample = path.join(home, 'a', 'b', 'c', 'd', 'e', 'secret.ts');
+  const sanitized = sanitizePath(sample);
+  assert.ok(sanitized.startsWith('~/'), `Expected ~/ prefix, got ${sanitized}`);
+  assert.ok(!sanitized.includes(home), 'Sanitized path must not expose raw HOME path');
+  assert.ok(sanitized.endsWith('d/e/secret.ts'));
+});
+
+test('LocalTelemetryStore parses incremental JSONL appends and CHECKPOINT peak calibration', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-self-test-'));
+  try {
+    const convId = '11111111-2222-3333-4444-555555555555';
+    const logsDir = path.join(tmpDir, 'brain', convId, '.system_generated', 'logs');
+    fs.mkdirSync(logsDir, { recursive: true });
+    const tp = path.join(logsDir, 'transcript.jsonl');
+
+    const turn1 = {
+      step_index: 1,
+      type: 'PLANNER_RESPONSE',
+      model: 'gemini-4-neon-medium',
+      input_tokens: 12000,
+      cache_read_tokens: 80000,
+      output_tokens: 300,
+      created_at: '2026-12-08T09:00:00Z',
+    };
+    const cp = {
+      step_index: 2,
+      type: 'CHECKPOINT',
+      created_at: '2026-12-08T09:00:05Z',
+      content: '# Resuming from a compaction',
+    };
+    fs.writeFileSync(tp, JSON.stringify(turn1) + '\n' + JSON.stringify(cp) + '\n', 'utf8');
+
+    const store = new LocalTelemetryStore(tmpDir);
+    const first = store.getTelemetry(convId);
+    assert.equal(first.session.compactionCount, 1);
+    assert.equal(first.model.compactionBudget, 92_000);
+    assert.equal(first.model.budgetSource, 'observed');
+
+    // Append turn 2 with a real file tool call and verify incremental offset pick-up
+    const secretFile = path.join(tmpDir, 'notes.md');
+    fs.writeFileSync(secretFile, 'demo', 'utf8');
+    const turn2 = {
+      step_index: 3,
+      type: 'PLANNER_RESPONSE',
+      model: 'gemini-4-neon-medium',
+      input_tokens: 4000,
+      cache_read_tokens: 16000,
+      output_tokens: 240,
+      created_at: '2026-12-08T09:00:10Z',
+      tool_calls: [{ name: 'read_file', args: { Path: JSON.stringify(secretFile) } }],
+    };
+    const generic = {
+      step_index: 4,
+      type: 'GENERIC',
+      created_at: '2026-12-08T09:00:12Z',
+      content: 'x'.repeat(800),
+    };
+    fs.appendFileSync(tp, JSON.stringify(turn2) + '\n' + JSON.stringify(generic) + '\n', 'utf8');
+
+    const second = store.getTelemetry(convId);
+    assert.equal(second.session.plannerTurnCount, 2);
+    assert.equal(second.context.totalContextTokens, 20_000);
+    assert.equal(second.cache.lastTurnHitRate, 80);
+    assert.equal(second.topHeavyItems[0].kind, 'file');
+    assert.equal(second.topHeavyItems[0].label, 'notes.md');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Anti-flicker invariants hold across styles.css, app.js, and bundled dist/app.html', () => {
+  const css = stripCssComments(fs.readFileSync(path.join(ROOT, 'src/ui/styles.css'), 'utf8'));
+  const js = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'dist/app.html'), 'utf8');
+  const styleBlockMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleBlockMatch, 'dist/app.html must inline <style>');
+  const bundledCss = stripCssComments(styleBlockMatch[1]);
+
+  assert.equal(/backdrop-filter/i.test(css), false, 'styles.css must not use backdrop-filter');
+  assert.equal(/backdrop-filter/i.test(bundledCss), false, 'dist/app.html CSS must not use backdrop-filter');
+  assert.equal(/background-attachment\s*:\s*fixed/i.test(css), false, 'must avoid background-attachment: fixed');
+  assert.equal(/position\s*:\s*sticky/i.test(css), false, 'must avoid position: sticky inside sandbox iframe');
+  assert.equal(/@keyframes\s+breathGlow/i.test(css), false, 'must avoid infinite breathGlow keyframes');
+
+  assert.ok(js.includes('autoResize: false'), 'app.js must explicitly disable ext-apps autoResize');
+  assert.ok(html.includes('autoResize:!1'), 'dist/app.html must bundle autoResize:!1');
+  assert.ok(js.includes('computeTelemetrySignature'), 'app.js must diff telemetry before DOM writes');
+  assert.equal(/setInterval\s*\(/.test(js), false, 'app.js must not run background setInterval polling');
+  assert.equal(/sendSizeChanged\s*\(/.test(js), false, 'app.js must not call sendSizeChanged');
+  assert.equal(/@keyframes\b/i.test(css), false, 'styles.css must not define CSS keyframe animations');
+});
+
+test('Real local ~/.gemini/antigravity telemetry warm read stays under 25ms', () => {
+  const store = new LocalTelemetryStore();
+  store.getTelemetry(); // warm
+  const t0 = performance.now();
+  const tel = store.getTelemetry();
+  const warmMs = performance.now() - t0;
+  assert.ok(warmMs < 25, `Warm telemetry read took ${warmMs.toFixed(2)} ms (>= 25 ms)`);
+  assert.ok(Array.isArray(tel.chips) && tel.chips.length === 4);
+});
+
+test('MCP stdio server enforces visibility:["app"] and returns valid open_glass_console result', async () => {
+  const serverPath = path.join(ROOT, 'bin/agy-glass-server.mjs');
+  const child = spawn(process.execPath, ['--experimental-sqlite', '--no-warnings', serverPath], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+
+  let buf = '';
+  const pending = new Map();
+  child.stdout.on('data', (chunk) => {
+    buf += chunk.toString('utf8');
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line) continue;
+      try {
+        const msg = JSON.parse(line);
+        if (msg.id != null && pending.has(msg.id)) {
+          pending.get(msg.id)(msg);
+          pending.delete(msg.id);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  });
+
+  const rpc = (id, method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Timeout on ${method}`)), 5000);
+      pending.set(id, (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    });
+
+  try {
+    const init = await rpc(1, 'initialize', {
+      protocolVersion: '2025-03-26',
+      capabilities: {},
+      clientInfo: { name: 'self-test', version: '1.0.0' },
+    });
+    assert.ok(init?.result?.capabilities?.tools);
+    assert.ok(init?.result?.capabilities?.resources);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} }) + '\n');
+
+    const tools = (await rpc(2, 'tools/list')).result.tools;
+    const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
+    assert.deepEqual(byName.glass_list_sessions._meta.ui.visibility, ['app']);
+    assert.deepEqual(byName.glass_get_telemetry._meta.ui.visibility, ['app']);
+    assert.equal(byName.open_glass_console._meta.ui.resourceUri, 'ui://agy-glass-console/app.html');
+    assert.deepEqual(
+      byName.open_glass_console._meta['com.google.antigravity/ui'].entrypoints.map((e) => e.type).sort(),
+      ['aux_pane', 'global'],
+    );
+
+    const openRes = await rpc(3, 'tools/call', { name: 'open_glass_console', arguments: {} });
+    assert.ok(openRes?.result?.structuredContent?.model?.displayName);
+    const listRes = await rpc(4, 'tools/call', { name: 'glass_list_sessions', arguments: { limit: 5 } });
+    assert.ok(Array.isArray(listRes?.result?.structuredContent?.sessions));
+  } finally {
+    child.kill();
+  }
+});
+
+test('LocalTelemetryStore tracks multi-model usage mix and cold switch cache misses', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-model-mix-'));
+  try {
+    const convId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    const logsDir = path.join(tmpDir, 'brain', convId, '.system_generated', 'logs');
+    fs.mkdirSync(logsDir, { recursive: true });
+    const tp = path.join(logsDir, 'transcript.jsonl');
+
+    const turns = [
+      {
+        step_index: 1,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 2180,
+        cache_read_tokens: 249302,
+        output_tokens: 550,
+        created_at: '2026-12-10T10:00:00Z',
+      },
+      {
+        step_index: 2,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-hydrogen-high',
+        input_tokens: 209147,
+        cache_read_tokens: 0,
+        output_tokens: 213,
+        created_at: '2026-12-10T10:00:10Z',
+      },
+      {
+        step_index: 3,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-hydrogen-high',
+        input_tokens: 2285,
+        cache_read_tokens: 207098,
+        output_tokens: 68,
+        created_at: '2026-12-10T10:00:20Z',
+      },
+      {
+        step_index: 4,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 4773,
+        cache_read_tokens: 251356,
+        output_tokens: 828,
+        created_at: '2026-12-10T10:00:30Z',
+      },
+      {
+        step_index: 5,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-hydrogen-high',
+        input_tokens: 2049,
+        cache_read_tokens: 213491,
+        output_tokens: 679,
+        created_at: '2026-12-10T10:00:40Z',
+      },
+    ];
+    fs.writeFileSync(tp, turns.map((t) => JSON.stringify(t)).join('\n') + '\n', 'utf8');
+
+    const store = new LocalTelemetryStore(tmpDir);
+    const tel = store.getTelemetry(convId);
+
+    assert.equal(tel.modelUsage.distinctModelCount, 2);
+    assert.equal(tel.modelUsage.switchCount, 3);
+    assert.equal(tel.modelUsage.coldSwitchCount, 1);
+    assert.equal(tel.modelUsage.coldSwitchFreshTokens, 209147);
+
+    assert.equal(tel.modelUsage.models.length, 2);
+    const hydro = tel.modelUsage.models[0];
+    const neon = tel.modelUsage.models[1];
+    assert.equal(hydro.rawId, 'gemini-4-hydrogen-high');
+    assert.equal(hydro.turns, 3);
+    assert.equal(hydro.isLatest, true);
+    assert.equal(hydro.avgHitRate, 66.3);
+    assert.equal(neon.rawId, 'gemini-4-neon-high');
+    assert.equal(neon.turns, 2);
+    assert.equal(neon.isLatest, false);
+    assert.equal(neon.avgHitRate, 98.6);
+
+    assert.equal(tel.trend[0].isModelSwitch, false);
+    assert.equal(tel.trend[1].isModelSwitch, true);
+    assert.equal(tel.trend[1].isColdSwitchMiss, true);
+    assert.equal(tel.trend[2].isModelSwitch, false);
+    assert.equal(tel.trend[3].isModelSwitch, true);
+    assert.equal(tel.trend[3].isColdSwitchMiss, false);
+    assert.equal(tel.trend[4].isModelSwitch, true);
+    assert.equal(tel.trend[4].isColdSwitchMiss, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
