@@ -12,3 +12,4 @@ AGENTS.local.md
 *.bak.*
 __pycache__/
 *.pyc
+/测试记录/

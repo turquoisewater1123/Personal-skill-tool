@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-11*  
+*最后更新：2026-12-12*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库常规提交外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（19 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（21 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -55,6 +55,8 @@
 | 17 | `casper-tech-doc` | 个人项目技术文档写作、配图与评审收口规范（去 AI 味人话表达、务实架构五问、一图一主题画板规范与评审三分类对账，不覆盖日常办公与非技术文档） | 写或改技术架构设计、系统改造方案、数据协议规范、技术评审回应与飞书架构文档 | `skills/casper-tech-doc` | 全端实体同步；2026-12-11 从项目架构文档与多轮评审实战沉淀 |
 | 18 | `weekly-work-report` | 个人周报整理与双端归档规范（跨工具全源采集、过滤游戏与个人工具链、去重防重复、去 AI 味五列表格、飞书 `lark-cli` 与本地累计文件同步） | 编写/更新/自动生成工作周报 | `skills/weekly-work-report` | 全端实体同步；2026-12-11 从周报实战与交接规范沉淀 |
 | 19 | `meeting-minutes` | 会议纪要、逐字稿与周 Todo 写作归档规范（先查材料再提问、多轮可点选追问闭环、文档分流、事实与措辞红线、Delay 重算及本地/飞书 `lark-cli` 双端回读） | 写或改会议纪要、抠逐字稿、整理领导沟通稿/周 Todo、同步飞书 Wiki 与 SRT 附件 | `skills/meeting-minutes` | 全端实体同步；2026-12-11 从多轮会议纪要实战与交接习惯沉淀 |
+| 20 | `google-web-image-gen` | Google 双端网页（Gemini App 与 AI Studio Playground）零额外扣费生图及浏览器控制规范（不耗编程配额/API 赠金/Colab CU、两站互备及原图导出） | 使用 Gemini App 或 AI Studio 网页版免费生图、多图锁角色套图、首尾帧细修或派发浏览器生图 | `skills/google-web-image-gen` | 全端实体同步；2026-12-12 按 Casper 需求沉淀，规范网页端零额外扣费生图与浏览器控制流程 |
+| 21 | `novel-manju-studio` | 小说与 9:16 AI 漫剧双轨跨媒介 IP 创作、视觉定调与工业分镜全流程规范（同根分轨、三阶段防跑偏、纯读者大白话清晰度、去 AI 味章名、5 星国漫两波建库与防穿帮自检、剧本/逐秒分镜/可视挂图拍片板三层架构、独立红队复审） | 创作或审核小说＋AI 漫剧跨媒介项目、长篇去 AI 味、角色三视图/场景空镜定调、2–5 秒分镜与可视分镜板制作 | `skills/novel-manju-studio` | 全端实体同步；2026-12-12 逆向沉淀自《膜融》Phase 1 多轮实战、纯读者盲审与独立红队复审经验 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
