@@ -213,7 +213,7 @@ function readTranscriptIncremental(transcriptPath) {
   try {
     stat = fs.statSync(transcriptPath);
   } catch {
-    return { entries: [], quick: null };
+    return { entries: [], quick: null, mtimeMs: 0 };
   }
 
   const cached = transcriptCache.get(transcriptPath);
@@ -221,7 +221,7 @@ function readTranscriptIncremental(transcriptPath) {
     // Touch LRU order
     transcriptCache.delete(transcriptPath);
     transcriptCache.set(transcriptPath, cached);
-    return { entries: cached.entries, quick: cached.quick };
+    return { entries: cached.entries, quick: cached.quick, mtimeMs: cached.mtimeMs };
   }
 
   let entries = [];
@@ -275,7 +275,7 @@ function readTranscriptIncremental(transcriptPath) {
     if (oldestKey) transcriptCache.delete(oldestKey);
   }
 
-  return { entries, quick };
+  return { entries, quick, mtimeMs: stat.mtimeMs };
 }
 
 export class LocalTelemetryStore {
@@ -347,14 +347,19 @@ export class LocalTelemetryStore {
       const tp = this.getTranscriptPath(id);
       const hasTranscript = fs.existsSync(tp);
       let quick = null;
+      let transcriptMtimeMs = 0;
       if (hasTranscript) {
-        ({ quick } = readTranscriptIncremental(tp));
+        ({ quick, mtimeMs: transcriptMtimeMs } = readTranscriptIncremental(tp));
       }
+      const dbTimeMs = parseTimestampMs(r.last_modified_time) || 0;
+      const latestMs = Math.max(dbTimeMs, transcriptMtimeMs || 0);
+      const lastModifiedTime =
+        latestMs > 0 ? new Date(latestMs).toISOString() : r.last_modified_time || null;
       sessions.push({
         conversationId: id,
         title: (r.title || 'Untitled Session').trim(),
         stepCount: Number(r.step_count || 0),
-        lastModifiedTime: r.last_modified_time || null,
+        lastModifiedTime,
         status: normalizeStatus(r.status),
         projectId: r.project_id || '',
         hasTranscript,
@@ -1448,14 +1453,7 @@ function buildChipPayloads(t) {
       accent: 'violet',
       text: [
         `[Agy Glass Console · Pre-Compaction Summary Directive]`,
-        `Current context is at ${t.context.compactionPercent}% of compaction budget (${fmtNum(t.context.totalContextTokens)} / ${fmtNum(t.model.compactionBudget)} tokens, ${t.session.compactionCount} prior compactions).`,
-        `Before running /compact in this session, summarize: (1) locked decisions & verified facts, (2) modified files & test status, (3) immediate next steps & open blockers.`,
-        `Key referenced paths (sanitized): ${
-          t.topHeavyItems
-            .filter((x) => x.kind === 'file')
-            .map((x) => x.sanitizedPath)
-            .join(', ') || 'None'
-        }`,
+        `在执行 /compact 压缩【当前正在进行的这段对话】时，请务必完整保留以下关键信息（仅基于当前对话实际内容，不编造外部记录）：(1) 核心目标与已拍板决策/用户约束，(2) 本会话实际改动的文件精确路径与验证结果，(3) 明确的下一步待办与待解阻塞。`,
       ].join('\n'),
     },
     {
@@ -1465,14 +1463,7 @@ function buildChipPayloads(t) {
       accent: 'emerald',
       text: [
         `[Agy Glass Console · New Session Handoff Directive]`,
-        `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)}, ${t.session.plannerTurnCount} turns).`,
-        `请用中文在单个 \`\`\`markdown\`\`\` 代码块内输出一份自包含的「新会话交接单」，方便我一键复制粘贴到全新会话无缝继续：(1) 核心目标与当前进展，(2) 已拍板决策与用户红线约束，(3) 改动文件精确路径与验证结论，(4) 下一步待办与需避开的坑。`,
-        `Key referenced paths (sanitized): ${
-          t.topHeavyItems
-            .filter((x) => x.kind === 'file')
-            .map((x) => x.sanitizedPath)
-            .join(', ') || 'None'
-        }`,
+        `请仅基于【当前正在进行的这段对话】，用中文在单个 \`\`\`markdown\`\`\` 代码块内输出一份自包含的「新会话交接单」，方便我一键复制粘贴到全新会话无缝继续：(1) 核心目标与当前进展，(2) 已拍板决策与用户红线约束，(3) 本会话实际改动的文件精确路径与验证结论，(4) 下一步待办与需避开的坑。`,
       ].join('\n'),
     },
     {

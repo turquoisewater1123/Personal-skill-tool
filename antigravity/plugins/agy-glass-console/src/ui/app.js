@@ -761,10 +761,9 @@ async function syncMountedChipsToHost() {
 
 function openCompactConfirmModal(chip) {
   state.pendingCompactChip = chip;
-  const sessionTitle = state.telemetry?.session?.title || '当前会话';
   if (els.confirmModalDesc) {
     els.confirmModalDesc.textContent =
-      `将把「${sessionTitle}」的摘要指令挂入对话框，并向你当前打开的聊天窗口直接发送 /compact。`;
+      '将向你当前正在聊的窗口附带通用摘要要求并直接发送 /compact，仅作用于当前对话，绝不会压缩错或串入其他会话内容。';
   }
   els.confirmModal?.classList.remove('hidden');
   els.confirmOkBtn?.focus();
