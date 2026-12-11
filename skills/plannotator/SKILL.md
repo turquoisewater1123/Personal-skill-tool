@@ -33,16 +33,19 @@ curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal
 
 - `--gate`：在页面上同时提供 **Approve** 与 **Send Feedback** 按钮，适合审阅签字闭环。
 - `--json`：需要机器可靠解析状态时添加，输出 `{ "decision": "approved" | "annotated" | "dismissed", "message": "..." }`。
-- `--browser none`：仅在无图形界面或不想自动弹窗时使用，将打印的 `http://localhost:<port>` 发给用户手动打开。
+- `--browser none`：禁止自动弹外部系统浏览器，仅打印 `http://localhost:<port>`（配合宿主内置浏览器或无头环境使用）。
 
 ## 3. 调起与回传闭环规范
 
-1. **后台运行与等待**：`plannotator annotate` / `review` 会持续阻塞直到用户提交或关闭页面。调起后将本地链接告知用户并等待命令自然结束，**禁止轮询或提前终止进程**。
-2. **解析回传并精准落盘**：
+1. **自适应打开方式（不写死特定宿主）**：
+   - **有内置浏览器的宿主**（如 Antigravity、带内置浏览器的 Codex / Cursor 等）：启动 `plannotator` 时默认加 `--browser none`，拿到 `http://localhost:<port>` 后优先用**当前宿主自带的内置浏览器**打开，避免切到外部浏览器窗口；
+   - **无内置浏览器的纯终端宿主**（如纯命令行 Claude Code / CLI）：不加 `--browser none`，让 `plannotator` 自动唤起系统默认浏览器，同时把本地链接发给用户备用。
+2. **后台运行与等待**：`plannotator annotate` / `review` 会持续阻塞直到用户提交或关闭页面。调起后将本地链接告知用户并等待命令自然结束，**禁止轮询或提前终止进程**。
+3. **解析回传并精准落盘**：
    - **有批注反馈（Send Feedback / annotated）**：逐条落实 Comment、Delete、Replace 意见到对应原文件；修改 `.md` 后读盘核对确认真实落盘。
    - **通过（Approve / approved）**：若无备注直接进入下一步；若为「Approved with Notes」，将备注作为补充指导吸收。
    - **直接关闭（dismissed / 空输出）**：说明未收到批注，不擅自改动文件。
-3. **完成对账**：回复中简要列出「批注条目 → 实际修改点」，并询问是否需要再开一轮 `plannotator` 复核。
+4. **完成对账**：回复中简要列出「批注条目 → 实际修改点」，并询问是否需要再开一轮 `plannotator` 复核。
 
 ## 4. 自动多轮循环审阅（Loop until Approve）
 
