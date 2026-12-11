@@ -563,7 +563,57 @@ test('listSessions defeats lagged SQLite step_count/mtime and UI tracks lastModi
 
     const uiJs = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
     assert.ok(uiJs.includes('lastModifiedMs'));
-    assert.ok(uiJs.includes('userPinnedSession = els.sessionSelect.selectedIndex > 0'));
+    assert.ok(uiJs.includes('sessionPinBtn'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('LocalTelemetryStore binds to agy-focused-session.json instead of being hijacked by newer background session logs', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-focused-bind-'));
+  try {
+    const convFocused = 'aaaa1111-1111-4111-8111-111111111111';
+    const convBgNewer = 'bbbb2222-2222-4222-8222-222222222222';
+    for (const id of [convFocused, convBgNewer]) {
+      fs.mkdirSync(path.join(tmpDir, 'brain', id, '.system_generated', 'logs'), { recursive: true });
+    }
+    const tpFocused = path.join(tmpDir, 'brain', convFocused, '.system_generated', 'logs', 'transcript.jsonl');
+    const tpBgNewer = path.join(tmpDir, 'brain', convBgNewer, '.system_generated', 'logs', 'transcript.jsonl');
+
+    fs.writeFileSync(
+      tpFocused,
+      JSON.stringify({ step_index: 1, type: 'PLANNER_RESPONSE', model: 'gemini-4-neon-medium', input_tokens: 3000, cache_read_tokens: 28000, output_tokens: 120, created_at: '2026-12-11T10:00:00Z' }) + '\n',
+      'utf8',
+    );
+    const tOld = new Date('2026-12-11T10:00:00Z');
+    fs.utimesSync(tpFocused, tOld, tOld);
+
+    fs.writeFileSync(
+      tpBgNewer,
+      JSON.stringify({ step_index: 1, type: 'PLANNER_RESPONSE', model: 'gemini-4-hydrogen-high', input_tokens: 5000, cache_read_tokens: 140000, output_tokens: 300, created_at: '2026-12-11T10:05:00Z' }) + '\n',
+      'utf8',
+    );
+    const tNew = new Date('2026-12-11T10:05:00Z');
+    fs.utimesSync(tpBgNewer, tNew, tNew);
+
+    const store = new LocalTelemetryStore(tmpDir);
+    // Without focused-session file, falls back to newer mtime (convBgNewer)
+    const fallbackTel = store.getTelemetry();
+    assert.equal(fallbackTel.session.conversationId, convBgNewer);
+    assert.equal(fallbackTel.session.selectionSource, 'recent-mtime');
+
+    // With focused-session file pointing to convFocused, binds strictly to convFocused!
+    const sidecarDir = path.join(tmpDir, 'sidecar_data');
+    fs.mkdirSync(sidecarDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(sidecarDir, 'agy-focused-session.json'),
+      JSON.stringify({ conversationId: convFocused, isBlank: false, updatedAt: Date.now() }),
+      'utf8',
+    );
+
+    const boundTel = store.getTelemetry();
+    assert.equal(boundTel.session.conversationId, convFocused);
+    assert.equal(boundTel.session.selectionSource, 'focused-window');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

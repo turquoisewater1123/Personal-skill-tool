@@ -407,12 +407,41 @@ export class LocalTelemetryStore {
     return sessions.slice(0, limit);
   }
 
+  getFocusedSessionFilePath() {
+    return path.join(this.geminiDir, 'sidecar_data', 'agy-focused-session.json');
+  }
+
+  readFocusedConversationId(sessions = []) {
+    try {
+      const fp = this.getFocusedSessionFilePath();
+      if (!fs.existsSync(fp)) return null;
+      const raw = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      const updatedAt = Number(raw?.updatedAt || 0);
+      if (!Number.isFinite(updatedAt) || Date.now() - updatedAt > 24 * 3600 * 1000) return null;
+      const cid = typeof raw?.conversationId === 'string' ? raw.conversationId.trim().toLowerCase() : '';
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cid)) return null;
+      if (sessions.some((s) => s.conversationId === cid) || fs.existsSync(this.getTranscriptPath(cid))) {
+        return cid;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   getTelemetry(conversationId) {
     const sessions = this.listSessions(20);
     let targetId = conversationId;
+    let selectionSource = targetId ? 'explicit' : 'recent-mtime';
     if (!targetId) {
-      const preferred = sessions.find((s) => s.hasTranscript && s.contextTokens > 0) || sessions[0];
-      targetId = preferred?.conversationId;
+      const focusedId = this.readFocusedConversationId(sessions);
+      if (focusedId) {
+        targetId = focusedId;
+        selectionSource = 'focused-window';
+      } else {
+        const preferred = sessions.find((s) => s.hasTranscript && s.contextTokens > 0) || sessions[0];
+        targetId = preferred?.conversationId;
+      }
     }
 
     if (!targetId) {
@@ -426,6 +455,17 @@ export class LocalTelemetryStore {
       lastModifiedTime: null,
       status: 'unknown',
     };
+    if (!sessions.some((s) => s.conversationId === targetId)) {
+      sessions.unshift({
+        ...sessionMeta,
+        projectId: '',
+        hasTranscript: fs.existsSync(this.getTranscriptPath(targetId)),
+        modelDisplay: '—',
+        contextTokens: 0,
+        compactionPercent: 0,
+        cacheHitRate: null,
+      });
+    }
 
     const tp = this.getTranscriptPath(targetId);
     const { entries } = fs.existsSync(tp) ? readTranscriptIncremental(tp) : { entries: [] };
@@ -433,6 +473,7 @@ export class LocalTelemetryStore {
 
     return analyzeTranscript({
       sessionMeta,
+      selectionSource,
       entries,
       transcriptBytes,
       sessions,
@@ -470,7 +511,7 @@ function extractQuickStats(entries) {
   };
 }
 
-function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions, geminiDir }) {
+function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entries, transcriptBytes, sessions, geminiDir }) {
   let latestModelRaw = null;
   let compactionCount = 0;
   let lastCompactionStep = -1;
@@ -797,6 +838,7 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions, ge
       conversationId: sessionMeta.conversationId,
       title: sessionMeta.title,
       status: sessionMeta.status,
+      selectionSource,
       stepCount: Math.max(sessionMeta.stepCount || 0, entries.length),
       plannerTurnCount: plannerTurns.length,
       lastModifiedTime: sessionMeta.lastModifiedTime,
@@ -1520,6 +1562,7 @@ function buildEmptyTelemetry() {
       conversationId: '',
       title: 'No Local Sessions Found',
       status: 'idle',
+      selectionSource: 'none',
       stepCount: 0,
       plannerTurnCount: 0,
       lastModifiedTime: null,

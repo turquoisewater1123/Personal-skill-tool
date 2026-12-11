@@ -3973,6 +3973,31 @@ export class PrismDaemon {
     return s;
   }
 
+  _recordFocusedConversation(safeCid, isBlank = false) {
+    try {
+      const cid = safeCid && GUID_RE.test(safeCid) ? safeCid.toLowerCase() : "";
+      if (!cid && !isBlank) return;
+      const now = Date.now();
+      const key = cid || "__blank__";
+      if (this._lastFocusedSessionKey === key && now - (this._lastFocusedSessionAt || 0) < 2000) {
+        return;
+      }
+      this._lastFocusedSessionKey = key;
+      this._lastFocusedSessionAt = now;
+      const dir = path.join(os.homedir(), ".gemini", "antigravity", "sidecar_data");
+      fs.mkdirSync(dir, { recursive: true });
+      const target = path.join(dir, "agy-focused-session.json");
+      const tmp = `${target}.${process.pid}.tmp`;
+      const payload = JSON.stringify({
+        conversationId: cid,
+        isBlank: Boolean(isBlank && !cid),
+        updatedAt: now,
+      });
+      fs.writeFileSync(tmp, payload, "utf8");
+      fs.renameSync(tmp, target);
+    } catch {}
+  }
+
   _resolveLatestTranscriptFile(safeId) {
     const agyDir = path.join(os.homedir(), ".gemini", "antigravity");
     const brainDir = path.join(agyDir, "brain");
@@ -6092,6 +6117,11 @@ export class PrismDaemon {
       }
       const reqId = parsed && Number.isSafeInteger(parsed.id) ? parsed.id : null;
       if (!reqId) return;
+      const reqInput = parsed?.input && typeof parsed.input === 'object' ? parsed.input : {};
+      const reqFocusedCid = reqInput.conversationId && GUID_RE.test(reqInput.conversationId) ? reqInput.conversationId : null;
+      if (reqInput.isFocusedWindow === true) {
+        this._recordFocusedConversation(reqFocusedCid, Boolean(reqInput.isBlankConversation));
+      }
 
       let result;
       if (!this._customMetricsProvider && this._isTelemetryDisabled()) {

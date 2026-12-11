@@ -10,6 +10,7 @@ const state = {
   lastSessionsSig: '',
   selectedConversationId: '',
   userPinnedSession: false,
+  lastPinRendered: null,
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
   orchSelectedRoundIndex: null, // null = latest round
@@ -38,6 +39,9 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   sessionSelect: $('sessionSelect'),
+  sessionPinBtn: $('sessionPinBtn'),
+  sessionPinIcon: $('sessionPinIcon'),
+  sessionPinText: $('sessionPinText'),
   chipStatusPill: $('chipStatusPill'),
   chipStatusText: $('chipStatusText'),
   clearChipsTopBtn: $('clearChipsTopBtn'),
@@ -179,7 +183,30 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function updateSessionPinUI() {
+  if (!els.sessionPinBtn) return;
+  const pinned = Boolean(state.userPinnedSession);
+  if (state.lastPinRendered === pinned) return;
+  state.lastPinRendered = pinned;
+  els.sessionPinBtn.classList.toggle('pinned', pinned);
+  els.sessionPinBtn.setAttribute('aria-pressed', String(pinned));
+  if (pinned) {
+    els.sessionPinBtn.title = '已锁定在此会话，不受任何并行会话或窗口切换影响（点击恢复跟随当前窗口）';
+    if (els.sessionPinText) els.sessionPinText.textContent = '已锁定';
+    if (els.sessionPinIcon) {
+      els.sessionPinIcon.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+    }
+  } else {
+    els.sessionPinBtn.title = '自动绑定当前聚焦窗口的对话（点击可死锁在当前会话不变）';
+    if (els.sessionPinText) els.sessionPinText.textContent = '跟随窗口';
+    if (els.sessionPinIcon) {
+      els.sessionPinIcon.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>`;
+    }
+  }
+}
+
 function renderSessionSelector(t) {
+  updateSessionPinUI();
   const sessions = Array.isArray(t.sessions) ? t.sessions : [];
   if (!sessions.length) {
     if (state.lastSessionsSig !== 'empty') {
@@ -1034,9 +1061,23 @@ function bindControls() {
   els.sessionSelect.addEventListener('change', () => {
     const id = els.sessionSelect.value;
     state.selectedConversationId = id;
-    state.userPinnedSession = els.sessionSelect.selectedIndex > 0;
+    state.userPinnedSession = Boolean(id);
     state.orchSelectedRoundIndex = null;
+    updateSessionPinUI();
     fetchTelemetry(state.userPinnedSession ? id : '', true);
+  });
+
+  els.sessionPinBtn?.addEventListener('click', () => {
+    state.userPinnedSession = !state.userPinnedSession;
+    updateSessionPinUI();
+    if (state.userPinnedSession) {
+      state.selectedConversationId = els.sessionSelect?.value || state.selectedConversationId;
+      showToast('已死锁在此会话，切换窗口或并行会话均不再变动');
+    } else {
+      state.orchSelectedRoundIndex = null;
+      showToast('已恢复自动绑定当前聚焦窗口的对话');
+      fetchTelemetry('', true);
+    }
   });
 
   els.refreshBtn.addEventListener('click', () => {
@@ -1104,11 +1145,13 @@ function bindControls() {
 
 async function bootstrap() {
   bindControls();
+  updateSessionPinUI();
 
   app.ontoolinput = ({ arguments: args }) => {
     if (args?.conversationId) {
       state.selectedConversationId = args.conversationId;
       state.userPinnedSession = true;
+      updateSessionPinUI();
     }
   };
 

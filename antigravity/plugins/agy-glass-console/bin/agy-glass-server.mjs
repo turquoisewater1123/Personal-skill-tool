@@ -79,12 +79,12 @@ server.registerTool(
   {
     title: 'Agy Glass Console',
     description:
-      'Open the local read-only Agy Glass Console workbench to inspect context window budget, prompt cache hit rate, model telemetry, and attach Context Chips.',
+      'Open the local read-only Agy Glass Console workbench to inspect context window budget, prompt cache hit rate, model telemetry, and attach Context Chips. When invoking from a chat conversation, ALWAYS pass your current Conversation ID in conversationId so the panel locks to the current conversation.',
     inputSchema: {
       conversationId: z
         .string()
         .optional()
-        .describe('Optional conversation UUID to inspect. Defaults to the latest active session.'),
+        .describe('Current conversation UUID (pass your Conversation ID from <user_information> so the console binds to this conversation). Defaults to the focused window session.'),
     },
     _meta: {
       ui: {

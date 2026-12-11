@@ -96,6 +96,7 @@
     let locSnap = null, locAt = 0, expLang = '';
     let tierRo = null, tierEl = null, tierRaf = 0, curTier = 0, pendTierW = 0, hasPendTierW = false, lastTv = '', winResOff = null;
     let winBlur = false, pollSusp = false, blurOff = null, blurObs = null;
+    let lastSeenCid = '', cidSyncTm = null;
     const pend = new Map();
 
     const TIER_CUTS = [640, 515, 450, 395, 345], FT_SEL = '.agy-composer-footer,[data-testid="input-box-bottom-toolbar"]';
@@ -178,11 +179,18 @@
     const clrWait = () => {
       if (waitTm !== null) { clearTimeout(waitTm); waitTm = null; }
       if (rescTm !== null) { clearTimeout(rescTm); rescTm = null; }
+      if (cidSyncTm !== null) { clearTimeout(cidSyncTm); cidSyncTm = null; }
     };
     const clrPoll = () => {
       if (pollTm !== null) { clearInterval(pollTm); pollTm = null; }
     };
-    const isBlur = () => { const d = gD(); return Boolean(d?.hidden || d?.documentElement?.getAttribute?.('data-ag-cs-win-blur') === '1' || winBlur); };
+    const isWindowFocused = (docArg) => {
+      const d = docArg || gD();
+      if (!d || d.hidden) return false;
+      if (d.documentElement?.getAttribute?.('data-ag-cs-win-blur') === '1') return false;
+      return !winBlur;
+    };
+    const isBlur = () => !isWindowFocused();
     const clrBlur = () => { try { blurOff?.(); blurObs?.disconnect?.(); } catch {} blurOff = blurObs = null; winBlur = pollSusp = false; };
     const startPoll = () => {
       clrPoll();
@@ -203,7 +211,10 @@
       const w = gW(), d = gD();
       if (!w || !d) return;
       if (!blurOff && typeof w.addEventListener === 'function') {
-        const onB = () => { winBlur = true; syncBlur(false); }, onF = () => { winBlur = false; syncBlur(true); }, onV = () => { if (!gD()?.hidden) winBlur = false; syncBlur(!gD()?.hidden); };
+        const onB = () => {
+          const intoChildFrame = String(gD()?.activeElement?.tagName || '').toUpperCase() === 'IFRAME';
+          if (!intoChildFrame) { winBlur = true; syncBlur(false); }
+        }, onF = () => { winBlur = false; syncBlur(true); }, onV = () => { if (!gD()?.hidden) winBlur = false; syncBlur(!gD()?.hidden); };
         w.addEventListener('blur', onB); w.addEventListener('focus', onF); d.addEventListener?.('visibilitychange', onV);
         blurOff = () => { w.removeEventListener?.('blur', onB); w.removeEventListener?.('focus', onF); d.removeEventListener?.('visibilitychange', onV); };
       }
@@ -421,12 +432,36 @@
       srEl = null;
     };
 
+    const readFiberCid = (el, maxDepth) => {
+      if (!el || typeof el !== 'object') return null;
+      try {
+        const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+        for (let f = key ? el[key] : null, d = 0; f && d < maxDepth; f = f.return, d++) {
+          const p = f.memoizedProps || f.pendingProps;
+          if (!p || typeof p !== 'object') continue;
+          const cand = p.cascadeId || p.conversationId;
+          if (typeof cand === 'string' && GUID_RE.test(cand)) return cand;
+        }
+      } catch {}
+      return null;
+    };
+
     const detCid = (node) => {
       try {
+        const doc = gD();
         const cid = node?.closest?.('[data-cascade-id]')?.getAttribute?.('data-cascade-id');
         if (cid && GUID_RE.test(cid)) return cid;
+        const cv = doc?.querySelector?.('[data-testid="conversation-view"]');
+        const cvAttr = cv?.getAttribute?.('data-cascade-id');
+        if (cvAttr && GUID_RE.test(cvAttr)) return cvAttr;
         const m = gW()?.location?.pathname?.match?.(/\/c\/([0-9a-f-]{36})/i);
-        return m ? m[1] : null;
+        if (m && GUID_RE.test(m[1])) return m[1];
+        const ib = doc?.querySelector?.('[data-testid="agent-input-box"]');
+        const fromIb = readFiberCid(ib, 60);
+        if (fromIb) return fromIb;
+        const fromCv = readFiberCid(cv, 40);
+        if (fromCv) return fromCv;
+        return null;
       } catch { return null; }
     };
 
@@ -715,6 +750,14 @@
               schedHeal(false);
               return;
             }
+            const nowCid = detCid(fbEl) || '';
+            if (nowCid !== lastSeenCid && isWindowFocused(doc)) {
+              lastSeenCid = nowCid;
+              if (cidSyncTm === null) {
+                cidSyncTm = setTimeout(() => { cidSyncTm = null; void refresh(); }, 60);
+                cidSyncTm?.unref?.();
+              }
+            }
           } else if (waitTm === null && !hasExt(gB(), true) && findAnchor(doc, true)) {
             schedHeal(true);
             return;
@@ -760,7 +803,13 @@
       }
       ensTierObs();
       const cid = detCid(fbEl);
-      const snap = await reqSnap({ conversationId: cid, isBlankConversation: isBlankConv(doc, cid), force: false });
+      lastSeenCid = cid || '';
+      const snap = await reqSnap({
+        conversationId: cid,
+        isBlankConversation: isBlankConv(doc, cid),
+        isFocusedWindow: isWindowFocused(doc),
+        force: false,
+      });
       applySnap(snap);
       return snap;
     }
