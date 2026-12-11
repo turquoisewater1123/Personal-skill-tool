@@ -15,6 +15,9 @@ const state = {
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
+  mountedAtConvId: '',
+  mountedAtTurnCount: 0,
+  mountedAtStepCount: 0,
   pendingCompactChip: null,
   showPreview: false,
   isConnectedToHost: false,
@@ -817,8 +820,17 @@ function toggleChip(chipId) {
   }
   if (state.mountedChipIds.has(chipId)) {
     state.mountedChipIds.delete(chipId);
+    if (state.mountedChipIds.size === 0) {
+      state.mountedAtConvId = '';
+      state.mountedAtTurnCount = 0;
+      state.mountedAtStepCount = 0;
+    }
   } else {
     state.mountedChipIds.add(chipId);
+    const sess = state.telemetry?.session;
+    state.mountedAtConvId = sess?.conversationId || '';
+    state.mountedAtTurnCount = Number(sess?.plannerTurnCount || 0);
+    state.mountedAtStepCount = Number(sess?.stepCount || 0);
   }
   if (state.telemetry) renderChips(state.telemetry);
   syncMountedChipsToHost();
@@ -827,6 +839,9 @@ function toggleChip(chipId) {
 function clearAllChips() {
   if (state.mountedChipIds.size === 0) return;
   state.mountedChipIds.clear();
+  state.mountedAtConvId = '';
+  state.mountedAtTurnCount = 0;
+  state.mountedAtStepCount = 0;
   if (state.telemetry) renderChips(state.telemetry);
   syncMountedChipsToHost();
 }
@@ -882,6 +897,23 @@ function renderAll(telemetry) {
     return;
   }
   state.lastTelemetrySig = sig;
+
+  if (state.mountedChipIds.size > 0 && state.mountedAtConvId) {
+    const sess = telemetry.session || {};
+    const advanced =
+      sess.conversationId === state.mountedAtConvId &&
+      (Number(sess.plannerTurnCount || 0) > state.mountedAtTurnCount ||
+        Number(sess.stepCount || 0) > state.mountedAtStepCount);
+    if (advanced) {
+      state.mountedChipIds.clear();
+      state.mountedAtConvId = '';
+      state.mountedAtTurnCount = 0;
+      state.mountedAtStepCount = 0;
+      if (state.isConnectedToHost && state.canUpdateModelContext) {
+        app.updateModelContext({ content: [] }).catch(() => {});
+      }
+    }
+  }
 
   renderSessionSelector(telemetry);
   renderContextGauge(telemetry);
