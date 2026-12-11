@@ -9,7 +9,7 @@ description: Use when creating, editing, installing, syncing, validating, deleti
 
 任何 skill 的新增、修改、删除、安装、同步或校验，都必须以 `Personal-skill-tool` 仓库为单一真源，同步所有本地 Coding 工具并同步维护公共 Skill 总表。
 
-除 `Personal-skill-tool` 私有仓库 `main` 分支（通过脱敏与校验后可直接 `git commit` 并推送至 GitHub）及个人游戏仓库外，其余业务仓库的变更均不得自动执行 `git commit`、`git push`、merge 或创建 PR；只有用户明确要求或确认具体 git 操作时，才可以执行，否则只报告改动、校验结果和建议提交信息。
+仅以下两类仓库的**常规 `git add` / `commit` / `push`**无需二次确认：① `Personal-skill-tool` 私有仓库 `main` 分支（须先通过脱敏与校验）；② 本人个人 GitHub 名下的独立游戏仓库当前开发分支或 `main` 分支（须先完成验证）。除此之外，其余仓库的提交与推送，以及**所有仓库**（含上述放行仓库）的 `merge`、`rebase`、`force-push`、删分支、创建或合并 PR 等操作，均不得自动执行，必须等待用户明确发起并确认。
 
 Skill 总表必须按来源分区维护：
 

@@ -7,7 +7,7 @@ description: Use before any git or repository-hosting operation that changes com
 
 ## 核心原则
 
-任何提交、推送、合并、PR、分支或历史变更操作，都必须先确认这是用户发起的行为。不是用户发起的，直接驳回；不因为计划、skill、模板、自动流程或“顺手收尾”而执行。
+除下文「长期放行的常规提交范围」外，任何提交、推送、合并、PR、分支或历史变更操作，都必须先确认这是用户发起的行为。不是用户发起的，直接驳回；不因为计划、skill、模板、自动流程或“顺手收尾”而执行。
 
 ## 触发范围
 
@@ -28,16 +28,17 @@ description: Use before any git or repository-hosting operation that changes com
 只读命令不需要拦截：`git status`、`git diff`、`git log`、`git show`、`git branch --show-current`、`git remote -v`。
 
 **长期放行的常规提交范围（无需二次确认）**：
-- **个人技能仓库（`Personal-skill-tool` 的 `main` 分支）**：在通过脱敏检查与 `validate.py` / `sync.sh` 校验后，可直接执行常规 `git commit` 与 `git push`。
-- **个人游戏仓库**：在完成验证后，可直接执行常规 `git commit` 与 `git push`。
-- 上述放行仅限常规 `add` / `commit` / `push`，仍严禁 `force-push`、重写历史、删除分支或提交密钥。
+- **个人技能仓库**：`Personal-skill-tool` 的 `main` 分支，须先通过脱敏检查与 `validate.py` / `sync.sh` 校验。
+- **个人游戏仓库**：仅限本人个人 GitHub 名下的独立游戏仓库（远程属个人账号且非公司业务／协作者仓库）的当前开发分支或 `main` 分支，须先完成构建／验证。
+- **放行范围边界**：上述放行**仅限常规 `git add` / `commit` / `push`**；`merge`、`rebase`、`reset`、`force-push`、重写历史、`tag`、`release`、删除分支及创建／合并 PR 对**所有仓库**（含上述放行仓库）一律仍需用户明确确认，且严禁提交密钥。
 
-`git add` / staging 会改变 index。只有当用户已经明确要求准备提交，或你正在执行用户确认过的提交流程时，才可以 staging；否则先询问。
+`git add` / staging 会改变 index。只有当用户已经明确要求准备提交、正在执行用户确认过的提交流程，或属于上述长期放行范围且已完成前置校验时，才可以 staging；否则先询问。
 
-## 判定用户是否发起
+## 判定是否允许执行
 
 允许执行必须满足其中之一：
 
+- 操作属于上述「长期放行的常规提交范围」（仅限常规 `add` / `commit` / `push`，且已完成对应脱敏／校验或构建验证）。
 - 用户当前消息明确要求该操作，例如“提交一下”“push 到远端”“合并到 main”“创建 PR”。
 - 用户刚刚确认了你展示的具体操作，包括操作类型、目标分支/远端、文件范围或提交信息。
 - 用户在本轮目标里明确授权了该类 git 操作，例如“后续每个任务都可以提交”。

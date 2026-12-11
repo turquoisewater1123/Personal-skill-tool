@@ -31,7 +31,7 @@
 
 ### 3.3 Git 操作与「新平台前端」推送铁律
 - 不得自动执行 `git commit`、`push`、`merge`、`rebase`、`reset`、`clean`、`force-push`、`tag`、`release`、创建 PR 或删除分支，除非我明确发起并确认（同步遵守 `confirming-git-operations`）。
-- **明确放行的常规提交范围**：**个人技能仓库（`Personal-skill-tool` 的 `main` 分支）**与**个人游戏仓库**在通过脱敏检查与校验／构建验证后，可直接执行常规 `git commit` 与 `git push`，无需二次确认（仍严禁 `force-push`、重写历史、删分支或提交密钥）。
+- **明确放行的常规提交范围**：仅限**个人技能仓库（`Personal-skill-tool` 的 `main` 分支）**与**个人游戏仓库（本人个人 GitHub 名下的独立游戏仓库，非公司业务及协作者仓库，目标为当前开发分支或 `main` 分支）**，在通过脱敏检查与校验／构建验证后，可直接执行**常规 `git add` / `commit` / `push`**，无需二次确认；`merge`、`rebase`、`force-push`、重写历史、删分支及创建／合并 PR 对**所有仓库**一律仍须人工确认，严禁提交密钥。
 - **新平台前端远程推送限制（长期规则）**：
   - 适用仓库：`/Users/zzk/项目/新平台前端` 及远程仓库 `smart-colleague-platform/colleague-web.git` 的任何克隆或 worktree（不影响其他仓库）。
   - 即使授权提交、同步或推送，该仓库也**只允许推送到远程 `zzk-dev`（`refs/heads/zzk-dev`）**，严禁推送到 `test` 及任何其他分支。
