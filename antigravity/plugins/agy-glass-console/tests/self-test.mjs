@@ -135,7 +135,7 @@ test('Real local ~/.gemini/antigravity telemetry warm read stays under 25ms', ()
   const tel = store.getTelemetry();
   const warmMs = performance.now() - t0;
   assert.ok(warmMs < 25, `Warm telemetry read took ${warmMs.toFixed(2)} ms (>= 25 ms)`);
-  assert.ok(Array.isArray(tel.chips) && tel.chips.length === 3);
+  assert.ok(Array.isArray(tel.chips) && tel.chips.length === 4);
 });
 
 test('MCP stdio server enforces visibility:["app"] and returns valid open_glass_console result', async () => {
@@ -473,11 +473,11 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
 
     assert.deepEqual(
       tel.chips.map((c) => c.id),
-      ['health_checkup', 'handoff_doc', 'top_cost_files'],
+      ['health_checkup', 'compact_with_summary', 'session_handoff', 'top_cost_files'],
     );
     assert.deepEqual(
       tel.chips.map((c) => c.title),
-      ['上下文体检', '交接文档', '高耗文件瘦身'],
+      ['上下文体检', '一键压缩', '会话交接单', '高耗文件瘦身'],
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

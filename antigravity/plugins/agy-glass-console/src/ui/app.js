@@ -18,6 +18,7 @@ const state = {
   showPreview: false,
   isConnectedToHost: false,
   canUpdateModelContext: false,
+  canSendMessage: false,
   canCallServerTools: false,
   isFetching: false,
 };
@@ -149,7 +150,7 @@ function chipIconSvg(id) {
   switch (id) {
     case 'health_checkup':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
-    case 'handoff_doc':
+    case 'compact_with_summary':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>`;
     case 'top_cost_files':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
@@ -749,8 +750,44 @@ async function syncMountedChipsToHost() {
   }
 }
 
+async function triggerCompactWithSummary(chip) {
+  state.mountedChipIds.add(chip.id);
+  if (state.telemetry) renderChips(state.telemetry);
+
+  if (!state.isConnectedToHost) {
+    showToast('预览模式：将在侧栏挂载摘要并发送 /compact');
+    return;
+  }
+
+  if (!state.canUpdateModelContext || !state.canSendMessage) {
+    if (state.canUpdateModelContext) {
+      await syncMountedChipsToHost();
+    }
+    showToast('当前视图不支持直发，请在侧栏使用或手动输入 /compact');
+    return;
+  }
+
+  try {
+    await app.updateModelContext({ content: [{ type: 'text', text: chip.text }] });
+    await app.sendMessage({
+      role: 'user',
+      content: [{ type: 'text', text: '/compact' }],
+    });
+    state.mountedChipIds.delete(chip.id);
+    if (state.telemetry) renderChips(state.telemetry);
+    showToast('已附带摘要指令并发送 /compact');
+  } catch (err) {
+    showToast(`一键压缩失败：${err?.message || '宿主拒绝'}`);
+  }
+}
+
 function toggleChip(chipId) {
   if (!chipId) return;
+  const chip = (state.telemetry?.chips || []).find((c) => c.id === chipId);
+  if (chip?.action === 'compact') {
+    triggerCompactWithSummary(chip);
+    return;
+  }
   if (state.mountedChipIds.has(chipId)) {
     state.mountedChipIds.delete(chipId);
   } else {
@@ -949,7 +986,7 @@ async function bootstrap() {
     await fetchTelemetry(params.get('conversationId') || '', false);
     if (params.get('demoChips') === '1') {
       state.mountedChipIds.add('health_checkup');
-      state.mountedChipIds.add('handoff_doc');
+      state.mountedChipIds.add('session_handoff');
       if (state.telemetry) renderChips(state.telemetry);
     }
     return;
@@ -966,6 +1003,7 @@ async function bootstrap() {
 
     const caps = app.getHostCapabilities() || {};
     state.canUpdateModelContext = Boolean(caps.updateModelContext);
+    state.canSendMessage = Boolean(caps.message);
     state.canCallServerTools = Boolean(caps.serverTools);
 
     updateChipStatusUI();
