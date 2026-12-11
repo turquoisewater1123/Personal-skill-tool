@@ -866,8 +866,10 @@ function extractUserPromptPreview(content) {
   let raw = reqMatch ? reqMatch[1] : content;
   raw = raw
     .replace(/<ADDITIONAL_METADATA>[\s\S]*$/i, '')
-    .replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi, '');
-  const cleaned = sanitizeInlineText(raw);
+    .replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi, '')
+    .replace(/^\s*Attached context:[^\n]*/gim, '')
+    .replace(/@\[[^\]]+\]/g, ' ');
+  const cleaned = sanitizeInlineText(raw).replace(/^[:：\s·]+/, '').trim();
   return cleaned ? truncateText(cleaned, 36) : '用户提问';
 }
 

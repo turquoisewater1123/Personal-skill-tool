@@ -533,13 +533,9 @@ function renderOrchestrationTimeline(t) {
   state.orchSelectedRoundIndex = activeRound.roundIndex;
 
   els.orchRoundSelect.innerHTML = list
-    .map((item) => {
-      const tag = item.kind !== 'direct' ? ' [分派]' : '';
-      const maxPromptChars = item.kind !== 'direct' ? 11 : 14;
-      const rawPrompt = String(item.userPromptPreview || '');
-      const shortPrompt =
-        rawPrompt.length > maxPromptChars ? `${rawPrompt.slice(0, maxPromptChars - 1)}…` : rawPrompt;
-      const label = `#${item.roundIndex} · ${shortPrompt}${tag}`;
+    .map((item, idx) => {
+      const dispatchSuffix = item.kind !== 'direct' ? ' · 分派' : '';
+      const label = idx === 0 ? `最新轮${dispatchSuffix}` : `上 ${idx} 轮${dispatchSuffix}`;
       const selectedAttr = item.roundIndex === activeRound.roundIndex ? 'selected' : '';
       return `<option value="${item.roundIndex}" ${selectedAttr}>${escapeHtml(label)}</option>`;
     })
@@ -612,7 +608,7 @@ function renderOrchestrationTimeline(t) {
   els.orchSingleCard.innerHTML = `
     <div class="orch-head">
       <div class="orch-head-left">
-        <span class="orch-round-num num">#${r.roundIndex}</span>
+        <span class="orch-round-num num">第 ${r.roundIndex} 轮</span>
         <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
       </div>
       <div class="orch-head-right">

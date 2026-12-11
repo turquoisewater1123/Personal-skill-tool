@@ -372,7 +372,8 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
         step_index: 6,
         type: 'USER_INPUT',
         created_at: '2026-12-11T01:41:00Z',
-        content: '<USER_REQUEST>\n这个好使吗\n</USER_REQUEST>',
+        content:
+          '<USER_REQUEST>\nAttached context: @[MCP App: open_glass_console (agy-glass-console_agy-glass-console)]\n@[Quote] 这个好使吗\n</USER_REQUEST>',
       },
       {
         step_index: 7,
