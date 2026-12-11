@@ -1360,7 +1360,7 @@ function buildChipPayloads(t) {
       text: [
         `[Agy Glass Console · New Session Handoff Directive]`,
         `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)}, ${t.session.plannerTurnCount} turns).`,
-        `Please generate a self-contained handoff prompt that I can paste directly into a brand-new conversation to continue seamlessly: (1) core goal & background, (2) settled decisions & user constraints, (3) exact modified file paths & verification results, (4) concrete next task and gotchas to avoid.`,
+        `请用中文在单个 \`\`\`markdown\`\`\` 代码块内输出一份自包含的「新会话交接单」，方便我一键复制粘贴到全新会话无缝继续：(1) 核心目标与当前进展，(2) 已拍板决策与用户红线约束，(3) 改动文件精确路径与验证结论，(4) 下一步待办与需避开的坑。`,
         `Key referenced paths (sanitized): ${
           t.topHeavyItems
             .filter((x) => x.kind === 'file')

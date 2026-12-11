@@ -758,14 +758,14 @@ body {
 
 /* Session Model Mix & Switch Cache Impact */
 .model-mix-box {
-  padding: 11px 13px;
-  border-radius: 16px;
+  padding: 9px 11px;
+  border-radius: 15px;
   background: var(--glass-bg-inner);
   border: 1px solid var(--divider);
   box-shadow: inset 0 1px 0 var(--glass-specular-side);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .model-mix-header {
@@ -816,17 +816,17 @@ body {
 .model-mix-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .model-mix-item {
-  padding: 7px 10px;
-  border-radius: 11px;
+  padding: 6px 9px;
+  border-radius: 10px;
   background: var(--seg-track);
   border: 1px solid transparent;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .model-mix-item.is-latest {
@@ -1033,39 +1033,12 @@ body {
   color: var(--accent);
 }
 
-/* Merged Card 4: Model Mix + Single-Round Orchestration Stepper */
-.orch-split-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 12px;
-  align-items: stretch;
-}
-
-.orch-subpanel {
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--glass-bg-inner);
-  border: 1px solid var(--divider);
-  box-shadow: inset 0 1px 0 var(--glass-specular-side);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.orch-subhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
+/* Dynamic Single-Round Orchestration Inspector */
 .orch-select-wrap {
   position: relative;
-  min-width: 150px;
-  max-width: 240px;
-  flex: 0 1 240px;
+  min-width: 140px;
+  max-width: 220px;
+  flex: 0 1 220px;
 }
 
 .orch-select {
@@ -1439,12 +1412,6 @@ body.theme-dark .orch-role-tag.executor {
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 820px) {
-  .orch-split-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 780px) {
   .col-7,
   .col-5 {

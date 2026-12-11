@@ -307,8 +307,8 @@ function renderTelemetryAndChart(t) {
   els.kpiTurns.textContent = String(t.session.plannerTurnCount || 0);
   els.kpiCompactions.textContent = `已压缩 ${t.session.compactionCount || 0} 次`;
 
-  // Session Model Mix & Switch Cache Impact (left card; highlight syncs with selected round)
-  renderModelMix(t, null, true);
+  // Session Model Mix & Switch Cache Impact (global session overview inside Card 2)
+  renderModelMix(t);
 
   const trend = Array.isArray(t.trend) ? t.trend : [];
   if (trend.length === 0) {
@@ -461,7 +461,7 @@ function fmtShortTime(iso) {
   });
 }
 
-function renderModelMix(t, activeRound = null, isLatestRound = true) {
+function renderModelMix(t) {
   const mu = t.modelUsage || {};
   const models = Array.isArray(mu.models) ? mu.models : [];
   const distinctCount = mu.distinctModelCount || models.length || 0;
@@ -481,16 +481,6 @@ function renderModelMix(t, activeRound = null, isLatestRound = true) {
     els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 冷启动 ${coldCount} 次 (+${fmtCompact(coldTok)} tok)`;
   }
 
-  const roundModelRawSet = new Set();
-  const roundModelNameSet = new Set();
-  if (!isLatestRound && activeRound) {
-    for (const stage of [activeRound.planner, activeRound.executor]) {
-      if (!stage) continue;
-      if (stage.modelRaw) roundModelRawSet.add(stage.modelRaw);
-      if (stage.modelDisplay) roundModelNameSet.add(stage.modelDisplay);
-    }
-  }
-
   const mixPalette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
   if (models.length === 0) {
     els.modelMixList.innerHTML = `<div class="kpi-note">等待模型调用记录…</div>`;
@@ -500,19 +490,15 @@ function renderModelMix(t, activeRound = null, isLatestRound = true) {
   els.modelMixList.innerHTML = models
     .map((m, idx) => {
       const dotColor = mixPalette[idx % mixPalette.length];
-      const highlight = isLatestRound
-        ? Boolean(m.isLatest)
-        : roundModelRawSet.has(m.rawId) || roundModelNameSet.has(m.displayName);
-      const badgeLabel = isLatestRound ? '最新' : '该轮';
-      const badgeHtml = highlight ? `<span class="model-mix-latest">${badgeLabel}</span>` : '';
+      const latestTag = m.isLatest ? `<span class="model-mix-latest">最新</span>` : '';
       const barW = Math.max(4, Math.min(100, Number(m.sharePercent || 0)));
       return `
-        <div class="model-mix-item ${highlight ? 'is-latest' : ''}">
+        <div class="model-mix-item ${m.isLatest ? 'is-latest' : ''}">
           <div class="model-mix-top">
             <span class="model-mix-left">
               <span class="model-mix-dot" style="background:${dotColor}"></span>
               <span class="model-mix-name">${escapeHtml(m.displayName)}</span>
-              ${badgeHtml}
+              ${latestTag}
             </span>
             <span class="model-mix-stats num">${m.turns} 轮 · 占 ${m.sharePercent.toFixed(1)}% · 均命中 ${m.avgHitRate.toFixed(1)}%</span>
           </div>
@@ -538,7 +524,6 @@ function renderOrchestrationTimeline(t) {
     state.orchSelectedRoundIndex = null;
     els.orchRoundSelect.innerHTML = `<option value="">暂无轮次</option>`;
     els.orchRoundSelect.disabled = true;
-    renderModelMix(t, null, true);
     els.orchSingleCard.innerHTML = `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
     return;
   }
@@ -551,9 +536,6 @@ function renderOrchestrationTimeline(t) {
     ? list.find((item) => item.roundIndex === state.orchSelectedRoundIndex)
     : list[0];
   state.orchSelectedRoundIndex = activeRound.roundIndex;
-
-  const isLatestRound = activeRound.roundIndex === list[0].roundIndex;
-  renderModelMix(t, activeRound, isLatestRound);
 
   els.orchRoundSelect.innerHTML = list
     .map((item, idx) => {

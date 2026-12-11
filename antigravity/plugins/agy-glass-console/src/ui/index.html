@@ -157,6 +157,14 @@
           </div>
         </div>
 
+        <div id="modelMixBox" class="model-mix-box">
+          <div class="model-mix-header">
+            <span class="model-mix-title">本会话模型分布 <span id="modelCountBadge" class="model-count-tag num">1 个模型</span></span>
+            <span id="modelSwitchMeta" class="model-switch-meta num">单模型运行 · 无切换损耗</span>
+          </div>
+          <div id="modelMixList" class="model-mix-list"></div>
+        </div>
+
         <div class="chart-box">
           <div class="chart-header">
             <span>最近轮次 Token 增长趋势</span>
@@ -181,36 +189,21 @@
         </div>
       </article>
 
-      <!-- 4. Model Mix & Orchestration Single-Round Stepper -->
+      <!-- 4. Dynamic Single-Round Orchestration Inspector -->
       <article class="glass card col-12">
         <div class="card-header">
           <div class="card-title-group">
-            <span class="card-eyebrow">Model Mix &amp; Orchestration · Local Read-Only</span>
-            <h2 class="card-title">多模型与主脑分派</h2>
+            <span class="card-eyebrow">Orchestration · Local Read-Only</span>
+            <h2 class="card-title">主脑与分派 <span id="orchSummaryTag" class="model-count-tag num">0 轮</span></h2>
           </div>
-          <span id="modelSwitchMeta" class="model-switch-meta num">单模型运行 · 无切换损耗</span>
+          <div class="orch-select-wrap">
+            <select id="orchRoundSelect" class="orch-select num" aria-label="选择查看最近 8 轮"></select>
+            <svg class="select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
 
-        <div class="orch-split-grid">
-          <section class="orch-subpanel" id="modelMixBox">
-            <div class="orch-subhead">
-              <span class="model-mix-title">本会话模型分布 <span id="modelCountBadge" class="model-count-tag num">1 个模型</span></span>
-            </div>
-            <div id="modelMixList" class="model-mix-list"></div>
-          </section>
-
-          <section class="orch-subpanel">
-            <div class="orch-subhead">
-              <span class="model-mix-title">主脑与分派 <span id="orchSummaryTag" class="model-count-tag num">0 轮</span></span>
-              <div class="orch-select-wrap">
-                <select id="orchRoundSelect" class="orch-select num" aria-label="选择查看最近 8 轮"></select>
-                <svg class="select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-              </div>
-            </div>
-            <div id="orchSingleCard" class="orch-single-card">
-              <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
-            </div>
-          </section>
+        <div id="orchSingleCard" class="orch-single-card">
+          <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
         </div>
       </article>
 
