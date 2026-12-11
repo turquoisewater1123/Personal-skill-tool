@@ -479,6 +479,11 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
       tel.chips.map((c) => c.title),
       ['上下文体检', '一键压缩', '会话交接单', '高耗文件瘦身'],
     );
+    const handoffChip = tel.chips.find((c) => c.id === 'session_handoff');
+    assert.ok(handoffChip?.text.includes('按需轻量只读核验'));
+    assert.ok(handoffChip?.text.includes('新会话首步启动动作'));
+    assert.ok(handoffChip?.text.includes('````markdown'));
+    assert.ok(!handoffChip?.text.includes('bbbbbbbb'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
