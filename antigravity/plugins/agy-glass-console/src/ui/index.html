@@ -174,7 +174,7 @@
         </div>
       </article>
 
-      <!-- 3. Top 5 Heavy Steps & Files -->
+      <!-- 3. Top 5 Heavy Steps & Files + 2x2 Context Chips Dock -->
       <article class="glass card col-5">
         <div class="card-header">
           <div class="card-title-group">
@@ -186,6 +186,25 @@
 
         <div id="heavyList" class="heavy-list">
           <div class="kpi-note">等待读取本地会话步骤…</div>
+        </div>
+
+        <div class="chip-dock-section">
+          <div class="chip-dock-head">
+            <span class="model-mix-title">一键喂给 AI</span>
+            <div class="header-controls">
+              <button id="togglePreviewBtn" class="icon-btn" type="button">预览载荷</button>
+              <button id="clearChipsBtn" class="icon-btn danger-ghost hidden" type="button">清空</button>
+            </div>
+          </div>
+
+          <div id="chipsGrid" class="chips-grid"></div>
+
+          <div class="chip-footer-bar">
+            <span id="chipCapabilityHint">面板默认零 Token；点卡片才会把数据喂给 AI。</span>
+            <span id="lastUpdatedMeta" class="num">纯本地只读</span>
+          </div>
+
+          <pre id="chipPreviewBox" class="chip-preview hidden"></pre>
         </div>
       </article>
 
@@ -205,29 +224,6 @@
         <div id="orchSingleCard" class="orch-single-card">
           <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
         </div>
-      </article>
-
-      <!-- 5. Native Input Context Chips Dock -->
-      <article class="glass card col-12">
-        <div class="card-header">
-          <div class="card-title-group">
-            <span class="card-eyebrow">Native Input Context Binding · updateModelContext()</span>
-            <h2 class="card-title">一键喂给 AI（Context Chip）</h2>
-          </div>
-          <div class="header-controls">
-            <button id="togglePreviewBtn" class="icon-btn" type="button">预览结构化载荷</button>
-            <button id="clearChipsBtn" class="icon-btn danger-ghost hidden" type="button">清空已挂载 Chip</button>
-          </div>
-        </div>
-
-        <div id="chipsGrid" class="chips-grid"></div>
-
-        <div class="chip-footer-bar">
-          <span id="chipCapabilityHint">面板默认零 Token；点上方卡片才会把对应数据喂给输入框的 AI。</span>
-          <span id="lastUpdatedMeta" class="num">纯本地只读 · 零模型 Token 占用</span>
-        </div>
-
-        <pre id="chipPreviewBox" class="chip-preview hidden"></pre>
       </article>
     </section>
   </main>

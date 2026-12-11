@@ -15,6 +15,7 @@ const state = {
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
+  compactConfirmPending: false,
   showPreview: false,
   isConnectedToHost: false,
   canUpdateModelContext: false,
@@ -660,16 +661,22 @@ function renderChips(t) {
   els.chipsGrid.innerHTML = chips
     .map((chip) => {
       const mounted = state.mountedChipIds.has(chip.id);
+      const confirmPending = chip.action === 'compact' && state.compactConfirmPending;
+      const titleText = confirmPending ? '再点一次确认' : chip.title;
+      const subText = confirmPending ? '3 秒内即发 /compact' : chip.subtitle;
+      const cls = ['glass-chip', mounted ? 'mounted' : '', confirmPending ? 'confirm-pending' : '']
+        .filter(Boolean)
+        .join(' ');
       return `
-        <button type="button" class="glass-chip ${mounted ? 'mounted' : ''}" data-chip-id="${escapeHtml(chip.id)}" aria-pressed="${mounted}">
+        <button type="button" class="${cls}" data-chip-id="${escapeHtml(chip.id)}" aria-pressed="${mounted}">
           <div class="chip-top">
             <span class="chip-icon">${chipIconSvg(chip.id)}</span>
             <span class="chip-check" aria-hidden="true">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </span>
           </div>
-          <div class="chip-title">${escapeHtml(chip.title)}</div>
-          <div class="chip-sub">${escapeHtml(chip.subtitle)}</div>
+          <div class="chip-title">${escapeHtml(titleText)}</div>
+          <div class="chip-sub">${escapeHtml(subText)}</div>
         </button>
       `;
     })
@@ -705,7 +712,7 @@ function updateChipStatusUI() {
     els.chipCapabilityHint.textContent = `已通过 app.updateModelContext() 挂载 ${count} 个结构化 Chip 至下一条消息。`;
   } else {
     els.chipCapabilityHint.textContent =
-      '面板默认零 Token；点上方卡片才会把对应数据喂给输入框的 AI。';
+      '面板默认零 Token；点卡片才会把数据喂给 AI。';
   }
 
   const blocks = getMountedChipBlocks();
@@ -750,16 +757,33 @@ async function syncMountedChipsToHost() {
   }
 }
 
+let compactConfirmTimer = null;
 async function triggerCompactWithSummary(chip) {
-  state.mountedChipIds.add(chip.id);
-  if (state.telemetry) renderChips(state.telemetry);
+  if (!state.compactConfirmPending) {
+    state.compactConfirmPending = true;
+    clearTimeout(compactConfirmTimer);
+    compactConfirmTimer = setTimeout(() => {
+      state.compactConfirmPending = false;
+      if (state.telemetry) renderChips(state.telemetry);
+    }, 3500);
+    if (state.telemetry) renderChips(state.telemetry);
+    showToast('再点一次「一键压缩」立即发送 /compact');
+    return;
+  }
+
+  clearTimeout(compactConfirmTimer);
+  state.compactConfirmPending = false;
 
   if (!state.isConnectedToHost) {
-    showToast('预览模式：将在侧栏挂载摘要并发送 /compact');
+    state.mountedChipIds.add(chip.id);
+    if (state.telemetry) renderChips(state.telemetry);
+    showToast('预览模式：二次确认通过，将挂载摘要并发送 /compact');
     return;
   }
 
   if (!state.canUpdateModelContext || !state.canSendMessage) {
+    state.mountedChipIds.add(chip.id);
+    if (state.telemetry) renderChips(state.telemetry);
     if (state.canUpdateModelContext) {
       await syncMountedChipsToHost();
     }
@@ -777,6 +801,7 @@ async function triggerCompactWithSummary(chip) {
     if (state.telemetry) renderChips(state.telemetry);
     showToast('已附带摘要指令并发送 /compact');
   } catch (err) {
+    if (state.telemetry) renderChips(state.telemetry);
     showToast(`一键压缩失败：${err?.message || '宿主拒绝'}`);
   }
 }
@@ -866,7 +891,7 @@ function renderAll(telemetry) {
   const timeStr = telemetry.generatedAt
     ? new Date(telemetry.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })
     : '';
-  els.lastUpdatedMeta.textContent = `本地只读 · 手动刷新 · 更新于 ${timeStr}`;
+  els.lastUpdatedMeta.textContent = `本地只读 · ${timeStr}`;
 }
 
 async function fetchTelemetry(conversationId, manual = false) {
@@ -948,7 +973,7 @@ function bindControls() {
 
   els.togglePreviewBtn.addEventListener('click', () => {
     state.showPreview = !state.showPreview;
-    els.togglePreviewBtn.textContent = state.showPreview ? '收起载荷预览' : '预览结构化载荷';
+    els.togglePreviewBtn.textContent = state.showPreview ? '收起预览' : '预览载荷';
     updateChipStatusUI();
   });
 }
