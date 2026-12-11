@@ -1025,6 +1025,25 @@ function bindControls() {
       closeCompactConfirmModal();
     }
   });
+
+  // Zero-polling, flicker-free silent sync on focus/visibility/pointer return
+  let lastAutoRefreshAt = 0;
+  const triggerSilentRefresh = () => {
+    if (state.isFetching) return;
+    const canRead =
+      (state.isConnectedToHost && state.canCallServerTools) ||
+      (typeof window !== 'undefined' && Boolean(window.__AGY_PREVIEW_MODE__));
+    if (!canRead) return;
+    const now = Date.now();
+    if (now - lastAutoRefreshAt < 1500) return;
+    lastAutoRefreshAt = now;
+    fetchTelemetry(state.selectedConversationId, false);
+  };
+  window.addEventListener('focus', triggerSilentRefresh);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) triggerSilentRefresh();
+  });
+  document.documentElement.addEventListener('pointerenter', triggerSilentRefresh);
 }
 
 async function bootstrap() {
