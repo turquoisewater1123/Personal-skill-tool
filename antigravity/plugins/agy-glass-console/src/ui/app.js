@@ -564,7 +564,7 @@ function renderOrchestrationTimeline(t) {
             <span class="orch-model-name">${escapeHtml(r.planner.modelDisplay)}</span>
           </span>
           <span class="orch-lane-stats num">
-            <span>${r.planner.turns} 轮 · 当轮均命中 ${r.planner.avgHitRate.toFixed(1)}%</span>
+            <span>${r.planner.turns} 步 · 当轮均命中 ${r.planner.avgHitRate.toFixed(1)}%</span>
             ${coldHtml}
           </span>
         </div>
@@ -586,7 +586,7 @@ function renderOrchestrationTimeline(t) {
             <span class="orch-model-name">${escapeHtml(r.executor.modelDisplay)}</span>
           </span>
           <span class="orch-lane-stats num">
-            <span>${r.executor.turns} 轮 · 当轮均命中 ${r.executor.avgHitRate.toFixed(1)}%</span>
+            <span>${r.executor.turns} 步 · 当轮均命中 ${r.executor.avgHitRate.toFixed(1)}%</span>
             ${coldHtml}
           </span>
         </div>
@@ -601,7 +601,7 @@ function renderOrchestrationTimeline(t) {
       : `${sa.typeName} (${sa.model})`;
     const statsHtml =
       sa.turns > 0 && sa.avgHitRate != null
-        ? `<span class="orch-lane-stats num">${sa.turns} 轮 · 独立缓存均命中 ${sa.avgHitRate.toFixed(1)}%</span>`
+        ? `<span class="orch-lane-stats num">${sa.turns} 步 · 独立缓存均命中 ${sa.avgHitRate.toFixed(1)}%</span>`
         : `<span class="orch-lane-stats">独立子任务</span>`;
     lanes.push(`
       <div class="orch-duty-row">

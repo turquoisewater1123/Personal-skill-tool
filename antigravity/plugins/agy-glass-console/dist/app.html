@@ -1840,7 +1840,7 @@ container holding the app. Specify either width or maxWidth, and either height o
             <span class="orch-model-name">${ie(s.planner.modelDisplay)}</span>
           </span>
           <span class="orch-lane-stats num">
-            <span>${s.planner.turns} \u8F6E \xB7 \u5F53\u8F6E\u5747\u547D\u4E2D ${s.planner.avgHitRate.toFixed(1)}%</span>
+            <span>${s.planner.turns} \u6B65 \xB7 \u5F53\u8F6E\u5747\u547D\u4E2D ${s.planner.avgHitRate.toFixed(1)}%</span>
             ${d}
           </span>
         </div>
@@ -1854,13 +1854,13 @@ container holding the app. Specify either width or maxWidth, and either height o
             <span class="orch-model-name">${ie(s.executor.modelDisplay)}</span>
           </span>
           <span class="orch-lane-stats num">
-            <span>${s.executor.turns} \u8F6E \xB7 \u5F53\u8F6E\u5747\u547D\u4E2D ${s.executor.avgHitRate.toFixed(1)}%</span>
+            <span>${s.executor.turns} \u6B65 \xB7 \u5F53\u8F6E\u5747\u547D\u4E2D ${s.executor.avgHitRate.toFixed(1)}%</span>
             ${d}
           </span>
         </div>
         <div class="orch-duty-desc">\u8D1F\u8D23\uFF1A${ie(s.executorTask||"\u6267\u884C\u5E38\u89C4\u64CD\u4F5C\u4E0E\u9A8C\u8BC1")}</div>
       </div>
-    `)}for(let d of s.subagents||[]){let y=d.actualModelDisplay?`${d.actualModelDisplay} \xB7 ${d.typeName}`:`${d.typeName} (${d.model})`,v=d.turns>0&&d.avgHitRate!=null?`<span class="orch-lane-stats num">${d.turns} \u8F6E \xB7 \u72EC\u7ACB\u7F13\u5B58\u5747\u547D\u4E2D ${d.avgHitRate.toFixed(1)}%</span>`:'<span class="orch-lane-stats">\u72EC\u7ACB\u5B50\u4EFB\u52A1</span>';p.push(`
+    `)}for(let d of s.subagents||[]){let y=d.actualModelDisplay?`${d.actualModelDisplay} \xB7 ${d.typeName}`:`${d.typeName} (${d.model})`,v=d.turns>0&&d.avgHitRate!=null?`<span class="orch-lane-stats num">${d.turns} \u6B65 \xB7 \u72EC\u7ACB\u7F13\u5B58\u5747\u547D\u4E2D ${d.avgHitRate.toFixed(1)}%</span>`:'<span class="orch-lane-stats">\u72EC\u7ACB\u5B50\u4EFB\u52A1</span>';p.push(`
       <div class="orch-duty-row">
         <div class="orch-duty-top">
           <span class="orch-lane-left">
