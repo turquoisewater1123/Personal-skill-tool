@@ -818,11 +818,298 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
     },
     trend: plannerTurns.slice(-16),
     topHeavyItems: heavyList,
+    orchestration: extractOrchestrationRounds(entries),
     sessions: sessions.slice(0, 12),
   };
 
   telemetry.chips = buildChipPayloads(telemetry);
   return telemetry;
+}
+
+function sanitizeInlineText(text) {
+  if (!text || typeof text !== 'string') return '';
+  let s = text;
+  if (HOME_DIR && s.includes(HOME_DIR)) {
+    s = s.split(HOME_DIR).join('~');
+  }
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function truncateText(text, maxLen) {
+  if (!text || text.length <= maxLen) return text || '';
+  return text.slice(0, Math.max(1, maxLen - 1)) + '…';
+}
+
+function extractUserPromptPreview(content) {
+  if (!content || typeof content !== 'string') return '用户提问';
+  const reqMatch = content.match(/<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/);
+  let raw = reqMatch ? reqMatch[1] : content;
+  raw = raw
+    .replace(/<ADDITIONAL_METADATA>[\s\S]*$/i, '')
+    .replace(/<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi, '');
+  const cleaned = sanitizeInlineText(raw);
+  return cleaned ? truncateText(cleaned, 36) : '用户提问';
+}
+
+function parsePlanHighlights(planRaw) {
+  let unwrapped = unwrapJsonString(planRaw) || (typeof planRaw === 'string' ? planRaw : '');
+  if (!unwrapped) return { planSummary: '', planSteps: [] };
+  if (unwrapped.startsWith('"') || unwrapped.includes('\\n')) {
+    unwrapped = unwrapped
+      .replace(/\n<truncated \d+ bytes>$/i, '')
+      .replace(/^"/, '')
+      .replace(/"$/, '')
+      .replace(/\\n/g, '\n')
+      .replace(/\\t/g, ' ')
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, '\\');
+  }
+  const rawLines = unwrapped.split(/\r?\n/);
+  const cleanLines = [];
+  for (const line of rawLines) {
+    let s = line
+      .replace(/^\s*#{1,6}\s*/, '')
+      .replace(/^\s*[-*+]\s+/, '')
+      .replace(/^\s*\d+[.)、]\s*/, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1');
+    s = sanitizeInlineText(s);
+    if (!s || /^re-plan if\s*:/i.test(s) || /^```/.test(s)) continue;
+    cleanLines.push(s);
+  }
+  if (cleanLines.length === 0) return { planSummary: '', planSteps: [] };
+  const planSummary = truncateText(cleanLines[0], 84);
+  const planSteps = cleanLines.slice(0, 5).map((l) => truncateText(l, 68));
+  return { planSummary, planSteps };
+}
+
+function createStageBucket() {
+  return {
+    modelRaw: '',
+    modelDisplay: '',
+    turns: 0,
+    totalPrompt: 0,
+    totalCacheRead: 0,
+    avgHitRate: 0,
+    coldMissCount: 0,
+  };
+}
+
+function finalizeStageBucket(b) {
+  if (!b || b.turns === 0) return null;
+  return {
+    modelRaw: b.modelRaw,
+    modelDisplay: b.modelDisplay,
+    turns: b.turns,
+    totalPrompt: b.totalPrompt,
+    totalCacheRead: b.totalCacheRead,
+    avgHitRate:
+      b.totalPrompt > 0 ? Math.round((b.totalCacheRead / b.totalPrompt) * 1000) / 10 : 0,
+    coldMissCount: b.coldMissCount,
+  };
+}
+
+function buildActionSummary({ modifiedFiles, commandSummaries, readCount, subagents }) {
+  const parts = [];
+  if (modifiedFiles.length > 0) {
+    const shown = modifiedFiles.slice(0, 3).join(', ');
+    const more = modifiedFiles.length > 3 ? ` 等${modifiedFiles.length}个` : '';
+    parts.push(`改 ${modifiedFiles.length} 文件 (${shown}${more})`);
+  }
+  if (commandSummaries.length > 0) {
+    const shownCmd = commandSummaries.slice(0, 2).join(' / ');
+    parts.push(`跑 ${commandSummaries.length} 命令 (${shownCmd})`);
+  }
+  if (subagents.length > 0) {
+    const roles = subagents
+      .map((s) => `${s.typeName || 'subagent'}${s.model ? `/${s.model}` : ''}`)
+      .slice(0, 2)
+      .join(', ');
+    parts.push(`调 ${subagents.length} 子体 (${roles})`);
+  }
+  if (parts.length === 0 && readCount > 0) {
+    parts.push(`查 ${readCount} 文件`);
+  }
+  return parts.join(' · ');
+}
+
+function extractOrchestrationRounds(entries) {
+  const rounds = [];
+  let current = null;
+  let roundCounter = 0;
+  let lastGlobalModel = null;
+
+  const ensureRound = (ts, preview) => {
+    if (!current) {
+      roundCounter += 1;
+      current = {
+        roundIndex: roundCounter,
+        userPromptPreview: preview || '会话初始轮',
+        timestamp: ts || null,
+        phase: 'planner',
+        planner: createStageBucket(),
+        executor: createStageBucket(),
+        planSummary: '',
+        planSteps: [],
+        modifiedFiles: [],
+        modifiedFileSet: new Set(),
+        commandSummaries: [],
+        commandSummarySet: new Set(),
+        readCount: 0,
+        subagents: [],
+      };
+      rounds.push(current);
+    }
+    return current;
+  };
+
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!e || typeof e !== 'object') continue;
+
+    if (e.type === 'USER_INPUT') {
+      roundCounter += 1;
+      current = {
+        roundIndex: roundCounter,
+        userPromptPreview: extractUserPromptPreview(e.content),
+        timestamp: e.created_at || null,
+        phase: 'planner',
+        planner: createStageBucket(),
+        executor: createStageBucket(),
+        planSummary: '',
+        planSteps: [],
+        modifiedFiles: [],
+        modifiedFileSet: new Set(),
+        commandSummaries: [],
+        commandSummarySet: new Set(),
+        readCount: 0,
+        subagents: [],
+      };
+      rounds.push(current);
+      continue;
+    }
+
+    if (e.type !== 'PLANNER_RESPONSE') continue;
+
+    const r = ensureRound(e.created_at, '会话初始轮');
+    if (!r.timestamp && e.created_at) r.timestamp = e.created_at;
+
+    const spec = resolveModelSpec(e.model || lastGlobalModel || 'unknown');
+    const inputTokens = Number(e.input_tokens || 0);
+    const cacheReadTokens = Number(e.cache_read_tokens || 0);
+    const totalIn = inputTokens + cacheReadTokens;
+    const hitRate = totalIn > 0 ? Math.round((cacheReadTokens / totalIn) * 1000) / 10 : 0;
+    const isModelSwitch = Boolean(lastGlobalModel && lastGlobalModel !== spec.rawId);
+    const isColdMiss = Boolean(isModelSwitch && totalIn >= 10_000 && hitRate < 25);
+    lastGlobalModel = spec.rawId;
+
+    const bucket = r.phase === 'executor' ? r.executor : r.planner;
+    bucket.modelRaw = spec.rawId;
+    bucket.modelDisplay = spec.displayName;
+    bucket.turns += 1;
+    bucket.totalPrompt += totalIn;
+    bucket.totalCacheRead += cacheReadTokens;
+    if (isColdMiss) bucket.coldMissCount += 1;
+
+    const toolCalls = Array.isArray(e.tool_calls) ? e.tool_calls : [];
+    let sawExitPlan = false;
+    let sawEnterPlan = false;
+
+    for (const tc of toolCalls) {
+      if (!tc || typeof tc !== 'object') continue;
+      const name = String(tc.name || '');
+      const args = tc.args && typeof tc.args === 'object' ? tc.args : {};
+
+      if (name === 'exit_plan_mode') {
+        sawExitPlan = true;
+        const parsedPlan = parsePlanHighlights(args.plan);
+        if (parsedPlan.planSummary) {
+          r.planSummary = parsedPlan.planSummary;
+          r.planSteps = parsedPlan.planSteps;
+        }
+      } else if (name === 'enter_plan_mode') {
+        sawEnterPlan = true;
+      } else if (name === 'write_file' || name === 'edit_file') {
+        const fp = extractFilePathFromToolArgs(args);
+        if (fp) {
+          const base = path.basename(fp);
+          if (!r.modifiedFileSet.has(base) && r.modifiedFiles.length < 8) {
+            r.modifiedFileSet.add(base);
+            r.modifiedFiles.push(base);
+          }
+        }
+      } else if (name === 'read_file') {
+        r.readCount += 1;
+      } else if (name === 'run_command') {
+        const summary = unwrapJsonString(args.toolSummary) || '';
+        const cleaned = truncateText(sanitizeInlineText(summary), 36);
+        if (cleaned && !r.commandSummarySet.has(cleaned) && r.commandSummaries.length < 6) {
+          r.commandSummarySet.add(cleaned);
+          r.commandSummaries.push(cleaned);
+        }
+      } else if (name === 'invoke_subagent') {
+        const role = truncateText(sanitizeInlineText(unwrapJsonString(args.Role) || ''), 36);
+        const typeName = sanitizeInlineText(unwrapJsonString(args.TypeName) || '') || 'subagent';
+        const model = sanitizeInlineText(unwrapJsonString(args.Model) || '') || 'inherit';
+        r.subagents.push({ role: role || typeName, typeName, model });
+      }
+    }
+
+    if (sawExitPlan) r.phase = 'executor';
+    else if (sawEnterPlan) r.phase = 'planner';
+  }
+
+  const validRounds = [];
+  for (const r of rounds) {
+    const planner = finalizeStageBucket(r.planner);
+    const executor = finalizeStageBucket(r.executor);
+    if (!planner && !executor) continue;
+
+    let kind = 'direct';
+    let kindLabel = '单模型直出';
+    if (executor && r.subagents.length > 0) {
+      kind = 'orchestrated';
+      kindLabel = '主脑 → 执行 + 子体';
+    } else if (executor) {
+      kind = 'delegated';
+      kindLabel = '主脑 → 执行';
+    } else if (r.subagents.length > 0) {
+      kind = 'subagent';
+      kindLabel = '主脑 + 子体';
+    }
+
+    const actionSummary = buildActionSummary({
+      modifiedFiles: r.modifiedFiles,
+      commandSummaries: r.commandSummaries,
+      readCount: r.readCount,
+      subagents: r.subagents,
+    });
+
+    validRounds.push({
+      roundIndex: r.roundIndex,
+      userPromptPreview: r.userPromptPreview,
+      timestamp: r.timestamp,
+      kind,
+      kindLabel,
+      planner,
+      executor,
+      subagents: r.subagents,
+      planSummary: r.planSummary,
+      planSteps: r.planSteps,
+      modifiedFiles: r.modifiedFiles,
+      commandSummaries: r.commandSummaries,
+      readCount: r.readCount,
+      actionSummary,
+    });
+  }
+
+  const dispatched = validRounds.filter((r) => r.kind !== 'direct');
+  return {
+    totalRounds: validRounds.length,
+    dispatchedRoundCount: dispatched.length,
+    recentRounds: validRounds.slice(-8).reverse(),
+    dispatchedRounds: dispatched.slice(-8).reverse(),
+  };
 }
 
 function accumulateHeavyItem(map, item) {
@@ -989,6 +1276,12 @@ function buildEmptyTelemetry() {
     },
     trend: [],
     topHeavyItems: [],
+    orchestration: {
+      totalRounds: 0,
+      dispatchedRoundCount: 0,
+      recentRounds: [],
+      dispatchedRounds: [],
+    },
     sessions: [],
     chips: [],
   };

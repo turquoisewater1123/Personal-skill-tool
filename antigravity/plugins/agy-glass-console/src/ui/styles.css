@@ -1029,6 +1029,240 @@ body {
   color: var(--accent);
 }
 
+/* Orchestration Timeline (Planner -> Executor -> Subagents) */
+.orch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.orch-round {
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--glass-bg-inner);
+  border: 1px solid var(--divider);
+  box-shadow: inset 0 1px 0 var(--glass-specular-side);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.orch-round.is-direct {
+  padding: 8px 12px;
+  gap: 4px;
+}
+
+.orch-round.is-dispatched {
+  border-color: var(--accent-ring);
+}
+
+.orch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.orch-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.orch-round-num {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--seg-track);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.orch-prompt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orch-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.orch-time {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.orch-kind-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.orch-kind-badge.orchestrated,
+.orch-kind-badge.delegated {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.orch-kind-badge.subagent {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.orch-kind-badge.direct {
+  background: var(--seg-track);
+  color: var(--text-secondary);
+}
+
+.orch-direct-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.orch-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.orch-lane {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--seg-track);
+}
+
+.orch-lane-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.orch-role-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.orch-role-tag.planner {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.orch-role-tag.executor {
+  background: rgba(167, 139, 250, 0.18);
+  color: #8b5cf6;
+}
+
+html[data-theme="dark"] .orch-role-tag.executor,
+body.theme-dark .orch-role-tag.executor {
+  color: #c4b5fd;
+}
+
+.orch-role-tag.subagent {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.orch-model-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orch-lane-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.orch-cold-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.orch-plan-box {
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: var(--seg-track);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.orch-plan-line {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.orch-plan-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.orch-plan-details {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.orch-plan-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+  user-select: none;
+}
+
+.orch-plan-steps {
+  margin: 5px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+}
+
+.orch-action-line {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  padding: 0 2px;
+}
+
 /* Native Input Context Chips Dock */
 .chips-grid {
   display: grid;

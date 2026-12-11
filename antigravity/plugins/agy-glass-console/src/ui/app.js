@@ -11,6 +11,7 @@ const state = {
   selectedConversationId: '',
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
+  orchFilter: 'all', // 'all' | 'dispatched'
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
@@ -65,6 +66,8 @@ const els = {
   chartRangeLabel: $('chartRangeLabel'),
   trendChart: $('trendChart'),
   heavyList: $('heavyList'),
+  orchSummaryTag: $('orchSummaryTag'),
+  orchList: $('orchList'),
   chipsGrid: $('chipsGrid'),
   chipCapabilityHint: $('chipCapabilityHint'),
   lastUpdatedMeta: $('lastUpdatedMeta'),
@@ -280,7 +283,11 @@ function renderContextGauge(t) {
 }
 
 function renderTelemetryAndChart(t) {
-  els.modelName.textContent = t.model.displayName;
+  const distinctModels = t.modelUsage?.distinctModelCount || 0;
+  els.modelName.textContent =
+    distinctModels > 1
+      ? `${t.model.displayName} · 共 ${distinctModels} 模型`
+      : t.model.displayName;
 
   els.kpiLastHit.textContent = `${t.cache.lastTurnHitRate.toFixed(1)}%`;
   els.kpiLastHitNote.textContent = `命中 ${fmtCompact(t.context.cachedPrefixTokens)} tok`;
@@ -487,6 +494,166 @@ function renderTopHeavy(t) {
   });
 }
 
+function fmtShortTime(iso) {
+  if (!iso) return '';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms).toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function renderOrchestrationTimeline(t) {
+  const orch = t.orchestration || {};
+  const totalRounds = Number(orch.totalRounds || 0);
+  const dispatchedCount = Number(orch.dispatchedRoundCount || 0);
+  els.orchSummaryTag.textContent =
+    dispatchedCount > 0 ? `${totalRounds} 轮 · ${dispatchedCount} 次分派` : `${totalRounds} 轮`;
+
+  const list =
+    state.orchFilter === 'dispatched'
+      ? Array.isArray(orch.dispatchedRounds)
+        ? orch.dispatchedRounds
+        : []
+      : Array.isArray(orch.recentRounds)
+        ? orch.recentRounds
+        : [];
+
+  if (list.length === 0) {
+    els.orchList.innerHTML =
+      state.orchFilter === 'dispatched'
+        ? `<div class="kpi-note">本会话尚未记录主脑分派或子智能体调度轮次。</div>`
+        : `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
+    return;
+  }
+
+  els.orchList.innerHTML = list
+    .map((r) => {
+      const timeLabel = fmtShortTime(r.timestamp);
+      const timeHtml = timeLabel ? `<span class="orch-time num">${escapeHtml(timeLabel)}</span>` : '';
+
+      if (r.kind === 'direct') {
+        const primary = r.planner || r.executor;
+        const metaText = primary
+          ? `${escapeHtml(primary.modelDisplay)} · ${primary.turns} 轮 · 命中 ${primary.avgHitRate.toFixed(1)}%`
+          : '单模型直出';
+        const readNote = r.actionSummary ? ` · ${escapeHtml(r.actionSummary)}` : '';
+        return `
+          <div class="orch-round is-direct">
+            <div class="orch-head">
+              <div class="orch-head-left">
+                <span class="orch-round-num num">#${r.roundIndex}</span>
+                <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
+              </div>
+              <div class="orch-head-right">
+                ${timeHtml}
+                <span class="orch-kind-badge direct">${escapeHtml(r.kindLabel)}</span>
+              </div>
+            </div>
+            <div class="orch-direct-meta num">${metaText}${readNote}</div>
+          </div>
+        `;
+      }
+
+      const lanes = [];
+      if (r.planner) {
+        const coldHtml =
+          r.planner.coldMissCount > 0
+            ? `<span class="orch-cold-tag">${r.planner.coldMissCount} 次冷启动</span>`
+            : '';
+        lanes.push(`
+          <div class="orch-lane">
+            <div class="orch-lane-left">
+              <span class="orch-role-tag planner">主脑</span>
+              <span class="orch-model-name">${escapeHtml(r.planner.modelDisplay)}</span>
+            </div>
+            <div class="orch-lane-stats num">
+              <span>${r.planner.turns} 轮 · 命中 ${r.planner.avgHitRate.toFixed(1)}%</span>
+              ${coldHtml}
+            </div>
+          </div>
+        `);
+      }
+
+      if (r.executor) {
+        const coldHtml =
+          r.executor.coldMissCount > 0
+            ? `<span class="orch-cold-tag">${r.executor.coldMissCount} 次冷启动</span>`
+            : '';
+        lanes.push(`
+          <div class="orch-lane">
+            <div class="orch-lane-left">
+              <span class="orch-role-tag executor">执行</span>
+              <span class="orch-model-name">${escapeHtml(r.executor.modelDisplay)}</span>
+            </div>
+            <div class="orch-lane-stats num">
+              <span>${r.executor.turns} 轮 · 命中 ${r.executor.avgHitRate.toFixed(1)}%</span>
+              ${coldHtml}
+            </div>
+          </div>
+        `);
+      }
+
+      for (const sa of r.subagents || []) {
+        lanes.push(`
+          <div class="orch-lane">
+            <div class="orch-lane-left">
+              <span class="orch-role-tag subagent">子体</span>
+              <span class="orch-model-name">${escapeHtml(sa.typeName)} (${escapeHtml(sa.model)})</span>
+            </div>
+            <div class="orch-lane-stats">${escapeHtml(sa.role)}</div>
+          </div>
+        `);
+      }
+
+      const planStepsHtml =
+        Array.isArray(r.planSteps) && r.planSteps.length > 1
+          ? `
+            <details class="orch-plan-details">
+              <summary>展开主脑步骤要点（${r.planSteps.length} 步）</summary>
+              <ol class="orch-plan-steps">
+                ${r.planSteps.map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
+              </ol>
+            </details>
+          `
+          : '';
+
+      const planBoxHtml = r.planSummary
+        ? `
+          <div class="orch-plan-box">
+            <div class="orch-plan-line"><span class="orch-plan-label">主脑自述：</span>${escapeHtml(r.planSummary)}</div>
+            ${planStepsHtml}
+          </div>
+        `
+        : '';
+
+      const actionHtml = r.actionSummary
+        ? `<div class="orch-action-line"><span class="orch-plan-label">分派动作：</span>${escapeHtml(r.actionSummary)}</div>`
+        : '';
+
+      return `
+        <div class="orch-round is-dispatched">
+          <div class="orch-head">
+            <div class="orch-head-left">
+              <span class="orch-round-num num">#${r.roundIndex}</span>
+              <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
+            </div>
+            <div class="orch-head-right">
+              ${timeHtml}
+              <span class="orch-kind-badge ${escapeHtml(r.kind)}">${escapeHtml(r.kindLabel)}</span>
+            </div>
+          </div>
+          <div class="orch-lanes">${lanes.join('')}</div>
+          ${planBoxHtml}
+          ${actionHtml}
+        </div>
+      `;
+    })
+    .join('');
+}
+
 async function openFileInAuxPane(fileUri) {
   if (!fileUri) return;
   if (!state.isConnectedToHost) {
@@ -630,9 +797,12 @@ function computeTelemetrySignature(t) {
   const ca = t.cache || {};
   const sp = t.speed || {};
   const mu = t.modelUsage || {};
+  const orch = t.orchestration || {};
   const muSig = (mu.models || [])
     .map((m) => `${m.rawId}:${m.turns}:${m.avgHitRate}`)
     .join(',');
+  const orchLatest = (orch.recentRounds || [])[0];
+  const orchSig = `${orch.totalRounds || 0}:${orch.dispatchedRoundCount || 0}:${orchLatest?.roundIndex || 0}:${orchLatest?.executor?.turns || 0}:${orchLatest?.planner?.turns || 0}`;
   const topIds = (t.topHeavyItems || [])
     .map((i) => `${i.sanitizedPath}:${i.estimatedTokens}`)
     .join(',');
@@ -655,6 +825,7 @@ function computeTelemetrySignature(t) {
     mu.switchCount,
     mu.coldSwitchCount,
     muSig,
+    orchSig,
     topIds,
     sessSig,
   ].join('|');
@@ -673,6 +844,7 @@ function renderAll(telemetry) {
   renderContextGauge(telemetry);
   renderTelemetryAndChart(telemetry);
   renderTopHeavy(telemetry);
+  renderOrchestrationTimeline(telemetry);
   renderChips(telemetry);
 
   const timeStr = telemetry.generatedAt
@@ -728,6 +900,16 @@ function bindControls() {
         b.classList.toggle('active', b === btn),
       );
       if (state.telemetry) renderContextGauge(state.telemetry);
+    });
+  });
+
+  document.querySelectorAll('[data-orch-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.orchFilter = btn.getAttribute('data-orch-filter') || 'all';
+      document.querySelectorAll('[data-orch-filter]').forEach((b) =>
+        b.classList.toggle('active', b === btn),
+      );
+      if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
     });
   });
 

@@ -289,3 +289,124 @@ test('LocalTelemetryStore tracks multi-model usage mix and cold switch cache mis
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and subagents', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-orch-'));
+  try {
+    const convId = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff';
+    const logsDir = path.join(tmpDir, 'brain', convId, '.system_generated', 'logs');
+    fs.mkdirSync(logsDir, { recursive: true });
+    const tp = path.join(logsDir, 'transcript.jsonl');
+
+    const entries = [
+      {
+        step_index: 1,
+        type: 'USER_INPUT',
+        created_at: '2026-12-11T01:40:00Z',
+        content: '<USER_REQUEST>\n加一个主脑与分派追踪板块\n</USER_REQUEST>\n<ADDITIONAL_METADATA>ignored</ADDITIONAL_METADATA>',
+      },
+      {
+        step_index: 2,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 2000,
+        cache_read_tokens: 98000,
+        output_tokens: 300,
+        created_at: '2026-12-11T01:40:02Z',
+        tool_calls: [
+          {
+            name: 'exit_plan_mode',
+            args: {
+              plan: '为 Agy Glass Console 新增主脑与分派追踪面板。\n1. 扩展 telemetry.mjs 解析每轮分派。\n2. 更新前端面板并跑真浏览器自检。\nRe-plan if: test fails',
+            },
+          },
+        ],
+      },
+      {
+        step_index: 3,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-hydrogen-high',
+        input_tokens: 90000,
+        cache_read_tokens: 0,
+        output_tokens: 240,
+        created_at: '2026-12-11T01:40:08Z',
+        tool_calls: [
+          {
+            name: 'edit_file',
+            args: { Path: '/tmp/agy-glass-console/src/telemetry.mjs' },
+          },
+          {
+            name: 'run_command',
+            args: { toolSummary: 'Build UI and run strict tests' },
+          },
+          {
+            name: 'invoke_subagent',
+            args: { TypeName: 'browser', Model: 'flash', Role: 'Visual QA Inspector' },
+          },
+        ],
+      },
+      {
+        step_index: 4,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-hydrogen-high',
+        input_tokens: 2100,
+        cache_read_tokens: 92000,
+        output_tokens: 80,
+        created_at: '2026-12-11T01:40:15Z',
+        tool_calls: [{ name: 'enter_plan_mode', args: { reason: 'review' } }],
+      },
+      {
+        step_index: 5,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 1500,
+        cache_read_tokens: 100000,
+        output_tokens: 150,
+        created_at: '2026-12-11T01:40:22Z',
+      },
+      {
+        step_index: 6,
+        type: 'USER_INPUT',
+        created_at: '2026-12-11T01:41:00Z',
+        content: '<USER_REQUEST>\n这个好使吗\n</USER_REQUEST>',
+      },
+      {
+        step_index: 7,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 1200,
+        cache_read_tokens: 102000,
+        output_tokens: 120,
+        created_at: '2026-12-11T01:41:04Z',
+      },
+    ];
+    fs.writeFileSync(tp, entries.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
+
+    const store = new LocalTelemetryStore(tmpDir);
+    const tel = store.getTelemetry(convId);
+
+    assert.equal(tel.orchestration.totalRounds, 2);
+    assert.equal(tel.orchestration.dispatchedRoundCount, 1);
+    assert.equal(tel.orchestration.recentRounds.length, 2);
+    assert.equal(tel.orchestration.recentRounds[0].kind, 'direct');
+    assert.equal(tel.orchestration.recentRounds[0].userPromptPreview, '这个好使吗');
+
+    const dispatched = tel.orchestration.dispatchedRounds[0];
+    assert.equal(dispatched.kind, 'orchestrated');
+    assert.equal(dispatched.userPromptPreview, '加一个主脑与分派追踪板块');
+    assert.equal(dispatched.planner.modelRaw, 'gemini-4-neon-high');
+    assert.equal(dispatched.planner.turns, 2);
+    assert.equal(dispatched.executor.modelRaw, 'gemini-4-hydrogen-high');
+    assert.equal(dispatched.executor.turns, 2);
+    assert.equal(dispatched.executor.coldMissCount, 1);
+    assert.equal(dispatched.planSummary, '为 Agy Glass Console 新增主脑与分派追踪面板。');
+    assert.deepEqual(dispatched.modifiedFiles, ['telemetry.mjs']);
+    assert.deepEqual(dispatched.commandSummaries, ['Build UI and run strict tests']);
+    assert.equal(dispatched.subagents.length, 1);
+    assert.equal(dispatched.subagents[0].typeName, 'browser');
+    assert.equal(dispatched.subagents[0].model, 'flash');
+    assert.equal(dispatched.subagents[0].role, 'Visual QA Inspector');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

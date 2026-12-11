@@ -189,7 +189,28 @@
         </div>
       </article>
 
-      <!-- 4. Native Input Context Chips Dock -->
+      <!-- 4. Orchestration Timeline (Planner -> Executor -> Subagents) -->
+      <article class="glass card col-12">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-eyebrow">Orchestration Timeline · Local Read-Only</span>
+            <h2 class="card-title">
+              主脑与分派追踪
+              <span id="orchSummaryTag" class="model-count-tag num">0 轮</span>
+            </h2>
+          </div>
+          <div class="segmented" role="tablist" aria-label="轮次筛选切换">
+            <button class="seg-btn active" data-orch-filter="all" type="button">最近 8 轮</button>
+            <button class="seg-btn" data-orch-filter="dispatched" type="button">仅看有分派</button>
+          </div>
+        </div>
+
+        <div id="orchList" class="orch-list">
+          <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
+        </div>
+      </article>
+
+      <!-- 5. Native Input Context Chips Dock -->
       <article class="glass card col-12">
         <div class="card-header">
           <div class="card-title-group">
