@@ -1265,7 +1265,7 @@ body.theme-dark .orch-role-tag.executor {
 /* Native Input Context Chips Dock */
 .chips-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1418,7 +1418,7 @@ body.theme-dark .orch-role-tag.executor {
     grid-column: span 12;
   }
   .chips-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .legend-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1462,7 +1462,7 @@ body.theme-dark .orch-role-tag.executor {
     gap: 3px;
   }
   .chips-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .glass-chip {

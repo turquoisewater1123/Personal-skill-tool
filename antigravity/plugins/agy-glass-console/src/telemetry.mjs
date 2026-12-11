@@ -1437,35 +1437,19 @@ function buildChipPayloads(t) {
       ].join('\n'),
     },
     {
-      id: 'pre_compaction_summary',
-      title: '压缩摘要',
+      id: 'handoff_doc',
+      title: '交接文档',
       subtitle:
         t.context.compactionWarningLevel === 'critical' ||
         t.context.compactionWarningLevel === 'warning'
-          ? '建议立即压缩'
-          : '配 /compact',
+          ? '建议压缩或交接'
+          : '配 /compact 或换新会话',
       accent: 'violet',
       text: [
-        `[Agy Glass Console · Pre-Compaction Summary Directive]`,
-        `Current context is at ${t.context.compactionPercent}% of compaction budget (${fmtNum(t.context.totalContextTokens)} / ${fmtNum(t.model.compactionBudget)} tokens, ${t.session.compactionCount} prior compactions).`,
-        `Before running /compact in this session, summarize: (1) locked decisions & verified facts, (2) modified files & test status, (3) immediate next steps & open blockers.`,
-        `Key referenced paths (sanitized): ${
-          t.topHeavyItems
-            .filter((x) => x.kind === 'file')
-            .map((x) => x.sanitizedPath)
-            .join(', ') || 'None'
-        }`,
-      ].join('\n'),
-    },
-    {
-      id: 'session_handoff',
-      title: '会话交接单',
-      subtitle: '换新会话用',
-      accent: 'emerald',
-      text: [
-        `[Agy Glass Console · New Session Handoff Directive]`,
+        `[Agy Glass Console · Handoff & Compaction Directive]`,
         `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)}, ${t.session.plannerTurnCount} turns).`,
-        `请用中文在单个 \`\`\`markdown\`\`\` 代码块内输出一份自包含的「新会话交接单」，方便我一键复制粘贴到全新会话无缝继续：(1) 核心目标与当前进展，(2) 已拍板决策与用户红线约束，(3) 改动文件精确路径与验证结论，(4) 下一步待办与需避开的坑。`,
+        `Current context is at ${t.context.compactionPercent}% of compaction budget (${fmtNum(t.context.totalContextTokens)} / ${fmtNum(t.model.compactionBudget)} tokens, ${t.session.compactionCount} prior compactions).`,
+        `如本次配合 /compact 压缩，请在压缩摘要中完整保留以下交接要点；如用于新开会话继续，请用中文在单个 \`\`\`markdown\`\`\` 代码块内输出可直接一键复制的自包含「交接文档」：(1) 核心目标与当前进展，(2) 已拍板决策与用户红线约束，(3) 改动文件精确路径与验证结论，(4) 下一步待办与需避开的坑。`,
         `Key referenced paths (sanitized): ${
           t.topHeavyItems
             .filter((x) => x.kind === 'file')
