@@ -37,8 +37,8 @@ curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal
 
 ## 3. 调起与回传闭环规范
 
-1. **自适应打开方式（不写死特定宿主）**：
-   - **有内置浏览器的宿主**（如 Antigravity、带内置浏览器的 Codex / Cursor 等）：启动 `plannotator` 时默认加 `--browser none`，拿到 `http://localhost:<port>` 后优先用**当前宿主自带的内置浏览器**打开，避免切到外部浏览器窗口；
+1. **自适应打开方式与单标签页复用（不写死特定宿主）**：
+   - **有内置浏览器的宿主**（如 Antigravity、带内置浏览器的 Codex / Cursor 等）：启动 `plannotator` 时默认加 `--browser none`，拿到 `http://localhost:<port>` 后直接用**当前宿主自带的内置浏览器**打开；**多轮循环审阅时始终复用同一个内置浏览器会话/标签页覆盖跳转到新端口**，不要另开新页签，也不在回复中放置易误点导致重复开页签的裸链接；
    - **无内置浏览器的纯终端宿主**（如纯命令行 Claude Code / CLI）：不加 `--browser none`，让 `plannotator` 自动唤起系统默认浏览器，同时把本地链接发给用户备用。
 2. **后台运行与等待**：`plannotator annotate` / `review` 会持续阻塞直到用户提交或关闭页面。调起后将本地链接告知用户并等待命令自然结束，**禁止轮询或提前终止进程**。
 3. **解析回传并精准落盘**：
@@ -57,9 +57,15 @@ curl -fsSL https://plannotator.ai/install.sh | bash -s -- --minimal
 ## 5. 飞书文档 ↔ Plannotator 联动闭环（配合 `lark-cli`）
 
 当用户给出飞书云文档 / Wiki 链接并希望用浏览器批量划词修改时，联动本机 `lark-cli`（遵守 `lark-cli` Skill 规范）：
-1. **拉取正文**：Wiki 节点先 `lark-cli wiki +node-get --node-token "<url>" --as user` 确认 `obj_type` 为 `docx`，再执行 `lark-cli docs +fetch --doc "<url>" --doc-format markdown --as user`，将正文写入临时文件 `/private/tmp/plannotator-lark-<slug>.md`；
-2. **浏览器批注与精修**：用 `plannotator annotate /private/tmp/plannotator-lark-<slug>.md --gate --title "<文档标题>"` 发起单轮或多轮循环审阅，按批注修改本地 `.md` 直至用户点 **Approve**；
-3. **确认后回写飞书**：回写属于外发写操作，**执行前必须先向用户确认写回方式**（更新原文档 `lark-cli docs +update` 还是另建副本 `lark-cli docs +create`）；动手前先查阅 `lark-cli docs +update --help` 或 `lark-cli skills read lark-doc`，遇 `high-risk-write` 门禁先获确认再执行。
+1. **拉取正文（兼容内嵌电子表格）**：
+   - Wiki 节点先 `lark-cli wiki +node-get --node-token "<url>" --as user` 确认 `obj_type` 为 `docx`，再执行 `lark-cli docs +fetch --doc "<url>" --doc-format markdown --as user`；
+   - **检查返回正文**：若包含 `<sheet sheet-id="..." token="..."></sheet>` 内嵌电子表格标签，自动改用 `lark-cli sheets +csv-get --spreadsheet-token <token> --sheet-id <sheet-id> --include-row-prefix=false --as user`（读 `data.annotated_csv`）将表格转为 Markdown 表格，写入 `/private/tmp/plannotator-lark-<slug>.md`；
+   - **缺权限自适应授权**：若 `lark-cli` 提示缺少 scope，按规范生成 `verification_url` 与二维码的同时，在有内置浏览器的宿主下**直接用内置浏览器打开授权页**，方便用户一键点击「开通并授权」。
+2. **浏览器批注与精修**：用 `plannotator annotate /private/tmp/plannotator-lark-<slug>.md --browser none --gate --title "<文档标题>（第 N 轮）"` 发起单轮或多轮循环审阅，复用同一内置浏览器标签页直至用户点 **Approve**；
+3. **回写飞书与确认门禁**：
+   - 若用户发起时已明确要求「点 Approve 后直接覆盖回写飞书」，收到 **Approve** 后可直接执行回写并回读校验；
+   - 若用户未提前授权写回策略，收到 **Approve** 后先向用户确认「覆盖原文档 / 新建副本 / 仅本地测试」；
+   - 普通云文档走 `lark-cli docs +update` / `+create`，内嵌电子表格走 `lark-cli sheets +csv-put` + 清理多余旧行（`+cells-clear --yes`）并回读核验。
 
 ## 6. 安全与卫生红线
 
