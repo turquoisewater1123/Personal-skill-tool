@@ -1,6 +1,6 @@
 ---
 name: casper-tech-doc
-description: Use when writing, revising, diagramming, or addressing review feedback on project technical documents (system architecture, refactoring plans, data/JSON protocols, Feishu technical specs). Not for weekly reports or meeting notes.
+description: Use when writing, revising, diagramming, or addressing review feedback on project technical documents (system architecture, refactoring plans, data/JSON protocols, Feishu technical specs). Not for routine or non-technical office docs (e.g., weekly reports, meeting notes, status updates, general notices).
 ---
 
 # 项目技术文档写作与评审收口规范（Casper）
@@ -8,7 +8,7 @@ description: Use when writing, revising, diagramming, or addressing review feedb
 ## 1. 适用范围
 
 - **适用**：项目技术架构设计、系统改造方案、数据／接口协议规范、技术评审回应与修订、飞书技术文档与架构图交付。
-- **不适用**：周报、会议纪要、日常沟通记录。
+- **不适用**：各类日常办公与非技术文档（如周报、会议纪要、进度汇报、日常通告与闲聊沟通等）。
 
 ## 2. 去 AI 味五条硬红线
 
