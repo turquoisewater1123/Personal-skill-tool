@@ -298,9 +298,13 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-orch-'));
   try {
     const convId = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff';
+    const subConvId = 'cccccccc-dddd-eeee-ffff-000000000001';
     const logsDir = path.join(tmpDir, 'brain', convId, '.system_generated', 'logs');
+    const subLogsDir = path.join(tmpDir, 'brain', subConvId, '.system_generated', 'logs');
     fs.mkdirSync(logsDir, { recursive: true });
+    fs.mkdirSync(subLogsDir, { recursive: true });
     const tp = path.join(logsDir, 'transcript.jsonl');
+    const subTp = path.join(subLogsDir, 'transcript.jsonl');
 
     const entries = [
       {
@@ -348,6 +352,11 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
             args: { TypeName: 'browser', Model: 'flash', Role: 'Visual QA Inspector' },
           },
         ],
+      },
+      {
+        step_index: 3.5,
+        type: 'GENERIC',
+        content: `Created the following subagent:\n{\n  "conversationId": "${subConvId}",\n  "logAbsoluteUri": "file:///tmp/sub.jsonl"\n}`,
       },
       {
         step_index: 4,
@@ -402,6 +411,28 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
       },
     ];
     fs.writeFileSync(tp, entries.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
+    fs.writeFileSync(
+      subTp,
+      [
+        {
+          step_index: 1,
+          type: 'PLANNER_RESPONSE',
+          model: 'gemini-4-hydrogen-tiered-high',
+          input_tokens: 10000,
+          cache_read_tokens: 0,
+        },
+        {
+          step_index: 2,
+          type: 'PLANNER_RESPONSE',
+          model: 'gemini-4-hydrogen-tiered-high',
+          input_tokens: 2000,
+          cache_read_tokens: 18000,
+        },
+      ]
+        .map((e) => JSON.stringify(e))
+        .join('\n') + '\n',
+      'utf8',
+    );
 
     const store = new LocalTelemetryStore(tmpDir);
     const tel = store.getTelemetry(convId);
@@ -434,6 +465,11 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.equal(dispatched.subagents[0].typeName, 'browser');
     assert.equal(dispatched.subagents[0].model, 'flash');
     assert.equal(dispatched.subagents[0].role, 'Visual QA Inspector');
+    assert.equal(dispatched.subagents[0].conversationId, subConvId);
+    assert.equal(dispatched.subagents[0].actualModelRaw, 'gemini-4-hydrogen-tiered-high');
+    assert.equal(dispatched.subagents[0].actualModelDisplay, 'Gemini 4 Hydrogen (Tiered High)');
+    assert.equal(dispatched.subagents[0].turns, 2);
+    assert.equal(dispatched.subagents[0].avgHitRate, 60);
 
     assert.deepEqual(
       tel.chips.map((c) => c.id),

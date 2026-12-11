@@ -596,14 +596,21 @@ function renderOrchestrationTimeline(t) {
   }
 
   for (const sa of r.subagents || []) {
+    const modelLabel = sa.actualModelDisplay
+      ? `${sa.actualModelDisplay} · ${sa.typeName}`
+      : `${sa.typeName} (${sa.model})`;
+    const statsHtml =
+      sa.turns > 0 && sa.avgHitRate != null
+        ? `<span class="orch-lane-stats num">${sa.turns} 轮 · 独立缓存均命中 ${sa.avgHitRate.toFixed(1)}%</span>`
+        : `<span class="orch-lane-stats">独立子任务</span>`;
     lanes.push(`
       <div class="orch-duty-row">
         <div class="orch-duty-top">
           <span class="orch-lane-left">
             <span class="orch-role-tag subagent">子体</span>
-            <span class="orch-model-name">${escapeHtml(sa.typeName)} (${escapeHtml(sa.model)})</span>
+            <span class="orch-model-name">${escapeHtml(modelLabel)}</span>
           </span>
-          <span class="orch-lane-stats">独立子任务</span>
+          ${statsHtml}
         </div>
         <div class="orch-duty-desc">负责：${escapeHtml(sa.role)}</div>
       </div>
@@ -773,7 +780,10 @@ function computeTelemetrySignature(t) {
     .map((m) => `${m.rawId}:${m.turns}:${m.avgHitRate}`)
     .join(',');
   const orchLatest = (orch.recentRounds || [])[0];
-  const orchSig = `${orch.totalRounds || 0}:${orch.dispatchedRoundCount || 0}:${orchLatest?.roundIndex || 0}:${orchLatest?.executor?.turns || 0}:${orchLatest?.planner?.turns || 0}`;
+  const orchSubSig = (orchLatest?.subagents || [])
+    .map((x) => `${x.conversationId || ''}:${x.turns || 0}:${x.avgHitRate ?? ''}`)
+    .join(',');
+  const orchSig = `${orch.totalRounds || 0}:${orch.dispatchedRoundCount || 0}:${orchLatest?.roundIndex || 0}:${orchLatest?.executor?.turns || 0}:${orchLatest?.planner?.turns || 0}:${orchSubSig}`;
   const topIds = (t.topHeavyItems || [])
     .map((i) => `${i.sanitizedPath}:${i.estimatedTokens}`)
     .join(',');

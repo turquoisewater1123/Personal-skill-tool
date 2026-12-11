@@ -428,6 +428,7 @@ export class LocalTelemetryStore {
       entries,
       transcriptBytes,
       sessions,
+      geminiDir: this.geminiDir,
     });
   }
 }
@@ -461,7 +462,7 @@ function extractQuickStats(entries) {
   };
 }
 
-function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) {
+function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions, geminiDir }) {
   let latestModelRaw = null;
   let compactionCount = 0;
   let lastCompactionStep = -1;
@@ -838,7 +839,7 @@ function analyzeTranscript({ sessionMeta, entries, transcriptBytes, sessions }) 
     },
     trend: plannerTurns.slice(-16),
     topHeavyItems: heavyList,
-    orchestration: extractOrchestrationRounds(entries),
+    orchestration: extractOrchestrationRounds(entries, geminiDir),
     sessions: sessions.slice(0, 12),
   };
 
@@ -1055,7 +1056,75 @@ function buildStageTasks({
   return { plannerTask, executorTask };
 }
 
-function extractOrchestrationRounds(entries) {
+function extractSubagentMetrics(conversationId, geminiDir, memo) {
+  if (!conversationId || !geminiDir) return null;
+  if (memo.has(conversationId)) return memo.get(conversationId);
+
+  const subPath = path.join(
+    geminiDir,
+    'brain',
+    conversationId,
+    '.system_generated',
+    'logs',
+    'transcript.jsonl',
+  );
+  if (!fs.existsSync(subPath)) {
+    memo.set(conversationId, null);
+    return null;
+  }
+
+  let subEntries = [];
+  try {
+    subEntries = readTranscriptIncremental(subPath).entries || [];
+  } catch {
+    memo.set(conversationId, null);
+    return null;
+  }
+
+  let turns = 0;
+  let totalPrompt = 0;
+  let totalCacheRead = 0;
+  let latestModel = null;
+
+  for (const se of subEntries) {
+    if (!se || se.type !== 'PLANNER_RESPONSE') continue;
+    turns += 1;
+    if (se.model) latestModel = se.model;
+    const inTok = Number(se.input_tokens || 0);
+    const cacheTok = Number(se.cache_read_tokens || 0);
+    totalPrompt += inTok + cacheTok;
+    totalCacheRead += cacheTok;
+  }
+
+  if (turns === 0) {
+    memo.set(conversationId, null);
+    return null;
+  }
+
+  const spec = resolveModelSpec(latestModel || 'unknown');
+  const result = {
+    actualModelRaw: spec.rawId,
+    actualModelDisplay: spec.displayName,
+    turns,
+    avgHitRate: totalPrompt > 0 ? Math.round((totalCacheRead / totalPrompt) * 1000) / 10 : 0,
+  };
+  memo.set(conversationId, result);
+  return result;
+}
+
+function enrichSubagentTelemetry(sa, geminiDir, memo) {
+  const metrics = extractSubagentMetrics(sa?.conversationId, geminiDir, memo);
+  if (!metrics) return sa;
+  return {
+    ...sa,
+    actualModelRaw: metrics.actualModelRaw,
+    actualModelDisplay: metrics.actualModelDisplay,
+    turns: metrics.turns,
+    avgHitRate: metrics.avgHitRate,
+  };
+}
+
+function extractOrchestrationRounds(entries, geminiDir = '') {
   const rounds = [];
   let current = null;
   let roundCounter = 0;
@@ -1082,6 +1151,7 @@ function extractOrchestrationRounds(entries) {
         readCount: 0,
         sawEnterPlan: false,
         subagents: [],
+        pendingSubagents: [],
       };
       rounds.push(current);
     }
@@ -1112,8 +1182,24 @@ function extractOrchestrationRounds(entries) {
         readCount: 0,
         sawEnterPlan: false,
         subagents: [],
+        pendingSubagents: [],
       };
       rounds.push(current);
+      continue;
+    }
+
+    if (
+      e.type === 'GENERIC' &&
+      typeof e.content === 'string' &&
+      e.content.includes('Created the following subagent:') &&
+      current &&
+      current.pendingSubagents.length > 0
+    ) {
+      const convMatch = e.content.match(/"conversationId"\s*:\s*"([0-9a-f-]+)"/i);
+      if (convMatch) {
+        const targetSa = current.pendingSubagents.shift();
+        if (targetSa) targetSa.conversationId = convMatch[1];
+      }
       continue;
     }
 
@@ -1194,7 +1280,18 @@ function extractOrchestrationRounds(entries) {
         const role = truncateText(sanitizeInlineText(unwrapJsonString(args.Role) || ''), 36);
         const typeName = sanitizeInlineText(unwrapJsonString(args.TypeName) || '') || 'subagent';
         const model = sanitizeInlineText(unwrapJsonString(args.Model) || '') || 'inherit';
-        r.subagents.push({ role: role || typeName, typeName, model });
+        const saObj = {
+          role: role || typeName,
+          typeName,
+          model,
+          conversationId: null,
+          actualModelRaw: null,
+          actualModelDisplay: null,
+          turns: 0,
+          avgHitRate: null,
+        };
+        r.subagents.push(saObj);
+        r.pendingSubagents.push(saObj);
       }
     }
 
@@ -1261,12 +1358,20 @@ function extractOrchestrationRounds(entries) {
     });
   }
 
+  const subMemo = new Map();
+  const hydrateRounds = (list) =>
+    list.map((r) =>
+      r.subagents.length > 0 && geminiDir
+        ? { ...r, subagents: r.subagents.map((sa) => enrichSubagentTelemetry(sa, geminiDir, subMemo)) }
+        : r,
+    );
+
   const dispatched = validRounds.filter((r) => r.kind !== 'direct');
   return {
     totalRounds: validRounds.length,
     dispatchedRoundCount: dispatched.length,
-    recentRounds: validRounds.slice(-8).reverse(),
-    dispatchedRounds: dispatched.slice(-8).reverse(),
+    recentRounds: hydrateRounds(validRounds.slice(-8).reverse()),
+    dispatchedRounds: hydrateRounds(dispatched.slice(-8).reverse()),
   };
 }
 
