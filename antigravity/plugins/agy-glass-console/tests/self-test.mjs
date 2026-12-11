@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { LocalTelemetryStore, resolveModelSpec, sanitizePath } from '../src/telemetry.mjs';
 
@@ -484,6 +485,77 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.ok(handoffChip?.text.includes('新会话首步启动动作'));
     assert.ok(handoffChip?.text.includes('````markdown'));
     assert.ok(!handoffChip?.text.includes('bbbbbbbb'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('listSessions defeats lagged SQLite step_count/mtime and UI tracks lastModifiedMs & unpinning', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-sqlite-lag-'));
+  try {
+    const convA = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const convB = '22222222-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+    for (const id of [convA, convB]) {
+      fs.mkdirSync(path.join(tmpDir, 'brain', id, '.system_generated', 'logs'), {
+        recursive: true,
+      });
+    }
+
+    const dbPath = path.join(tmpDir, 'conversation_summaries.db');
+    const db = new DatabaseSync(dbPath);
+    db.exec(`
+      CREATE TABLE conversation_summaries (
+        conversation_id TEXT PRIMARY KEY,
+        title TEXT,
+        step_count INTEGER,
+        last_modified_time TEXT,
+        workspace_uris TEXT,
+        status TEXT,
+        project_id TEXT,
+        nesting_depth INTEGER
+      );
+    `);
+    const insert = db.prepare(`
+      INSERT INTO conversation_summaries (
+        conversation_id, title, step_count, last_modified_time, workspace_uris, status, project_id, nesting_depth
+      ) VALUES (?, ?, ?, ?, '[]', 'active', 'proj', 0)
+    `);
+    insert.run(convA, 'Session A', 1, '2026-12-11T08:00:00.000Z');
+    insert.run(convB, 'Session B', 10, '2026-12-11T08:05:00.000Z');
+    db.close();
+
+    const tpB = path.join(tmpDir, 'brain', convB, '.system_generated', 'logs', 'transcript.jsonl');
+    fs.writeFileSync(
+      tpB,
+      JSON.stringify({ step_index: 1, type: 'USER_INPUT', content: '<USER_REQUEST>B</USER_REQUEST>' }) + '\n',
+      'utf8',
+    );
+    const tB = new Date('2026-12-11T08:05:00.000Z');
+    fs.utimesSync(tpB, tB, tB);
+
+    const tpA = path.join(tmpDir, 'brain', convA, '.system_generated', 'logs', 'transcript.jsonl');
+    fs.writeFileSync(
+      tpA,
+      [
+        { step_index: 1, type: 'USER_INPUT', content: '<USER_REQUEST>A1</USER_REQUEST>' },
+        { step_index: 2, type: 'PLANNER_RESPONSE', model: 'gemini-4-neon-high', input_tokens: 1000, cache_read_tokens: 0 },
+        { step_index: 3, type: 'PLANNER_RESPONSE', model: 'gemini-4-neon-high', input_tokens: 500, cache_read_tokens: 1000 },
+      ]
+        .map((x) => JSON.stringify(x))
+        .join('\n') + '\n',
+      'utf8',
+    );
+    const tA = new Date('2026-12-11T08:10:00.000Z');
+    fs.utimesSync(tpA, tA, tA);
+
+    const store = new LocalTelemetryStore(tmpDir);
+    const sessions = store.listSessions(10);
+    assert.equal(sessions[0].conversationId, convA);
+    assert.equal(sessions[0].stepCount, 3);
+
+    const uiJs = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
+    assert.ok(uiJs.includes('lastModifiedMs'));
+    assert.ok(uiJs.includes('userPinnedSession = els.sessionSelect.selectedIndex > 0'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

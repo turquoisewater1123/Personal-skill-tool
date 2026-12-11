@@ -19,6 +19,8 @@ const state = {
   mountedAtConvId: '',
   mountedAtTurnCount: 0,
   mountedAtStepCount: 0,
+  mountedAtTranscriptBytes: 0,
+  mountedAtLatestMs: 0,
   mountedSessionSteps: new Map(),
   pendingCompactChip: null,
   showPreview: false,
@@ -826,6 +828,8 @@ function toggleChip(chipId) {
       state.mountedAtConvId = '';
       state.mountedAtTurnCount = 0;
       state.mountedAtStepCount = 0;
+      state.mountedAtTranscriptBytes = 0;
+      state.mountedAtLatestMs = 0;
       state.mountedSessionSteps.clear();
     }
   } else {
@@ -834,9 +838,20 @@ function toggleChip(chipId) {
     state.mountedAtConvId = sess?.conversationId || '';
     state.mountedAtTurnCount = Number(sess?.plannerTurnCount || 0);
     state.mountedAtStepCount = Number(sess?.stepCount || 0);
+    state.mountedAtTranscriptBytes = Number(sess?.transcriptBytes || 0);
+    state.mountedAtLatestMs = Math.max(
+      0,
+      ...(state.telemetry?.sessions || []).map((s) => Date.parse(s?.lastModifiedTime || '') || 0),
+    );
     state.mountedSessionSteps.clear();
     for (const s of state.telemetry?.sessions || []) {
-      if (s?.conversationId) state.mountedSessionSteps.set(s.conversationId, Number(s.stepCount || 0));
+      if (s?.conversationId) {
+        state.mountedSessionSteps.set(s.conversationId, {
+          stepCount: Number(s.stepCount || 0),
+          lastModifiedMs: Date.parse(s.lastModifiedTime || '') || 0,
+          contextTokens: Number(s.contextTokens || 0),
+        });
+      }
     }
   }
   if (state.telemetry) renderChips(state.telemetry);
@@ -849,6 +864,8 @@ function clearAllChips() {
   state.mountedAtConvId = '';
   state.mountedAtTurnCount = 0;
   state.mountedAtStepCount = 0;
+  state.mountedAtTranscriptBytes = 0;
+  state.mountedAtLatestMs = 0;
   state.mountedSessionSteps.clear();
   if (state.telemetry) renderChips(state.telemetry);
   syncMountedChipsToHost();
@@ -873,7 +890,7 @@ function computeTelemetrySignature(t) {
     .map((i) => `${i.sanitizedPath}:${i.estimatedTokens}`)
     .join(',');
   const sessSig = (t.sessions || [])
-    .map((x) => `${x.conversationId}:${x.title}:${x.stepCount}`)
+    .map((x) => `${x.conversationId}:${x.title}:${x.stepCount}:${x.lastModifiedTime || ''}:${x.contextTokens || 0}`)
     .join(',');
   return [
     s.conversationId,
@@ -912,14 +929,22 @@ function renderAll(telemetry) {
       state.mountedAtConvId &&
       sess.conversationId === state.mountedAtConvId &&
       (Number(sess.plannerTurnCount || 0) > state.mountedAtTurnCount ||
-        Number(sess.stepCount || 0) > state.mountedAtStepCount);
+        Number(sess.stepCount || 0) > state.mountedAtStepCount ||
+        Number(sess.transcriptBytes || 0) > state.mountedAtTranscriptBytes);
     const anySessionAdvanced = (telemetry.sessions || []).some((s) => {
       if (!s?.conversationId) return false;
+      const lastModifiedMs = Date.parse(s.lastModifiedTime || '') || 0;
       const prev = state.mountedSessionSteps.get(s.conversationId);
-      return prev != null && Number(s.stepCount || 0) > prev;
+      if (!prev) {
+        return lastModifiedMs > state.mountedAtLatestMs;
+      }
+      return (
+        Number(s.stepCount || 0) > prev.stepCount ||
+        lastModifiedMs > prev.lastModifiedMs ||
+        Number(s.contextTokens || 0) !== prev.contextTokens
+      );
     });
     const activeSwitched =
-      !state.userPinnedSession &&
       Boolean(sess.conversationId) &&
       Boolean(state.mountedAtConvId) &&
       sess.conversationId !== state.mountedAtConvId;
@@ -928,6 +953,8 @@ function renderAll(telemetry) {
       state.mountedAtConvId = '';
       state.mountedAtTurnCount = 0;
       state.mountedAtStepCount = 0;
+      state.mountedAtTranscriptBytes = 0;
+      state.mountedAtLatestMs = 0;
       state.mountedSessionSteps.clear();
       if (state.isConnectedToHost && state.canUpdateModelContext) {
         app.updateModelContext({ content: [] }).catch(() => {});
@@ -1007,9 +1034,9 @@ function bindControls() {
   els.sessionSelect.addEventListener('change', () => {
     const id = els.sessionSelect.value;
     state.selectedConversationId = id;
-    state.userPinnedSession = true;
+    state.userPinnedSession = els.sessionSelect.selectedIndex > 0;
     state.orchSelectedRoundIndex = null;
-    fetchTelemetry(id, true);
+    fetchTelemetry(state.userPinnedSession ? id : '', true);
   });
 
   els.refreshBtn.addEventListener('click', () => {
@@ -1057,14 +1084,20 @@ function bindControls() {
       (typeof window !== 'undefined' && Boolean(window.__AGY_PREVIEW_MODE__));
     if (!canRead) return;
     const now = Date.now();
-    if (now - lastAutoRefreshAt < 1500) return;
+    if (now - lastAutoRefreshAt < 400) return;
     lastAutoRefreshAt = now;
     const targetId = state.userPinnedSession ? state.selectedConversationId : '';
     fetchTelemetry(targetId, false);
   };
+  window.addEventListener('blur', () => {
+    lastAutoRefreshAt = 0;
+  });
   window.addEventListener('focus', triggerSilentRefresh);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) triggerSilentRefresh();
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    lastAutoRefreshAt = 0;
   });
   document.documentElement.addEventListener('pointerenter', triggerSilentRefresh);
 }

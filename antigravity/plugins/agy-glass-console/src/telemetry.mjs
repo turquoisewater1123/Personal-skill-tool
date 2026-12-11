@@ -348,8 +348,11 @@ export class LocalTelemetryStore {
       const hasTranscript = fs.existsSync(tp);
       let quick = null;
       let transcriptMtimeMs = 0;
+      let transcriptEntryCount = 0;
       if (hasTranscript) {
-        ({ quick, mtimeMs: transcriptMtimeMs } = readTranscriptIncremental(tp));
+        let entries;
+        ({ entries, quick, mtimeMs: transcriptMtimeMs } = readTranscriptIncremental(tp));
+        transcriptEntryCount = entries.length;
       }
       const dbTimeMs = parseTimestampMs(r.last_modified_time) || 0;
       const latestMs = Math.max(dbTimeMs, transcriptMtimeMs || 0);
@@ -358,7 +361,7 @@ export class LocalTelemetryStore {
       sessions.push({
         conversationId: id,
         title: (r.title || 'Untitled Session').trim(),
-        stepCount: Number(r.step_count || 0),
+        stepCount: Math.max(Number(r.step_count || 0), transcriptEntryCount),
         lastModifiedTime,
         status: normalizeStatus(r.status),
         projectId: r.project_id || '',
