@@ -1403,6 +1403,18 @@ function fmtNum(n) {
   return Number(n || 0).toLocaleString('en-US');
 }
 
+function buildSessionSelfCheckGuard(t, scopeLabel) {
+  const cid = t.session.conversationId || 'unknown';
+  const fallbackCmd =
+    `node --experimental-sqlite --no-warnings -e "import(process.env.HOME+'/.gemini/config/plugins/agy-glass-console/src/telemetry.mjs').then(({LocalTelemetryStore})=>{const d=new LocalTelemetryStore().getTelemetry('<你的Conversation ID>');console.log(JSON.stringify({session:d.session,model:d.model,context:d.context,cache:d.cache,modelUsage:d.modelUsage,topHeavyItems:d.topHeavyItems},null,2));})"`;
+  return [
+    `[会话防串味自检] 下方快照采自面板当前选中的会话 ${cid}（${t.session.title}）。`,
+    `回答前必须先核对你当前系统上下文中的 Conversation ID：`,
+    `1. 若与 ${cid} 完全一致：直接基于下方快照输出中文${scopeLabel}结论（零额外读盘）；`,
+    `2. 若不一致（说明你开了多条并行会话导致面板跟随到了别的会话）：严禁分析下方其他会话快照，立即运行 1 条只读命令读取你当前真实会话数据：${fallbackCmd}，再严格针对【当前正在进行的这段对话】输出中文${scopeLabel}结论，并在末尾提醒用户将面板顶栏切回当前会话。`,
+  ];
+}
+
 function buildChipPayloads(t) {
   const topLines =
     t.topHeavyItems.length > 0
@@ -1424,6 +1436,8 @@ function buildChipPayloads(t) {
       accent: 'blue',
       text: [
         `[Agy Glass Console · Context & Cache Health Checkup]`,
+        ...buildSessionSelfCheckGuard(t, '上下文体检'),
+        `Session ID: ${t.session.conversationId}`,
         `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)})`,
         `Model: ${t.model.displayName}`,
         `Active Context: ${fmtNum(t.context.totalContextTokens)} tokens`,
@@ -1488,6 +1502,8 @@ function buildChipPayloads(t) {
       accent: 'amber',
       text: [
         `[Agy Glass Console · Top Token-Heavy Steps & Files (Sanitized)]`,
+        ...buildSessionSelfCheckGuard(t, '高耗文件瘦身'),
+        `Session ID: ${t.session.conversationId}`,
         `Session: ${t.session.title}`,
         topLines,
         `Please review these top token-consuming files/steps and suggest which ones can be skipped, read by smaller line ranges, or excluded to save context budget.`,

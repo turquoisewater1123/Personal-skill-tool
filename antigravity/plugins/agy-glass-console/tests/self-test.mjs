@@ -485,6 +485,14 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.ok(handoffChip?.text.includes('新会话首步启动动作'));
     assert.ok(handoffChip?.text.includes('````markdown'));
     assert.ok(!handoffChip?.text.includes('bbbbbbbb'));
+
+    for (const cid of ['health_checkup', 'top_cost_files']) {
+      const chip = tel.chips.find((c) => c.id === cid);
+      assert.ok(chip?.text.includes('会话防串味自检'), `${cid} must include self-check guard`);
+      assert.ok(chip?.text.includes(convId), `${cid} must include full conversationId`);
+      assert.ok(chip?.text.includes('LocalTelemetryStore'), `${cid} must include fallback command`);
+      assert.ok(!chip?.text.includes(os.homedir()), `${cid} must not embed raw HOME path`);
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
