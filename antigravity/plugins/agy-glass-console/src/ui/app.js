@@ -9,6 +9,7 @@ const state = {
   lastTelemetrySig: '',
   lastSessionsSig: '',
   selectedConversationId: '',
+  userPinnedSession: false,
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
   orchSelectedRoundIndex: null, // null = latest round
@@ -18,6 +19,7 @@ const state = {
   mountedAtConvId: '',
   mountedAtTurnCount: 0,
   mountedAtStepCount: 0,
+  mountedSessionSteps: new Map(),
   pendingCompactChip: null,
   showPreview: false,
   isConnectedToHost: false,
@@ -824,6 +826,7 @@ function toggleChip(chipId) {
       state.mountedAtConvId = '';
       state.mountedAtTurnCount = 0;
       state.mountedAtStepCount = 0;
+      state.mountedSessionSteps.clear();
     }
   } else {
     state.mountedChipIds.add(chipId);
@@ -831,6 +834,10 @@ function toggleChip(chipId) {
     state.mountedAtConvId = sess?.conversationId || '';
     state.mountedAtTurnCount = Number(sess?.plannerTurnCount || 0);
     state.mountedAtStepCount = Number(sess?.stepCount || 0);
+    state.mountedSessionSteps.clear();
+    for (const s of state.telemetry?.sessions || []) {
+      if (s?.conversationId) state.mountedSessionSteps.set(s.conversationId, Number(s.stepCount || 0));
+    }
   }
   if (state.telemetry) renderChips(state.telemetry);
   syncMountedChipsToHost();
@@ -842,6 +849,7 @@ function clearAllChips() {
   state.mountedAtConvId = '';
   state.mountedAtTurnCount = 0;
   state.mountedAtStepCount = 0;
+  state.mountedSessionSteps.clear();
   if (state.telemetry) renderChips(state.telemetry);
   syncMountedChipsToHost();
 }
@@ -898,17 +906,29 @@ function renderAll(telemetry) {
   }
   state.lastTelemetrySig = sig;
 
-  if (state.mountedChipIds.size > 0 && state.mountedAtConvId) {
+  if (state.mountedChipIds.size > 0) {
     const sess = telemetry.session || {};
-    const advanced =
+    const sameConvAdvanced =
+      state.mountedAtConvId &&
       sess.conversationId === state.mountedAtConvId &&
       (Number(sess.plannerTurnCount || 0) > state.mountedAtTurnCount ||
         Number(sess.stepCount || 0) > state.mountedAtStepCount);
-    if (advanced) {
+    const anySessionAdvanced = (telemetry.sessions || []).some((s) => {
+      if (!s?.conversationId) return false;
+      const prev = state.mountedSessionSteps.get(s.conversationId);
+      return prev != null && Number(s.stepCount || 0) > prev;
+    });
+    const activeSwitched =
+      !state.userPinnedSession &&
+      Boolean(sess.conversationId) &&
+      Boolean(state.mountedAtConvId) &&
+      sess.conversationId !== state.mountedAtConvId;
+    if (sameConvAdvanced || anySessionAdvanced || activeSwitched) {
       state.mountedChipIds.clear();
       state.mountedAtConvId = '';
       state.mountedAtTurnCount = 0;
       state.mountedAtStepCount = 0;
+      state.mountedSessionSteps.clear();
       if (state.isConnectedToHost && state.canUpdateModelContext) {
         app.updateModelContext({ content: [] }).catch(() => {});
       }
@@ -987,12 +1007,14 @@ function bindControls() {
   els.sessionSelect.addEventListener('change', () => {
     const id = els.sessionSelect.value;
     state.selectedConversationId = id;
+    state.userPinnedSession = true;
     state.orchSelectedRoundIndex = null;
     fetchTelemetry(id, true);
   });
 
   els.refreshBtn.addEventListener('click', () => {
-    fetchTelemetry(state.selectedConversationId, true);
+    const targetId = state.userPinnedSession ? state.selectedConversationId : '';
+    fetchTelemetry(targetId, true);
   });
 
   els.themeToggleBtn.addEventListener('click', () => {
@@ -1037,7 +1059,8 @@ function bindControls() {
     const now = Date.now();
     if (now - lastAutoRefreshAt < 1500) return;
     lastAutoRefreshAt = now;
-    fetchTelemetry(state.selectedConversationId, false);
+    const targetId = state.userPinnedSession ? state.selectedConversationId : '';
+    fetchTelemetry(targetId, false);
   };
   window.addEventListener('focus', triggerSilentRefresh);
   document.addEventListener('visibilitychange', () => {
@@ -1052,6 +1075,7 @@ async function bootstrap() {
   app.ontoolinput = ({ arguments: args }) => {
     if (args?.conversationId) {
       state.selectedConversationId = args.conversationId;
+      state.userPinnedSession = true;
     }
   };
 
