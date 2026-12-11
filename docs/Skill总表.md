@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-08*  
+*最后更新：2026-12-11*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 所有 skill 不得授权自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（15 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（16 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -51,6 +51,7 @@
 | 13 | `test-and-verification-governance` | 防止代码变更偷懒不测，治理临时与持久化测试归属及 `tests/` 结构 | 改代码决定验证方式、写测试或组织 `tests/` | `skills/test-and-verification-governance` | 全端实体同步；用户测试治理规范 |
 | 14 | `game-dev-workbench` | 通用游戏研发工具台（独立动作/特效审片台模板、蒙特卡洛经济/抽卡仿真脚本、微信/抖音零 DOM 与包体体检脚本） | 调游戏视觉/特效/换装、校准经济与抽卡曲线、小游戏包体体检 | `skills/game-dev-workbench` | 全端实体同步；2026-12-06 逆向沉淀自独立游戏研发实战 |
 | 15 | `hit-game-patterns` | 爆款游戏核心循环、留存钩子与商业化模式库（支持持续追加爆款拆解卡片） | 游戏立项、玩法微创新、留存诊断、商业化定型 | `skills/hit-game-patterns` | 全端实体同步；2026-12-06 首批收录微信 5 款百小时小游戏 + 潜行休闲 IAA 模板 |
+| 16 | `plannotator` | 通过本机 `plannotator` CLI 在浏览器中对文档、目录、网页或代码 Diff/PR 进行划词批量批注并自动回传修改 | 浏览器批注、划词审文档、审阅代码改动、PR 审查与批量修改反馈 | `skills/plannotator` | 全端实体同步；2026-12-11 按 Casper 工作流新建，路由至本机 `plannotator`（`--minimal` 纯二进制） |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
