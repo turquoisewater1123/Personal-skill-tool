@@ -33,15 +33,15 @@
   };
   const TIER_CSS = expCss('[hidden]{display:none!}:host{--e:cubic-bezier(.22,1,.36,1);--c:var(--pv-tint,var(--pulse-ring,#3186ff))}.bar{transition:gap .28s $0}.bar>:is(.chip,.dot){$4max-width:132px;opacity:1;transform-origin:right;transition:max-width .28s $0,opacity .17s ease-out,padding .28s $0,margin .28s $0,gap .28s $0,transform .28s $0,background .16s,border-color .22s,box-shadow .22s}.bar>[data-card="cache"]{max-width:240px}.bar>$2context"]{max-width:136px}.bar>.dot{max-width:16px}:where(.bar>.chip>*:not(.context-ring):not(svg)){$4max-width:108px;flex-shrink:0;opacity:1;transform-origin:right;transition:max-width .28s $0,opacity .17s ease-out,margin .28s $0,padding .28s $0,transform .28s $0}.context-ring{will-change:transform;transition:transform .28s $0}$12"]) :is(.cache-total,.sub-badge,$2cache"] .dim,.countdown),$14"]) $2context"] .context-label,$15"]) $2context"]>:not(.context-ring){max-width:0!important;flex-shrink:1!important;opacity:0!;margin:0!;padding:0!;$5}$13"]) .bar>:is($2cache"],$2week"]),$14"]) .bar>:is($2speed"],$2five"],.dot){max-width:0!;min-width:0!;flex-shrink:1!;opacity:0!;padding:0!;margin:0!;gap:0!;border:0!;$5}$14"]) .bar{gap:0}$15"]) $2context"]{width:26px!;min-width:26px!;height:26px!;padding:0!;gap:0!;$6999px!;justify-content:center!;$7$39%,transparent);border:1px solid $328%,rgba(148,163,184,.28))}$15"]) $2context"]:is(:hover,[aria-expanded="true"]){$7$317%,transparent);border-color:$348%,rgba(148,163,184,.4));box-shadow:0 0 10px -2px $345%,transparent)}$15"]) .context-ring{transform:scale(1.27)}:host([data-pv-motion="off"]) :is(.bar,.bar *),:host-context(html[data-ag-cs-resizing="1"]) :is(.bar,.bar *){transition:none!}@media (prefers-reduced-motion:reduce){:is(.bar,.bar *){transition:none!}}');
 
-  const SHADOW_CSS = expCss(':host,*,::before,::after{box-sizing:border-box}:host,.bar,.chip{display:inline-flex;align-items:center}:host{flex:0 0 auto;position:relative;font:11px/16px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--foreground,#dae2f0);user-select:none;z-index:20}:host([hidden]),.sub-badge[hidden],.card[hidden],.footnote[hidden],.footnote:empty,:host([data-layout="blocked"])>.bar{display:none!}:host([data-layout="blocked"]){position:fixed!;left:-9999px!;top:-9999px!;width:0!;height:0!;margin:0!;padding:0!;overflow:hidden!;visibility:hidden!;pointer-events:none!}.bar{gap:3px}.chip{gap:3.5px;height:24px;padding:0 6px;border:0;$66px;$7transparent;color:inherit;font:inherit;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,color .15s}.chip:hover,.chip[aria-expanded="true"]{$7rgba(128,138,158,.12)}.chip svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.5;fill:none;opacity:.75;flex:none}.dim{opacity:.64;font-size:10px}.sub-badge{font-size:10px;opacity:.78;color:var(--primary,#38bdf8);font-weight:500}.context-ring{width:11px;height:11px;$650%;$7conic-gradient(var(--pv-tint,#3186ff) var(--used-angle,36deg),rgba(148,163,184,.28) 0);display:inline-block;position:relative;flex:none}.context-ring::after{content:"";position:absolute;inset:2.2px;$650%;$7var(--card,#141720)}.card{position:absolute;right:0;left:auto;bottom:calc(100% + 10px);width:min(304px,calc(100vw - 24px));padding:12px 13px;$610px;border:1px solid rgba(148,163,184,.22);$7var(--card,#12151ef5);color:var(--foreground,#eef1f7);box-shadow:0 16px 40px rgba(0,0,0,.36);z-index:9999}$14"]) .card{right:-84px;width:min(296px,calc(100vw - 32px))}.heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;margin-bottom:6px}.heading>span:first-child{white-space:nowrap}#context-summary{display:block;font-size:13px;font-weight:600;margin-bottom:2px}#context-tokens{margin:0 0 8px;font-size:11px;opacity:.76}.track{height:5px;$6999px;$7rgba(148,163,184,.18);overflow:hidden;margin:6px 0 10px}.track>i{display:block;height:100%;width:0%;$6999px;$7linear-gradient(90deg,#2563eb,#38bdf8)}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0;font-size:11px}dt{opacity:.64}dd{margin:0;text-align:right;font-weight:500;$4text-overflow:ellipsis}.footnote{margin:6px 0 0;font-size:10px;opacity:.58}') + TIER_CSS;
+  const SHADOW_CSS = expCss(':host,*,::before,::after{box-sizing:border-box}:host,.bar,.chip{display:inline-flex;align-items:center}:host{flex:0 0 auto;position:relative;font:11px/16px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--foreground,#dae2f0);user-select:none;z-index:20}:host([hidden]),.sub-badge[hidden],.card[hidden],.footnote[hidden],.footnote:empty,:host([data-layout="blocked"])>.bar{display:none!}:host([data-layout="blocked"]){position:fixed!;left:-9999px!;top:-9999px!;width:0!;height:0!;margin:0!;padding:0!;overflow:hidden!;visibility:hidden!;pointer-events:none!}.bar{gap:3px}.chip{gap:3.5px;height:24px;padding:0 6px;border:0;$66px;$7transparent;color:inherit;font:inherit;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,color .15s}.chip:hover,.chip[aria-expanded="true"]{$7rgba(128,138,158,.12)}.chip svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.5;fill:none;opacity:.75;flex:none}.dim{opacity:.64;font-size:10px}.sub-badge{font-size:10px;opacity:.78;color:var(--primary,#38bdf8);font-weight:500}.context-ring{width:11px;height:11px;$650%;$7conic-gradient(var(--pv-tint,#3186ff) var(--used-angle,36deg),rgba(148,163,184,.28) 0);display:inline-block;position:relative;flex:none}.context-ring::after{content:"";position:absolute;inset:2.2px;$650%;$7var(--card,#141720)}.card{position:absolute;right:0;left:auto;bottom:calc(100% + 10px);width:min(304px,calc(100vw - 24px));padding:12px 13px;$610px;border:1px solid rgba(148,163,184,.22);$7var(--card,#12151ef5);color:var(--foreground,#eef1f7);box-shadow:0 16px 40px rgba(0,0,0,.36);z-index:9999}$14"]) .card{right:-84px;width:min(296px,calc(100vw - 32px))}.heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;margin-bottom:6px}.heading>span:first-child{white-space:nowrap}.rate-pill{display:inline-flex;align-items:center;padding:1px 7px;$6999px;font-size:11px;font-weight:600;$7rgba(49,134,255,.14);color:var(--primary,#38bdf8)}#context-summary{display:block;font-size:13px;font-weight:600;margin-bottom:2px}#context-tokens{margin:0 0 8px;font-size:11px;opacity:.76}.track{height:5px;$6999px;$7rgba(148,163,184,.18);overflow:hidden;margin:6px 0 10px}.track>i{display:block;height:100%;width:0%;$6999px;$7linear-gradient(90deg,#2563eb,#38bdf8)}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0;font-size:11px}dt{opacity:.64}dd{margin:0;text-align:right;font-weight:500;$4text-overflow:ellipsis}.footnote{margin:6px 0 0;font-size:10px;opacity:.58}') + TIER_CSS;
 
   const isFin = (v) => typeof v === 'number' && Number.isFinite(v);
   const FB_ROWS = {
-    'zh-CN': '缓存|吞吐速率|首字延迟|最近速率|上下文窗口|当前模型|已用|剩余|代理',
-    'zh-TW': '快取|吞吐速率|首字延遲|最近速率|上下文視窗|目前模型|已用|剩餘|代理',
-    yue: '快取|吞吐速率|首字延遲|最近速率|上下文視窗|目前模型|已用|剩低|代理',
-    en: 'Cache|Throughput|TTFT|Latest Rate|Context Window|Active Model|used|free| sub',
-    ja: 'キャッシュ|スループット|初回応答|最新速度|コンテキスト|現在のモデル|使用|残り| sub',
+    'zh-CN': '缓存|吞吐速率|首字延迟|最近一步|上下文窗口|当前模型|已用|剩余|代理|缓存统计|本轮命中|整场均命中|累计命中读取|累计未命中输入|累计模型输出|本地只读 transcript.jsonl · 首轮无历史前缀为 0%|整场均速|峰值速率|有效样本|端到端有效速率（含思考与首字耗时）|步',
+    'zh-TW': '快取|吞吐速率|首字延遲|最近一步|上下文視窗|目前模型|已用|剩餘|代理|快取統計|本輪命中|整場均命中|累計命中讀取|累計未命中輸入|累計模型輸出|本地唯讀 transcript.jsonl · 首輪無歷史前綴為 0%|整場均速|峰值速率|有效樣本|端到端有效速率（含思考與首字耗時）|步',
+    yue: '快取|吞吐速率|首字延遲|最近一步|上下文視窗|目前模型|已用|剩低|代理|快取統計|本輪命中|整場均命中|累計命中讀取|累計未命中輸入|累計模型輸出|本地唯讀 transcript.jsonl · 首輪無歷史前綴為 0%|整場均速|峰值速率|有效樣本|端到端有效速率（含思考與首字耗時）|步',
+    en: 'Cache|Throughput|TTFT|Latest Step|Context Window|Active Model|used|free| sub|Token Cache|Last Turn Hit|Session Avg Hit|Cache Read|Uncached Input|Model Output|Local read-only transcript.jsonl · 0% on cold first turn|Session Avg|Peak Rate|Samples|End-to-end effective rate (incl. thinking & TTFT)| steps',
+    ja: 'キャッシュ|スループット|初回応答|直近ステップ|コンテキスト|現在のモデル|使用|残り| sub|キャッシュ統計|直近ターン命中|セッション平均|累計キャッシュ読込|累計新規入力|累計モデル出力|ローカル transcript.jsonl · 初回ターンは 0%|セッション平均|ピーク速度|有効サンプル|エンドツーエンド実効速度（思考・初回遅延含む）|回',
   };
   const FB_I18N = Object.fromEntries(
     Object.entries(FB_ROWS).map(([lk, s]) => {
@@ -53,6 +53,10 @@
           ctxHeading: r[4], curModel: r[5],
           summary: (p, rem) => `${p}% ${r[6]} · ${rem}% ${r[7]}`,
           agents: (n) => `· ${n}${r[8]}`,
+          cacheHeading: r[9], lastHit: r[10], avgHit: r[11], cacheRead: r[12],
+          cacheMiss: r[13], cacheOut: r[14], cacheNote: r[15],
+          sessionRate: r[16], peakRate: r[17], samples: r[18], speedNote: r[19],
+          samplesUnit: r[20],
         },
       ];
     })
@@ -400,9 +404,13 @@
       if (fbEl) {
         try {
           if (srEl) {
-            const xc = srEl.getElementById('context-card'), sc = srEl.getElementById('speed-card');
-            if (xc) xc.hidden = true;
-            if (sc) sc.hidden = true;
+            for (const cid of ['context-card', 'speed-card', 'cache-card']) {
+              const cardEl = srEl.getElementById(cid);
+              if (cardEl) {
+                try { if (typeof cardEl.hidePopover === 'function' && cardEl.matches?.(':popover-open')) cardEl.hidePopover(); } catch {}
+                cardEl.hidden = true;
+              }
+            }
           }
           gW()?.__agPulseExternalBridge?.({ event: 'dispose' });
         } catch {}
@@ -420,6 +428,16 @@
         const m = gW()?.location?.pathname?.match?.(/\/c\/([0-9a-f-]{36})/i);
         return m ? m[1] : null;
       } catch { return null; }
+    };
+
+    const isBlankConv = (doc, cid) => {
+      if (cid) return false;
+      try {
+        const msgs = doc?.querySelectorAll?.('[data-testid="planner-response-text"],[data-testid="agent-response"],[data-testid="user-message-bubble"]');
+        return !msgs || msgs.length === 0;
+      } catch {
+        return false;
+      }
     };
 
     const estSnap = () => {
@@ -492,14 +510,18 @@
       if (!srEl || !fbEl) return;
       const sp = snap?.speed || {}, ctx = sp.context || {};
       const maxTok = ctx.maxTokens > 0 ? ctx.maxTokens : 512000;
-      const uf = isFin(ctx.usedFraction) ? Math.max(0, Math.min(1, ctx.usedFraction)) : 0.04;
+      const hasCtxVal = isFin(ctx.usedFraction) && (Number(ctx.usedTokens) > 0 || sp.rounds === 0);
+      const uf = hasCtxVal ? Math.max(0, Math.min(1, ctx.usedFraction)) : 0;
       const uTok = isFin(ctx.usedTokens) ? ctx.usedTokens : Math.round(uf * maxTok);
       const pct = Math.round(uf * 100), rem = Math.max(0, 100 - pct);
       const model = ctx.model || sp.model || 'Antigravity Model';
-      const tot = sp.taskUsage?.total?.totalTokens ?? sp.tokens?.totalTokens ?? sp.cache?.totalTokens ?? sp.totalTokens ?? 0;
-      const hit = isFin(sp.cache?.hitRate) ? sp.cache.hitRate : sp.cacheHitRate;
+      const cacheObj = sp.cache && typeof sp.cache === 'object' ? sp.cache : {};
+      const tot = sp.taskUsage?.total?.totalTokens ?? sp.tokens?.totalTokens ?? cacheObj.totalTokens ?? sp.totalTokens ?? 0;
+      const hit = isFin(cacheObj.hitRate) ? cacheObj.hitRate : sp.cacheHitRate;
+      const lastHit = isFin(cacheObj.lastHitRate) ? cacheObj.lastHitRate : hit;
       const subs = Number(sp.taskUsage?.subagents || 0);
       const proc = snap?.collection?.state === 'processing';
+      const isBlankState = Number(sp.rounds || 0) === 0 && Number(uTok || 0) === 0 && Number(tot || 0) === 0;
 
       if (proc) fbEl.setAttribute('data-collection', 'processing');
       else fbEl.removeAttribute('data-collection');
@@ -509,8 +531,8 @@
       const sT = (id, v) => { const e = srEl.getElementById(id), s = String(v); if (e && e.textContent !== s) e.textContent = s; };
       sT('rounds', sp.rounds > 0 ? `${sp.rounds}r` : '—');
       sT('tps', isFin(sp.tps) && sp.tps > 0 ? sp.tps.toFixed(1) : '—');
-      sT('cache-total', `${fmtTok(tot > 0 ? tot : uTok)} tok`);
-      sT('cache-rate', isFin(hit) ? `${(hit * 100).toFixed(1)}%` : '—');
+      sT('cache-total', isBlankState ? '0 tok' : `${fmtTok(tot > 0 ? tot : uTok)} tok`);
+      sT('cache-rate', isBlankState ? '0%' : isFin(hit) ? `${(hit * 100).toFixed(1)}%` : '—');
 
       const sb = srEl.getElementById('subagent-badge');
       if (sb) {
@@ -522,8 +544,45 @@
       }
 
       sT('context-percent', `${pct}%`);
+      sT('session-rate', isFin(sp.tps) && sp.tps > 0 ? `${sp.tps.toFixed(1)} tok/s` : '—');
+      sT('latest-rate', isFin(sp.latestTps) && sp.latestTps > 0 ? `${sp.latestTps.toFixed(1)} tok/s` : '—');
+      sT('peak-rate', isFin(sp.peakTps) && sp.peakTps > 0 ? `${sp.peakTps.toFixed(1)} tok/s` : '—');
+      sT('speed-samples', Number(sp.speedSamples) > 0 ? `${sp.speedSamples}${t.samplesUnit || '步'}` : '—');
       sT('ttft', typeof sp.ttftSeconds === 'number' ? `${sp.ttftSeconds.toFixed(2)}s` : '—');
-      sT('latest-rate', typeof sp.latestTps === 'number' ? `${sp.latestTps.toFixed(1)} tok/s` : '—');
+      const speedNoteEl = srEl.getElementById('speed-note');
+      if (speedNoteEl) {
+        if (sp.rateSource === 'transcript-e2e' && isFin(sp.tps) && sp.tps > 0) {
+          speedNoteEl.hidden = false;
+          if (speedNoteEl.textContent !== t.speedNote) speedNoteEl.textContent = t.speedNote;
+        } else {
+          speedNoteEl.hidden = true;
+        }
+      }
+
+      const cachedSum = cacheObj.cachedTokens ?? cacheObj.cacheReadTokens ?? 0;
+      const uncachedSum = cacheObj.uncachedTokens ?? cacheObj.freshInputTokens ?? 0;
+      const outSum = cacheObj.outputTokens ?? 0;
+      sT('cache-detail-rate', isBlankState ? '0%' : isFin(hit) ? `${(hit * 100).toFixed(1)}%` : '—');
+      if (isBlankState) {
+        sT('cache-last-hit', '0%');
+      } else if (isFin(lastHit)) {
+        const cr = cacheObj.cacheReadTokens ?? 0;
+        const fi = cacheObj.freshInputTokens ?? 0;
+        const suffix = cr + fi > 0 ? ` (${fmtTok(cr)} / ${fmtTok(cr + fi)})` : '';
+        sT('cache-last-hit', `${(lastHit * 100).toFixed(1)}%${suffix}`);
+      } else {
+        sT('cache-last-hit', '—');
+      }
+      sT('cache-avg-hit', isBlankState ? '0%' : isFin(hit) ? `${(hit * 100).toFixed(1)}%` : '—');
+      sT('cache-read', isBlankState ? '0 tok' : `${fmtTok(cachedSum)} tok`);
+      sT('cache-miss', isBlankState ? '0 tok' : `${fmtTok(uncachedSum)} tok`);
+      sT('cache-output', isBlankState ? '0 tok' : `${fmtTok(outSum)} tok`);
+      const cacheNoteEl = srEl.getElementById('cache-note');
+      if (cacheNoteEl) {
+        cacheNoteEl.hidden = false;
+        if (cacheNoteEl.textContent !== t.cacheNote) cacheNoteEl.textContent = t.cacheNote;
+      }
+
       sT('context-summary', t.summary(pct, rem));
       sT('context-tokens', `${fmtTok(uTok)} / ${fmtTok(maxTok)} tok`);
       sT('context-model', model);
@@ -700,7 +759,8 @@
         if (!fbEl || !isConn(doc, fbEl)) return null;
       }
       ensTierObs();
-      const snap = await reqSnap({ conversationId: detCid(fbEl), force: false });
+      const cid = detCid(fbEl);
+      const snap = await reqSnap({ conversationId: cid, isBlankConversation: isBlankConv(doc, cid), force: false });
       applySnap(snap);
       return snap;
     }
@@ -740,12 +800,12 @@
       sr.appendChild(E('style', { text: SHADOW_CSS }));
 
       const t0 = gStr();
-      const sChip = E('button', { type: 'button', cls: 'chip', 'data-card': 'speed' }, [
+      const sChip = E('button', { type: 'button', cls: 'chip', 'data-card': 'speed', 'aria-expanded': 'false' }, [
         E('span', { cls: 'rounds dim', id: 'rounds', text: '—' }),
         E('strong', { id: 'tps', text: '—' }),
         E('span', { cls: 'dim', text: 'tok/s' }),
       ]);
-      const cChip = E('button', { type: 'button', cls: 'chip', 'data-card': 'cache' }, [
+      const cChip = E('button', { type: 'button', cls: 'chip', 'data-card': 'cache', 'aria-expanded': 'false' }, [
         E('span', { cls: 'cache-total', id: 'cache-total', text: '—' }),
         E('span', { cls: 'sub-badge', id: 'subagent-badge', hidden: true, text: '' }),
         E('span', { cls: 'dim', text: '·' }),
@@ -760,11 +820,37 @@
       const sCard = E('section', { cls: 'card', id: 'speed-card', hidden: true }, [
         E('div', { cls: 'heading' }, [E('span', { 'data-fb-i18n': 'speedHeading', text: t0.speedHeading })]),
         E('dl', null, [
-          E('dt', { 'data-fb-i18n': 'ttft', text: t0.ttft }),
-          E('dd', { id: 'ttft', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'sessionRate', text: t0.sessionRate }),
+          E('dd', { id: 'session-rate', text: '—' }),
           E('dt', { 'data-fb-i18n': 'latestRate', text: t0.latestRate }),
           E('dd', { id: 'latest-rate', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'peakRate', text: t0.peakRate }),
+          E('dd', { id: 'peak-rate', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'samples', text: t0.samples }),
+          E('dd', { id: 'speed-samples', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'ttft', text: t0.ttft }),
+          E('dd', { id: 'ttft', text: '—' }),
         ]),
+        E('p', { cls: 'footnote', id: 'speed-note', hidden: true, text: '' }),
+      ]);
+      const cCard = E('section', { cls: 'card cache-card', id: 'cache-card', hidden: true }, [
+        E('div', { cls: 'heading' }, [
+          E('span', { 'data-fb-i18n': 'cacheHeading', text: t0.cacheHeading }),
+          E('span', { cls: 'rate-pill', id: 'cache-detail-rate', text: '—' }),
+        ]),
+        E('dl', null, [
+          E('dt', { 'data-fb-i18n': 'lastHit', text: t0.lastHit }),
+          E('dd', { id: 'cache-last-hit', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'avgHit', text: t0.avgHit }),
+          E('dd', { id: 'cache-avg-hit', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'cacheRead', text: t0.cacheRead }),
+          E('dd', { id: 'cache-read', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'cacheMiss', text: t0.cacheMiss }),
+          E('dd', { id: 'cache-miss', text: '—' }),
+          E('dt', { 'data-fb-i18n': 'cacheOut', text: t0.cacheOut }),
+          E('dd', { id: 'cache-output', text: '—' }),
+        ]),
+        E('p', { cls: 'footnote', id: 'cache-note', hidden: true, text: '' }),
       ]);
       const xCard = E('section', { cls: 'card context-card', id: 'context-card', hidden: true }, [
         E('div', { cls: 'heading' }, [E('span', { 'data-fb-i18n': 'ctxHeading', text: t0.ctxHeading })]),
@@ -780,69 +866,81 @@
 
       sr.appendChild(E('div', { cls: 'bar' }, [sChip, cChip, xChip]));
       sr.appendChild(sCard);
+      sr.appendChild(cCard);
       sr.appendChild(xCard);
 
-      const useTopLayer = typeof xCard.showPopover === 'function';
+      const useTopLayer = typeof HTMLElement.prototype.showPopover === 'function';
       if (useTopLayer) {
-        try { xCard.setAttribute('popover', 'manual'); } catch {}
+        for (const card of [sCard, cCard, xCard]) {
+          try { card.setAttribute('popover', 'manual'); } catch {}
+        }
       }
-      const setXCardPop = (open) => {
+      const setCardPop = (card, anchorBtn, open) => {
+        if (!card) return;
         if (open) {
-          xCard.style.position = 'fixed';
-          xCard.style.inset = 'auto';
-          xCard.style.right = 'auto';
-          xCard.style.bottom = 'auto';
-          xCard.style.margin = '0';
-          xCard.style.overflowY = 'auto';
-          xCard.style.zIndex = '2147483000';
-          xCard.hidden = false;
-          if (useTopLayer) { try { if (!xCard.matches(':popover-open')) xCard.showPopover(); } catch {} }
+          card.style.position = 'fixed';
+          card.style.inset = 'auto';
+          card.style.right = 'auto';
+          card.style.bottom = 'auto';
+          card.style.margin = '0';
+          card.style.overflowY = 'auto';
+          card.style.zIndex = '2147483000';
+          card.hidden = false;
+          if (useTopLayer) { try { if (!card.matches(':popover-open')) card.showPopover(); } catch {} }
           try {
             const vw = +w.innerWidth || 0, vh = +w.innerHeight || 0;
-            const ar = xChip.getBoundingClientRect?.();
+            const ar = anchorBtn?.getBoundingClientRect?.();
             if (vw > 0 && vh > 0 && ar && ar.width > 0) {
-              const prefW = Number(xCard.getAttribute('data-ag-pv-card-width')) || (xCard.getAttribute('data-ag-pulse-vial-mode') === 'vial' ? 396 : 304);
+              const isVialCtx = card === xCard && card.getAttribute('data-ag-pulse-vial-mode') === 'vial';
+              const prefW = Number(card.getAttribute('data-ag-pv-card-width')) || (isVialCtx ? 396 : 304);
               const tw = Math.min(prefW, vw - 24);
               const fl = Math.round(Math.max(12, Math.min(vw - tw - 12, ar.left + ar.width / 2 - tw / 2)));
-              xCard.style.left = fl + 'px';
-              const estH = Math.max(xCard.offsetHeight || 0, xCard.scrollHeight || 0, 320);
+              card.style.left = fl + 'px';
+              const minEstH = card === xCard ? 320 : 210;
+              const estH = Math.max(card.offsetHeight || 0, card.scrollHeight || 0, minEstH);
               const rA = Math.max(0, ar.top - 21), rB = Math.max(0, vh - ar.bottom - 21);
               const ab = estH <= rA || rA >= rB;
               const mH = Math.min(vh - 24, Math.max(Math.min(340, vh - 24), ab ? rA : rB));
               const rh = Math.min(mH, estH);
               const ft = Math.round(Math.max(12, Math.min(vh - rh - 12, ab ? ar.top - rh - 9 : ar.bottom + 9)));
-              xCard.style.maxHeight = Math.round(mH) + 'px';
-              xCard.style.top = ft + 'px';
+              card.style.maxHeight = Math.round(mH) + 'px';
+              card.style.top = ft + 'px';
             }
           } catch {}
         } else {
-          if (useTopLayer) { try { if (xCard.matches(':popover-open')) xCard.hidePopover(); } catch {} }
-          xCard.hidden = true;
+          if (useTopLayer) { try { if (card.matches(':popover-open')) card.hidePopover(); } catch {} }
+          card.hidden = true;
         }
       };
       const tog = (card, btn) => {
         const nx = Boolean(card.hidden);
-        sCard.hidden = true;
-        setXCardPop(false);
+        setCardPop(sCard, sChip, false);
+        setCardPop(cCard, cChip, false);
+        setCardPop(xCard, xChip, false);
         sChip.setAttribute('aria-expanded', 'false');
+        cChip.setAttribute('aria-expanded', 'false');
         xChip.setAttribute('aria-expanded', 'false');
-        if (card === xCard) setXCardPop(nx);
-        else card.hidden = !nx;
-        btn.setAttribute('aria-expanded', String(nx));
-        if (nx) void refresh();
+        if (nx) {
+          setCardPop(card, btn, true);
+          btn.setAttribute('aria-expanded', 'true');
+          void refresh();
+        }
         try { w.__agPulseExternalBridge?.({ event: 'card' }); } catch {}
       };
-      xChip.addEventListener('click', (e) => { e?.stopPropagation?.(); tog(xCard, xChip); });
       sChip.addEventListener('click', (e) => { e?.stopPropagation?.(); tog(sCard, sChip); });
+      cChip.addEventListener('click', (e) => { e?.stopPropagation?.(); tog(cCard, cChip); });
+      xChip.addEventListener('click', (e) => { e?.stopPropagation?.(); tog(xCard, xChip); });
 
       if (typeof doc.addEventListener === 'function') {
         const onDoc = (ev) => {
           if (ev?.target === host || host.contains?.(ev?.target)) return;
-          if (!xCard.hidden || !sCard.hidden) {
-            setXCardPop(false);
-            sCard.hidden = true;
-            xChip.setAttribute('aria-expanded', 'false');
+          if (!xCard.hidden || !sCard.hidden || !cCard.hidden) {
+            setCardPop(sCard, sChip, false);
+            setCardPop(cCard, cChip, false);
+            setCardPop(xCard, xChip, false);
             sChip.setAttribute('aria-expanded', 'false');
+            cChip.setAttribute('aria-expanded', 'false');
+            xChip.setAttribute('aria-expanded', 'false');
             try { w.__agPulseExternalBridge?.({ event: 'card' }); } catch {}
           }
         };

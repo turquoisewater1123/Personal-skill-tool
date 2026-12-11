@@ -3982,6 +3982,8 @@ export class PrismDaemon {
       try {
         if (fs.existsSync(direct)) return { id: safeId, filePath: direct };
       } catch {}
+      // 显式指定了新会话 UUID 时，若尚未落盘 transcript.jsonl，严禁越界串读旧对话
+      return null;
     }
     let bestTop = null;
     let bestAny = null;
@@ -4014,16 +4016,24 @@ export class PrismDaemon {
       }
       const raw = fs.readFileSync(target.filePath, "utf8");
       const lines = raw.split("\n");
+      const entries = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+        try {
+          entries.push(JSON.parse(line));
+        } catch {
+          // ignore partial trailing line
+        }
+      }
       let rounds = 0;
       let lastInput = 0, lastCacheRead = 0, lastOutput = 0, lastModel = null, lastTs = null;
       let totalInput = 0, totalCacheRead = 0, totalOutput = 0;
       let prevPrompt = 0, observedBudget = 0;
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (!line || line.indexOf("PLANNER_RESPONSE") === -1) continue;
-        let obj;
-        try { obj = JSON.parse(line); } catch { continue; }
-        if (obj.type !== "PLANNER_RESPONSE") continue;
+      let speedOut = 0, speedSec = 0, speedSamples = 0, latestTps = null, peakTps = 0;
+      for (let i = 0; i < entries.length; i++) {
+        const obj = entries[i];
+        if (!obj || obj.type !== "PLANNER_RESPONSE") continue;
         const inp = Number(obj.input_tokens) || 0;
         const cr = Number(obj.cache_read_tokens) || 0;
         const out = Number(obj.output_tokens) || 0;
@@ -4042,20 +4052,48 @@ export class PrismDaemon {
         lastOutput = out;
         if (obj.model) lastModel = obj.model;
         if (obj.created_at) lastTs = obj.created_at;
+
+        // 端到端有效输出速率：仅统计同轮紧邻非用户输入步骤且耗时在 2s–180s 的连续区间
+        const nxt = entries[i + 1];
+        if (out > 0 && nxt && nxt.type !== "USER_INPUT") {
+          const t0 = Date.parse(obj.created_at || "");
+          const t1 = Date.parse(nxt.created_at || "");
+          const dt = (t1 - t0) / 1000;
+          if (Number.isFinite(dt) && dt >= 2 && dt <= 180) {
+            const rate = out / dt;
+            if (rate > 0 && rate <= 400) {
+              speedOut += out;
+              speedSec += dt;
+              speedSamples++;
+              latestTps = rate;
+              if (rate > peakTps) peakTps = rate;
+            }
+          }
+        }
       }
       if (rounds === 0) return null;
       const usedTokens = lastInput + lastCacheRead;
       const defaultBudget = /gpt-oss/i.test(String(lastModel || "")) ? 131072 : 512000;
       const maxTokens = observedBudget > 0 ? observedBudget : defaultBudget;
       const usedFraction = Math.max(0, Math.min(1, usedTokens / maxTokens));
-      const hitRate = usedTokens > 0 ? lastCacheRead / usedTokens : null;
+      const lastHitRate = usedTokens > 0 ? lastCacheRead / usedTokens : null;
+      const sessionPromptTotal = totalInput + totalCacheRead;
+      const sessionHitRate = sessionPromptTotal > 0 ? totalCacheRead / sessionPromptTotal : lastHitRate;
+      const avgTps = speedSec > 0 ? Number((speedOut / speedSec).toFixed(1)) : null;
+      const latestTpsOut = latestTps !== null ? Number(latestTps.toFixed(1)) : null;
+      const peakTpsOut = peakTps > 0 ? Number(peakTps.toFixed(1)) : null;
       const displayModel = this._formatTranscriptModelName(lastModel) || "Antigravity Model";
       const metrics = {
         conversationId: target.id,
         rounds,
         model: displayModel,
+        tps: avgTps,
+        latestTps: latestTpsOut,
+        peakTps: peakTpsOut,
+        speedSamples,
+        rateSource: avgTps !== null ? "transcript-e2e" : null,
         totalTokens: totalInput + totalCacheRead + totalOutput,
-        hitRate,
+        hitRate: sessionHitRate,
         context: {
           usedTokens,
           maxTokens,
@@ -4069,8 +4107,12 @@ export class PrismDaemon {
           estimated: false,
         },
         cache: {
-          hitRate,
+          hitRate: sessionHitRate,
+          lastHitRate,
           totalTokens: totalInput + totalCacheRead + totalOutput,
+          cachedTokens: totalCacheRead,
+          uncachedTokens: totalInput,
+          outputTokens: totalOutput,
           cacheReadTokens: lastCacheRead,
           freshInputTokens: lastInput,
         },
@@ -4086,27 +4128,105 @@ export class PrismDaemon {
     }
   }
 
-  _mergeLocalTranscriptMetrics(base, safeId) {
+  _buildBlankTranscriptSnapshot(base) {
     const b = base && typeof base === "object" ? base : { connection: "local", speed: null, groups: [] };
+    const model = b?.speed?.model || "Antigravity Model";
+    return {
+      ...b,
+      speed: {
+        rounds: 0,
+        model,
+        tps: null,
+        latestTps: null,
+        peakTps: null,
+        speedSamples: 0,
+        ttftSeconds: null,
+        rateSource: null,
+        totalTokens: 0,
+        cacheHitRate: 0,
+        cache: {
+          hitRate: 0,
+          lastHitRate: 0,
+          totalTokens: 0,
+          cachedTokens: 0,
+          uncachedTokens: 0,
+          outputTokens: 0,
+          cacheReadTokens: 0,
+          freshInputTokens: 0,
+        },
+        context: {
+          usedTokens: 0,
+          maxTokens: 512000,
+          remainingTokens: 512000,
+          usedFraction: 0,
+          remainingFraction: 1,
+          capacitySource: "new-conversation",
+          model,
+          sampledAt: new Date().toISOString(),
+          source: "New conversation",
+          estimated: false,
+        },
+      },
+    };
+  }
+
+  _mergeLocalTranscriptMetrics(base, safeId, opts = null) {
+    const b = base && typeof base === "object" ? base : { connection: "local", speed: null, groups: [] };
+    const isBlank = Boolean(opts?.isBlankConversation);
     const existingCtx = b?.speed?.context;
-    if (existingCtx && Number.isFinite(existingCtx.usedFraction) && Number(existingCtx.usedTokens) > 0) {
-      return b;
+    const hasExistingCtx = Boolean(existingCtx && Number.isFinite(existingCtx.usedFraction) && Number(existingCtx.usedTokens) > 0);
+    if (isBlank && !hasExistingCtx) {
+      return this._buildBlankTranscriptSnapshot(b);
     }
     const local = this._readLocalTranscriptMetrics(safeId);
-    if (!local) return b;
+    if (hasExistingCtx) {
+      if (!local) return b;
+      const prevSpeed = b.speed && typeof b.speed === "object" ? b.speed : {};
+      const prevCache = prevSpeed.cache && typeof prevSpeed.cache === "object" ? prevSpeed.cache : {};
+      const hasRpcTps = Number.isFinite(prevSpeed.tps) && prevSpeed.tps > 0;
+      return {
+        ...b,
+        speed: {
+          ...prevSpeed,
+          tps: hasRpcTps ? prevSpeed.tps : local.tps,
+          latestTps: Number.isFinite(prevSpeed.latestTps) && prevSpeed.latestTps > 0 ? prevSpeed.latestTps : local.latestTps,
+          peakTps: Number.isFinite(prevSpeed.peakTps) && prevSpeed.peakTps > 0 ? prevSpeed.peakTps : local.peakTps,
+          speedSamples: prevSpeed.speedSamples > 0 ? prevSpeed.speedSamples : local.speedSamples,
+          rateSource: hasRpcTps ? prevSpeed.rateSource || "renderer-rpc" : local.rateSource,
+          cache: {
+            ...local.cache,
+            ...prevCache,
+            hitRate: Number.isFinite(prevCache.hitRate) ? prevCache.hitRate : local.cache.hitRate,
+            lastHitRate: Number.isFinite(prevCache.lastHitRate) ? prevCache.lastHitRate : local.cache.lastHitRate,
+            totalTokens: prevCache.totalTokens > 0 ? prevCache.totalTokens : local.cache.totalTokens,
+          },
+        },
+      };
+    }
+    if (!local) {
+      return safeId ? this._buildBlankTranscriptSnapshot(b) : b;
+    }
     const prevSpeed = b.speed && typeof b.speed === "object" ? b.speed : {};
     const prevCache = prevSpeed.cache && typeof prevSpeed.cache === "object" ? prevSpeed.cache : {};
+    const hasRpcTps = Number.isFinite(prevSpeed.tps) && prevSpeed.tps > 0;
     return {
       ...b,
       speed: {
         ...prevSpeed,
         rounds: prevSpeed.rounds > 0 ? prevSpeed.rounds : local.rounds,
         model: prevSpeed.model || local.model,
+        tps: hasRpcTps ? prevSpeed.tps : local.tps,
+        latestTps: Number.isFinite(prevSpeed.latestTps) && prevSpeed.latestTps > 0 ? prevSpeed.latestTps : local.latestTps,
+        peakTps: Number.isFinite(prevSpeed.peakTps) && prevSpeed.peakTps > 0 ? prevSpeed.peakTps : local.peakTps,
+        speedSamples: prevSpeed.speedSamples > 0 ? prevSpeed.speedSamples : local.speedSamples,
+        rateSource: hasRpcTps ? prevSpeed.rateSource || "renderer-rpc" : local.rateSource,
         totalTokens: prevSpeed.totalTokens > 0 ? prevSpeed.totalTokens : local.totalTokens,
         cacheHitRate: Number.isFinite(prevSpeed.cacheHitRate) ? prevSpeed.cacheHitRate : local.hitRate,
         cache: {
+          ...local.cache,
           ...prevCache,
           hitRate: Number.isFinite(prevCache.hitRate) ? prevCache.hitRate : local.cache.hitRate,
+          lastHitRate: Number.isFinite(prevCache.lastHitRate) ? prevCache.lastHitRate : local.cache.lastHitRate,
           totalTokens: prevCache.totalTokens > 0 ? prevCache.totalTokens : local.cache.totalTokens,
         },
         context: local.context,
@@ -4138,7 +4258,9 @@ export class PrismDaemon {
               .catch(() => null);
           }
         }
-        const mergedBase = this._mergeLocalTranscriptMetrics(base, safeId);
+        const mergedBase = this._mergeLocalTranscriptMetrics(base, safeId, {
+          isBlankConversation: Boolean(input?.isBlankConversation),
+        });
         return { ...mergedBase, usage: usageSnap };
       };
     }
@@ -5987,12 +6109,16 @@ export class PrismDaemon {
           result = await collector(parsed.input || {});
         } catch (err) {
           const safeCid = parsed?.input?.conversationId && GUID_RE.test(parsed.input.conversationId) ? parsed.input.conversationId : null;
-          result = this._mergeLocalTranscriptMetrics({
-            connection: 'offline',
-            error: err?.message || 'Metrics unavailable',
-            speed: null,
-            groups: [],
-          }, safeCid);
+          result = this._mergeLocalTranscriptMetrics(
+            {
+              connection: 'offline',
+              error: err?.message || 'Metrics unavailable',
+              speed: null,
+              groups: [],
+            },
+            safeCid,
+            { isBlankConversation: Boolean(parsed?.input?.isBlankConversation) },
+          );
         } finally {
           this._telemetryInFlight = Math.max(0, (this._telemetryInFlight || 1) - 1);
           this._lastTelemetryActivityAt = Date.now();
