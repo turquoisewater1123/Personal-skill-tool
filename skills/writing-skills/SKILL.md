@@ -37,4 +37,4 @@ Personal-skill-tool/skills/<skill-name>/
    bash /Users/zzk/项目/Personal-skill-tool/scripts/sync.sh
    ```
 4. 按 `maintaining-skill-registry` 更新 `Personal-skill-tool/docs/Skill总表.md` 与公共契约 `Skill总表.md`（按「用户自主引导设计 / 开源或外部引入」分区），并读盘自检 `.md` 落盘。
-5. **Git 门禁**：Skill 变更与同步后**不得自动 `git commit` / `push`**，向用户汇报改动与校验结果，等明确确认后再提交。
+5. **Git 门禁**：`Personal-skill-tool` 的 `main` 分支在通过脱敏检查与 `validate.py` / `sync.sh` 后可直接 `git commit` 并推送至 GitHub（个人游戏仓库常规提交亦放行）；其余业务仓库仍严格遵守不自动提交门禁。

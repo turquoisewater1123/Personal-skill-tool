@@ -27,6 +27,11 @@ description: Use before any git or repository-hosting operation that changes com
 
 只读命令不需要拦截：`git status`、`git diff`、`git log`、`git show`、`git branch --show-current`、`git remote -v`。
 
+**长期放行的常规提交范围（无需二次确认）**：
+- **个人技能仓库（`Personal-skill-tool` 的 `main` 分支）**：在通过脱敏检查与 `validate.py` / `sync.sh` 校验后，可直接执行常规 `git commit` 与 `git push`。
+- **个人游戏仓库**：在完成验证后，可直接执行常规 `git commit` 与 `git push`。
+- 上述放行仅限常规 `add` / `commit` / `push`，仍严禁 `force-push`、重写历史、删除分支或提交密钥。
+
 `git add` / staging 会改变 index。只有当用户已经明确要求准备提交，或你正在执行用户确认过的提交流程时，才可以 staging；否则先询问。
 
 ## 判定用户是否发起

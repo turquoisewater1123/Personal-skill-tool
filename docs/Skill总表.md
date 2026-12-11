@@ -29,7 +29,7 @@
 - 新增或更新 skill 时，先在 `Personal-skill-tool/skills/` 修改，再执行 `python3 scripts/validate.py` 与 `bash scripts/sync.sh`。
 - 所有工具目录一律使用实体文件（Codex 严禁 symlink）。
 - 写完或更新本总表后必须读盘自检，确认改动真实落盘。
-- 所有 skill 不得授权自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
+- 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库常规提交外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
 ## 四、用户自主引导设计 Skill（18 个现役 + 1 个已无损并入全局 `AGENTS.md`）
