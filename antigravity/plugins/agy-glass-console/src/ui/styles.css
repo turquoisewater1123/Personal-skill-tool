@@ -41,6 +41,7 @@
   --text-secondary: rgba(15, 23, 42, 0.66);
   --text-tertiary: rgba(15, 23, 42, 0.46);
   --divider: rgba(15, 23, 42, 0.09);
+  --dialog-bg: #f8fafc;
 
   --seg-track: rgba(15, 23, 42, 0.075);
   --seg-thumb: rgba(255, 255, 255, 0.88);
@@ -91,6 +92,7 @@ body.theme-dark {
   --text-secondary: rgba(226, 232, 240, 0.68);
   --text-tertiary: rgba(203, 213, 225, 0.44);
   --divider: rgba(255, 255, 255, 0.095);
+  --dialog-bg: #141927;
 
   --seg-track: rgba(255, 255, 255, 0.065);
   --seg-thumb: rgba(255, 255, 255, 0.17);
@@ -1319,19 +1321,77 @@ body.theme-dark .orch-role-tag.executor {
     0 8px 22px -8px var(--accent-ring);
 }
 
-.glass-chip.confirm-pending {
-  background: var(--warn-soft);
-  border-color: var(--warn);
+.confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.42);
 }
 
-.glass-chip.confirm-pending .chip-icon {
-  background: var(--warn);
-  color: #111827;
+.confirm-dialog {
+  width: 100%;
+  max-width: 360px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--dialog-bg);
+  border: 1px solid var(--glass-border-outer);
+  box-shadow: var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.glass-chip.confirm-pending .chip-title,
-.glass-chip.confirm-pending .chip-sub {
-  color: var(--warn);
+.confirm-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.confirm-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.confirm-btn {
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--seg-track);
+  color: var(--text-primary);
+}
+
+.confirm-btn:hover {
+  background: var(--glass-bg-hover);
+}
+
+.confirm-btn.primary {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.confirm-btn.primary:hover {
+  background: #1e40af;
 }
 
 .chip-top {

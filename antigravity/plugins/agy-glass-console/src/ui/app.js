@@ -15,7 +15,7 @@ const state = {
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
-  compactConfirmPending: false,
+  pendingCompactChip: null,
   showPreview: false,
   isConnectedToHost: false,
   canUpdateModelContext: false,
@@ -76,6 +76,10 @@ const els = {
   lastUpdatedMeta: $('lastUpdatedMeta'),
   togglePreviewBtn: $('togglePreviewBtn'),
   chipPreviewBox: $('chipPreviewBox'),
+  confirmModal: $('confirmModal'),
+  confirmModalDesc: $('confirmModalDesc'),
+  confirmCancelBtn: $('confirmCancelBtn'),
+  confirmOkBtn: $('confirmOkBtn'),
   toast: $('toast'),
 };
 
@@ -647,7 +651,11 @@ async function openFileInAuxPane(fileUri) {
       z.object({ isError: z.boolean().optional() }).passthrough(),
     );
     if (res?.isError) {
-      showToast('当前全屏视图不支持侧栏打开，请在侧栏面板中使用');
+      showToast(
+        state.canUpdateModelContext
+          ? '该文件不在当前工作区内，宿主不支持侧栏直接打开'
+          : '当前全屏视图不支持侧栏打开，请在侧栏面板中使用',
+      );
     } else {
       showToast('已在侧栏打开文件');
     }
@@ -661,22 +669,16 @@ function renderChips(t) {
   els.chipsGrid.innerHTML = chips
     .map((chip) => {
       const mounted = state.mountedChipIds.has(chip.id);
-      const confirmPending = chip.action === 'compact' && state.compactConfirmPending;
-      const titleText = confirmPending ? '再点一次确认' : chip.title;
-      const subText = confirmPending ? '3 秒内即发 /compact' : chip.subtitle;
-      const cls = ['glass-chip', mounted ? 'mounted' : '', confirmPending ? 'confirm-pending' : '']
-        .filter(Boolean)
-        .join(' ');
       return `
-        <button type="button" class="${cls}" data-chip-id="${escapeHtml(chip.id)}" aria-pressed="${mounted}">
+        <button type="button" class="glass-chip ${mounted ? 'mounted' : ''}" data-chip-id="${escapeHtml(chip.id)}" aria-pressed="${mounted}">
           <div class="chip-top">
             <span class="chip-icon">${chipIconSvg(chip.id)}</span>
             <span class="chip-check" aria-hidden="true">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </span>
           </div>
-          <div class="chip-title">${escapeHtml(titleText)}</div>
-          <div class="chip-sub">${escapeHtml(subText)}</div>
+          <div class="chip-title">${escapeHtml(chip.title)}</div>
+          <div class="chip-sub">${escapeHtml(chip.subtitle)}</div>
         </button>
       `;
     })
@@ -757,27 +759,28 @@ async function syncMountedChipsToHost() {
   }
 }
 
-let compactConfirmTimer = null;
-async function triggerCompactWithSummary(chip) {
-  if (!state.compactConfirmPending) {
-    state.compactConfirmPending = true;
-    clearTimeout(compactConfirmTimer);
-    compactConfirmTimer = setTimeout(() => {
-      state.compactConfirmPending = false;
-      if (state.telemetry) renderChips(state.telemetry);
-    }, 3500);
-    if (state.telemetry) renderChips(state.telemetry);
-    showToast('再点一次「一键压缩」立即发送 /compact');
-    return;
+function openCompactConfirmModal(chip) {
+  state.pendingCompactChip = chip;
+  const sessionTitle = state.telemetry?.session?.title || '当前会话';
+  if (els.confirmModalDesc) {
+    els.confirmModalDesc.textContent =
+      `将把「${sessionTitle}」的摘要指令挂入对话框，并向你当前打开的聊天窗口直接发送 /compact。`;
   }
+  els.confirmModal?.classList.remove('hidden');
+  els.confirmOkBtn?.focus();
+}
 
-  clearTimeout(compactConfirmTimer);
-  state.compactConfirmPending = false;
+function closeCompactConfirmModal() {
+  state.pendingCompactChip = null;
+  els.confirmModal?.classList.add('hidden');
+}
 
+async function executeCompactWithSummary(chip) {
+  if (!chip) return;
   if (!state.isConnectedToHost) {
     state.mountedChipIds.add(chip.id);
     if (state.telemetry) renderChips(state.telemetry);
-    showToast('预览模式：二次确认通过，将挂载摘要并发送 /compact');
+    showToast('预览模式：已确认，将挂载摘要并发送 /compact');
     return;
   }
 
@@ -810,7 +813,7 @@ function toggleChip(chipId) {
   if (!chipId) return;
   const chip = (state.telemetry?.chips || []).find((c) => c.id === chipId);
   if (chip?.action === 'compact') {
-    triggerCompactWithSummary(chip);
+    openCompactConfirmModal(chip);
     return;
   }
   if (state.mountedChipIds.has(chipId)) {
@@ -975,6 +978,21 @@ function bindControls() {
     state.showPreview = !state.showPreview;
     els.togglePreviewBtn.textContent = state.showPreview ? '收起预览' : '预览载荷';
     updateChipStatusUI();
+  });
+
+  els.confirmCancelBtn?.addEventListener('click', closeCompactConfirmModal);
+  els.confirmOkBtn?.addEventListener('click', () => {
+    const chip = state.pendingCompactChip;
+    closeCompactConfirmModal();
+    executeCompactWithSummary(chip);
+  });
+  els.confirmModal?.addEventListener('click', (ev) => {
+    if (ev.target === els.confirmModal) closeCompactConfirmModal();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !els.confirmModal?.classList.contains('hidden')) {
+      closeCompactConfirmModal();
+    }
   });
 }
 
