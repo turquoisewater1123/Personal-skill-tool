@@ -147,10 +147,10 @@ function warningMeta(level) {
 
 function chipIconSvg(id) {
   switch (id) {
-    case 'context_snapshot':
+    case 'health_checkup':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
-    case 'cache_diagnostics':
-      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>`;
+    case 'pre_compaction_summary':
+      return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>`;
     case 'top_cost_files':
       return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
     default:
@@ -307,53 +307,8 @@ function renderTelemetryAndChart(t) {
   els.kpiTurns.textContent = String(t.session.plannerTurnCount || 0);
   els.kpiCompactions.textContent = `已压缩 ${t.session.compactionCount || 0} 次`;
 
-  // Session Model Mix & Switch Cache Impact
-  const mu = t.modelUsage || {};
-  const models = Array.isArray(mu.models) ? mu.models : [];
-  const distinctCount = mu.distinctModelCount || models.length || 0;
-  els.modelCountBadge.textContent = `${distinctCount || 1} 个模型`;
-
-  const swCount = Number(mu.switchCount || 0);
-  const coldCount = Number(mu.coldSwitchCount || 0);
-  const coldTok = Number(mu.coldSwitchFreshTokens || 0);
-  els.modelSwitchMeta.className = 'model-switch-meta num';
-  if (swCount === 0) {
-    els.modelSwitchMeta.textContent = '单模型运行 · 无切换损耗';
-  } else if (coldCount === 0) {
-    els.modelSwitchMeta.classList.add('ok');
-    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 双缓存热命中`;
-  } else {
-    els.modelSwitchMeta.classList.add('warn');
-    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 冷启动 ${coldCount} 次 (+${fmtCompact(coldTok)} tok)`;
-  }
-
-  const mixPalette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
-  if (models.length === 0) {
-    els.modelMixList.innerHTML = `<div class="kpi-note">等待模型调用记录…</div>`;
-  } else {
-    els.modelMixList.innerHTML = models
-      .map((m, idx) => {
-        const dotColor = mixPalette[idx % mixPalette.length];
-        const latestTag = m.isLatest ? `<span class="model-mix-latest">最新</span>` : '';
-        const barW = Math.max(4, Math.min(100, Number(m.sharePercent || 0)));
-        return `
-          <div class="model-mix-item ${m.isLatest ? 'is-latest' : ''}">
-            <div class="model-mix-top">
-              <span class="model-mix-left">
-                <span class="model-mix-dot" style="background:${dotColor}"></span>
-                <span class="model-mix-name">${escapeHtml(m.displayName)}</span>
-                ${latestTag}
-              </span>
-              <span class="model-mix-stats num">${m.turns} 轮 · 占 ${m.sharePercent.toFixed(1)}% · 均命中 ${m.avgHitRate.toFixed(1)}%</span>
-            </div>
-            <div class="model-mix-bar">
-              <div class="model-mix-bar-fill" style="width:${barW}%;background:${dotColor}"></div>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-  }
+  // Session Model Mix & Switch Cache Impact (left card; highlight syncs with selected round)
+  renderModelMix(t, null, true);
 
   const trend = Array.isArray(t.trend) ? t.trend : [];
   if (trend.length === 0) {
@@ -506,6 +461,70 @@ function fmtShortTime(iso) {
   });
 }
 
+function renderModelMix(t, activeRound = null, isLatestRound = true) {
+  const mu = t.modelUsage || {};
+  const models = Array.isArray(mu.models) ? mu.models : [];
+  const distinctCount = mu.distinctModelCount || models.length || 0;
+  els.modelCountBadge.textContent = `${distinctCount || 1} 个模型`;
+
+  const swCount = Number(mu.switchCount || 0);
+  const coldCount = Number(mu.coldSwitchCount || 0);
+  const coldTok = Number(mu.coldSwitchFreshTokens || 0);
+  els.modelSwitchMeta.className = 'model-switch-meta num';
+  if (swCount === 0) {
+    els.modelSwitchMeta.textContent = '单模型运行 · 无切换损耗';
+  } else if (coldCount === 0) {
+    els.modelSwitchMeta.classList.add('ok');
+    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 双缓存热命中`;
+  } else {
+    els.modelSwitchMeta.classList.add('warn');
+    els.modelSwitchMeta.textContent = `切换 ${swCount} 次 · 冷启动 ${coldCount} 次 (+${fmtCompact(coldTok)} tok)`;
+  }
+
+  const roundModelRawSet = new Set();
+  const roundModelNameSet = new Set();
+  if (!isLatestRound && activeRound) {
+    for (const stage of [activeRound.planner, activeRound.executor]) {
+      if (!stage) continue;
+      if (stage.modelRaw) roundModelRawSet.add(stage.modelRaw);
+      if (stage.modelDisplay) roundModelNameSet.add(stage.modelDisplay);
+    }
+  }
+
+  const mixPalette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+  if (models.length === 0) {
+    els.modelMixList.innerHTML = `<div class="kpi-note">等待模型调用记录…</div>`;
+    return;
+  }
+
+  els.modelMixList.innerHTML = models
+    .map((m, idx) => {
+      const dotColor = mixPalette[idx % mixPalette.length];
+      const highlight = isLatestRound
+        ? Boolean(m.isLatest)
+        : roundModelRawSet.has(m.rawId) || roundModelNameSet.has(m.displayName);
+      const badgeLabel = isLatestRound ? '最新' : '该轮';
+      const badgeHtml = highlight ? `<span class="model-mix-latest">${badgeLabel}</span>` : '';
+      const barW = Math.max(4, Math.min(100, Number(m.sharePercent || 0)));
+      return `
+        <div class="model-mix-item ${highlight ? 'is-latest' : ''}">
+          <div class="model-mix-top">
+            <span class="model-mix-left">
+              <span class="model-mix-dot" style="background:${dotColor}"></span>
+              <span class="model-mix-name">${escapeHtml(m.displayName)}</span>
+              ${badgeHtml}
+            </span>
+            <span class="model-mix-stats num">${m.turns} 轮 · 占 ${m.sharePercent.toFixed(1)}% · 均命中 ${m.avgHitRate.toFixed(1)}%</span>
+          </div>
+          <div class="model-mix-bar">
+            <div class="model-mix-bar-fill" style="width:${barW}%;background:${dotColor}"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
 function renderOrchestrationTimeline(t) {
   const orch = t.orchestration || {};
   const totalRounds = Number(orch.totalRounds || 0);
@@ -519,6 +538,7 @@ function renderOrchestrationTimeline(t) {
     state.orchSelectedRoundIndex = null;
     els.orchRoundSelect.innerHTML = `<option value="">暂无轮次</option>`;
     els.orchRoundSelect.disabled = true;
+    renderModelMix(t, null, true);
     els.orchSingleCard.innerHTML = `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
     return;
   }
@@ -531,6 +551,9 @@ function renderOrchestrationTimeline(t) {
     ? list.find((item) => item.roundIndex === state.orchSelectedRoundIndex)
     : list[0];
   state.orchSelectedRoundIndex = activeRound.roundIndex;
+
+  const isLatestRound = activeRound.roundIndex === list[0].roundIndex;
+  renderModelMix(t, activeRound, isLatestRound);
 
   els.orchRoundSelect.innerHTML = list
     .map((item, idx) => {
@@ -694,7 +717,7 @@ function updateChipStatusUI() {
     els.chipCapabilityHint.textContent = `已通过 app.updateModelContext() 挂载 ${count} 个结构化 Chip 至下一条消息。`;
   } else {
     els.chipCapabilityHint.textContent =
-      '点击任意光感玻璃 Chip，即可同步挂载为 agy 聊天输入框的原生 Context Pill。';
+      '面板默认零 Token；点上方卡片才会把对应数据喂给输入框的 AI。';
   }
 
   const blocks = getMountedChipBlocks();
@@ -935,8 +958,8 @@ async function bootstrap() {
   if (window.__AGY_PREVIEW_MODE__) {
     await fetchTelemetry(params.get('conversationId') || '', false);
     if (params.get('demoChips') === '1') {
-      state.mountedChipIds.add('context_snapshot');
-      state.mountedChipIds.add('cache_diagnostics');
+      state.mountedChipIds.add('health_checkup');
+      state.mountedChipIds.add('session_handoff');
       if (state.telemetry) renderChips(state.telemetry);
     }
     return;

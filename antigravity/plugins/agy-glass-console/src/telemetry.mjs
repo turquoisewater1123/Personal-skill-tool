@@ -1305,28 +1305,18 @@ function buildChipPayloads(t) {
 
   return [
     {
-      id: 'context_snapshot',
-      title: '上下文快照',
-      subtitle: `${t.context.compactionPercent}% 压缩预算`,
+      id: 'health_checkup',
+      title: '上下文体检',
+      subtitle: `${t.context.compactionPercent}% · 命中 ${t.cache.lastTurnHitRate}%`,
       accent: 'blue',
       text: [
-        `[Agy Glass Console · Context Snapshot]`,
+        `[Agy Glass Console · Context & Cache Health Checkup]`,
         `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)})`,
         `Model: ${t.model.displayName}`,
         `Active Context: ${fmtNum(t.context.totalContextTokens)} tokens`,
         `Compaction Budget: ${t.context.compactionPercent}% of ${fmtNum(t.model.compactionBudget)} (${fmtNum(t.context.tokensUntilCompaction)} remaining, status: ${t.context.compactionWarningLevel})`,
         `Native Window: ${t.context.nativePercent}% of ${fmtNum(t.model.nativeLimit)}`,
         `Breakdown: Cached ${fmtNum(t.context.cachedPrefixTokens)} | Fresh ${fmtNum(t.context.freshInputTokens)} | Tools ~${fmtNum(t.context.toolOutputTokens)} | Thinking ~${fmtNum(t.context.thinkingTokens)} | Output ${fmtNum(t.context.modelOutputTokens)}`,
-      ].join('\n'),
-    },
-    {
-      id: 'cache_diagnostics',
-      title: '缓存诊断',
-      subtitle: `${t.cache.lastTurnHitRate}% 本轮命中`,
-      accent: 'emerald',
-      text: [
-        `[Agy Glass Console · Prompt Cache Diagnostics]`,
-        `Model: ${t.model.displayName}`,
         `Last Turn Cache Hit: ${t.cache.lastTurnHitRate}% (${fmtNum(t.context.cachedPrefixTokens)} cached / ${fmtNum(t.context.totalContextTokens)} total)`,
         `Session Avg Cache Hit: ${t.cache.sessionAvgHitRate}% (${fmtNum(t.cache.totalCacheReadTokens)} / ${fmtNum(t.cache.totalPromptTokens)} cumulative prompt tokens)`,
         ...(t.modelUsage?.distinctModelCount > 1
@@ -1338,40 +1328,58 @@ function buildChipPayloads(t) {
             ]
           : []),
         `Generation Speed: ${t.speed.avgTokPerSec ? `${t.speed.avgTokPerSec} tok/s avg (${t.speed.lastTurnTokPerSec} tok/s last)` : 'N/A (insufficient timestamp delta)'}`,
-        `Guidance: Keep stable prefix instructions and avoid unnecessary edits to early context to sustain >80% cache hit rate.`,
+        `Guidance: Diagnose whether context pressure or cache drops require compaction or a fresh session.`,
       ].join('\n'),
     },
     {
-      id: 'top_cost_files',
-      title: 'Top 高耗文件清单',
-      subtitle: `Top ${t.topHeavyItems.length} 脱敏路径`,
-      accent: 'amber',
-      text: [
-        `[Agy Glass Console · Top Token-Heavy Steps & Files (Sanitized)]`,
-        `Session: ${t.session.title}`,
-        topLines,
-        `Note: Paths are sanitized and volumes are metadata-only; no raw file contents included.`,
-      ].join('\n'),
-    },
-    {
-      id: 'pre_compaction_handoff',
-      title: '压缩前交接摘要',
+      id: 'pre_compaction_summary',
+      title: '压缩摘要',
       subtitle:
         t.context.compactionWarningLevel === 'critical' ||
         t.context.compactionWarningLevel === 'warning'
-          ? '建议立即交接'
-          : '随时就绪',
+          ? '建议立即压缩'
+          : '配 /compact',
       accent: 'violet',
       text: [
-        `[Agy Glass Console · Pre-Compaction Handoff Directive]`,
+        `[Agy Glass Console · Pre-Compaction Summary Directive]`,
         `Current context is at ${t.context.compactionPercent}% of compaction budget (${fmtNum(t.context.totalContextTokens)} / ${fmtNum(t.model.compactionBudget)} tokens, ${t.session.compactionCount} prior compactions).`,
-        `Before compaction triggers, please summarize: (1) completed decisions & verified facts, (2) modified files & current workspace state, (3) exact next steps and open blockers.`,
+        `Before running /compact in this session, summarize: (1) locked decisions & verified facts, (2) modified files & test status, (3) immediate next steps & open blockers.`,
         `Key referenced paths (sanitized): ${
           t.topHeavyItems
             .filter((x) => x.kind === 'file')
             .map((x) => x.sanitizedPath)
             .join(', ') || 'None'
         }`,
+      ].join('\n'),
+    },
+    {
+      id: 'session_handoff',
+      title: '会话交接单',
+      subtitle: '换新会话用',
+      accent: 'emerald',
+      text: [
+        `[Agy Glass Console · New Session Handoff Directive]`,
+        `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)}, ${t.session.plannerTurnCount} turns).`,
+        `Please generate a self-contained handoff prompt that I can paste directly into a brand-new conversation to continue seamlessly: (1) core goal & background, (2) settled decisions & user constraints, (3) exact modified file paths & verification results, (4) concrete next task and gotchas to avoid.`,
+        `Key referenced paths (sanitized): ${
+          t.topHeavyItems
+            .filter((x) => x.kind === 'file')
+            .map((x) => x.sanitizedPath)
+            .join(', ') || 'None'
+        }`,
+      ].join('\n'),
+    },
+    {
+      id: 'top_cost_files',
+      title: '高耗文件瘦身',
+      subtitle: `Top ${t.topHeavyItems.length} 喂给 AI`,
+      accent: 'amber',
+      text: [
+        `[Agy Glass Console · Top Token-Heavy Steps & Files (Sanitized)]`,
+        `Session: ${t.session.title}`,
+        topLines,
+        `Please review these top token-consuming files/steps and suggest which ones can be skipped, read by smaller line ranges, or excluded to save context budget.`,
+        `Note: Paths are sanitized and volumes are metadata-only; no raw file contents included.`,
       ].join('\n'),
     },
   ];

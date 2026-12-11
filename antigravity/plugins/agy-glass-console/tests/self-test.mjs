@@ -434,6 +434,15 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.equal(dispatched.subagents[0].typeName, 'browser');
     assert.equal(dispatched.subagents[0].model, 'flash');
     assert.equal(dispatched.subagents[0].role, 'Visual QA Inspector');
+
+    assert.deepEqual(
+      tel.chips.map((c) => c.id),
+      ['health_checkup', 'pre_compaction_summary', 'session_handoff', 'top_cost_files'],
+    );
+    assert.deepEqual(
+      tel.chips.map((c) => c.title),
+      ['上下文体检', '压缩摘要', '会话交接单', '高耗文件瘦身'],
+    );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
