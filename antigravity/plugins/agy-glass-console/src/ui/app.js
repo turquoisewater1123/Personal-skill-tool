@@ -11,8 +11,7 @@ const state = {
   selectedConversationId: '',
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
-  orchOnlyDispatched: false,
-  orchCursor: 0, // 0 = latest item
+  orchSelectedRoundIndex: null, // null = latest round
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
@@ -68,10 +67,7 @@ const els = {
   trendChart: $('trendChart'),
   heavyList: $('heavyList'),
   orchSummaryTag: $('orchSummaryTag'),
-  orchOnlyDispatchedBtn: $('orchOnlyDispatchedBtn'),
-  orchPrevBtn: $('orchPrevBtn'),
-  orchNextBtn: $('orchNextBtn'),
-  orchCounter: $('orchCounter'),
+  orchRoundSelect: $('orchRoundSelect'),
   orchSingleCard: $('orchSingleCard'),
   chipsGrid: $('chipsGrid'),
   chipCapabilityHint: $('chipCapabilityHint'),
@@ -517,31 +513,39 @@ function renderOrchestrationTimeline(t) {
   els.orchSummaryTag.textContent =
     dispatchedCount > 0 ? `${totalRounds} 轮 · ${dispatchedCount} 次分派` : `${totalRounds} 轮`;
 
-  const list = state.orchOnlyDispatched
-    ? Array.isArray(orch.dispatchedRounds)
-      ? orch.dispatchedRounds
-      : []
-    : Array.isArray(orch.recentRounds)
-      ? orch.recentRounds
-      : [];
+  const list = Array.isArray(orch.recentRounds) ? orch.recentRounds : [];
 
   if (list.length === 0) {
-    state.orchCursor = 0;
-    els.orchCounter.textContent = '0/0';
-    els.orchPrevBtn.disabled = true;
-    els.orchNextBtn.disabled = true;
-    els.orchSingleCard.innerHTML = state.orchOnlyDispatched
-      ? `<div class="kpi-note">本会话尚未记录主脑分派或子智能体调度轮次。</div>`
-      : `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
+    state.orchSelectedRoundIndex = null;
+    els.orchRoundSelect.innerHTML = `<option value="">暂无轮次</option>`;
+    els.orchRoundSelect.disabled = true;
+    els.orchSingleCard.innerHTML = `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
     return;
   }
 
-  state.orchCursor = Math.max(0, Math.min(list.length - 1, state.orchCursor));
-  const r = list[state.orchCursor];
-  els.orchCounter.textContent = `${state.orchCursor + 1}/${list.length}`;
-  els.orchPrevBtn.disabled = state.orchCursor >= list.length - 1;
-  els.orchNextBtn.disabled = state.orchCursor <= 0;
+  els.orchRoundSelect.disabled = false;
+  const selectedExists =
+    state.orchSelectedRoundIndex != null &&
+    list.some((item) => item.roundIndex === state.orchSelectedRoundIndex);
+  const activeRound = selectedExists
+    ? list.find((item) => item.roundIndex === state.orchSelectedRoundIndex)
+    : list[0];
+  state.orchSelectedRoundIndex = activeRound.roundIndex;
 
+  els.orchRoundSelect.innerHTML = list
+    .map((item) => {
+      const tag = item.kind !== 'direct' ? ' [分派]' : '';
+      const maxPromptChars = item.kind !== 'direct' ? 11 : 14;
+      const rawPrompt = String(item.userPromptPreview || '');
+      const shortPrompt =
+        rawPrompt.length > maxPromptChars ? `${rawPrompt.slice(0, maxPromptChars - 1)}…` : rawPrompt;
+      const label = `#${item.roundIndex} · ${shortPrompt}${tag}`;
+      const selectedAttr = item.roundIndex === activeRound.roundIndex ? 'selected' : '';
+      return `<option value="${item.roundIndex}" ${selectedAttr}>${escapeHtml(label)}</option>`;
+    })
+    .join('');
+
+  const r = activeRound;
   const timeLabel = fmtShortTime(r.timestamp);
   const timeHtml = timeLabel ? `<span class="orch-time num">${escapeHtml(timeLabel)}</span>` : '';
 
@@ -563,7 +567,7 @@ function renderOrchestrationTimeline(t) {
             ${coldHtml}
           </span>
         </div>
-        <div class="orch-duty-desc">负责：${escapeHtml(r.plannerTask || '直接问答回复')}</div>
+        <div class="orch-duty-desc">负责：${escapeHtml(r.plannerTask || '纯文本问答回复（无工具调用）')}</div>
       </div>
     `);
   }
@@ -869,28 +873,16 @@ function bindControls() {
     });
   });
 
-  els.orchOnlyDispatchedBtn.addEventListener('click', () => {
-    state.orchOnlyDispatched = !state.orchOnlyDispatched;
-    state.orchCursor = 0;
-    els.orchOnlyDispatchedBtn.classList.toggle('active', state.orchOnlyDispatched);
-    els.orchOnlyDispatchedBtn.setAttribute('aria-pressed', String(state.orchOnlyDispatched));
-    if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
-  });
-
-  els.orchPrevBtn.addEventListener('click', () => {
-    state.orchCursor += 1;
-    if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
-  });
-
-  els.orchNextBtn.addEventListener('click', () => {
-    state.orchCursor = Math.max(0, state.orchCursor - 1);
+  els.orchRoundSelect.addEventListener('change', () => {
+    const val = Number(els.orchRoundSelect.value);
+    state.orchSelectedRoundIndex = Number.isFinite(val) && val > 0 ? val : null;
     if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
   });
 
   els.sessionSelect.addEventListener('change', () => {
     const id = els.sessionSelect.value;
     state.selectedConversationId = id;
-    state.orchCursor = 0;
+    state.orchSelectedRoundIndex = null;
     fetchTelemetry(id, true);
   });
 

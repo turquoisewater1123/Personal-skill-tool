@@ -202,13 +202,9 @@
           <section class="orch-subpanel">
             <div class="orch-subhead">
               <span class="model-mix-title">主脑与分派 <span id="orchSummaryTag" class="model-count-tag num">0 轮</span></span>
-              <div class="orch-controls">
-                <button id="orchOnlyDispatchedBtn" class="orch-filter-pill" type="button" aria-pressed="false">仅分派</button>
-                <div class="orch-stepper" role="group" aria-label="切换历史最近 8 轮">
-                  <button id="orchPrevBtn" class="orch-step-btn" type="button" title="查看更早一轮" aria-label="查看更早一轮">‹</button>
-                  <span id="orchCounter" class="orch-step-counter num">0/0</span>
-                  <button id="orchNextBtn" class="orch-step-btn" type="button" title="查看更新一轮" aria-label="查看更新一轮">›</button>
-                </div>
+              <div class="orch-select-wrap">
+                <select id="orchRoundSelect" class="orch-select num" aria-label="选择查看最近 8 轮"></select>
+                <svg class="select-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
             </div>
             <div id="orchSingleCard" class="orch-single-card">

@@ -28,6 +28,10 @@ test('resolveModelSpec maps known models and fallback cleanly', () => {
   const opus = resolveModelSpec('claude-opus-4-6-thinking');
   assert.equal(opus.displayName, 'Claude Opus 4.6 Thinking');
   assert.equal(opus.nativeLimit, 200_000);
+
+  const opus55 = resolveModelSpec('claude-opus-5-5-medium');
+  assert.equal(opus55.displayName, 'Claude Opus 5.5 (Medium)');
+  assert.equal(opus55.compactionBudget, 512_000);
 });
 
 test('sanitizePath strips HOME directory and truncates deep paths', () => {
@@ -378,6 +382,22 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
         cache_read_tokens: 102000,
         output_tokens: 120,
         created_at: '2026-12-11T01:41:04Z',
+        tool_calls: [{ name: 'run_command', args: { CommandLine: 'ls -la' } }],
+      },
+      {
+        step_index: 8,
+        type: 'USER_INPUT',
+        created_at: '2026-12-11T01:42:00Z',
+        content: '<USER_REQUEST>\n收到\n</USER_REQUEST>',
+      },
+      {
+        step_index: 9,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 800,
+        cache_read_tokens: 103000,
+        output_tokens: 60,
+        created_at: '2026-12-11T01:42:02Z',
       },
     ];
     fs.writeFileSync(tp, entries.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
@@ -385,12 +405,14 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     const store = new LocalTelemetryStore(tmpDir);
     const tel = store.getTelemetry(convId);
 
-    assert.equal(tel.orchestration.totalRounds, 2);
+    assert.equal(tel.orchestration.totalRounds, 3);
     assert.equal(tel.orchestration.dispatchedRoundCount, 1);
-    assert.equal(tel.orchestration.recentRounds.length, 2);
+    assert.equal(tel.orchestration.recentRounds.length, 3);
     assert.equal(tel.orchestration.recentRounds[0].kind, 'direct');
-    assert.equal(tel.orchestration.recentRounds[0].userPromptPreview, '这个好使吗');
-    assert.equal(tel.orchestration.recentRounds[0].plannerTask, '直接问答回复');
+    assert.equal(tel.orchestration.recentRounds[0].userPromptPreview, '收到');
+    assert.equal(tel.orchestration.recentRounds[0].plannerTask, '纯文本问答回复（无工具调用）');
+    assert.equal(tel.orchestration.recentRounds[1].userPromptPreview, '这个好使吗');
+    assert.ok(tel.orchestration.recentRounds[1].plannerTask.includes('跑 1 次终端命令'));
 
     const dispatched = tel.orchestration.dispatchedRounds[0];
     assert.equal(dispatched.kind, 'orchestrated');

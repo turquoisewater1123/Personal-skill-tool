@@ -25,6 +25,12 @@ const MODEL_SPECS = [
     compactionBudget: 512_000,
   },
   {
+    match: /gemini-4-carbon/i,
+    displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Carbon'),
+    nativeLimit: 1_048_576,
+    compactionBudget: 512_000,
+  },
+  {
     match: /gemini-3\.8-flash/i,
     displayName: (raw) => formatGeminiName(raw, 'Gemini 3.8 Flash'),
     nativeLimit: 1_048_576,
@@ -35,6 +41,18 @@ const MODEL_SPECS = [
     displayName: (raw) => formatGeminiName(raw, 'Gemini Pro'),
     nativeLimit: 1_000_000,
     compactionBudget: 256_000,
+  },
+  {
+    match: /claude-opus-5[-.]5/i,
+    displayName: (raw) => formatGeminiName(raw, 'Claude Opus 5.5'),
+    nativeLimit: 1_000_000,
+    compactionBudget: 512_000,
+  },
+  {
+    match: /claude-sonnet-5[-.]5/i,
+    displayName: (raw) => formatGeminiName(raw, 'Claude Sonnet 5.5'),
+    nativeLimit: 1_000_000,
+    compactionBudget: 512_000,
   },
   {
     match: /claude-opus-4-6/i,
@@ -60,7 +78,9 @@ function formatGeminiName(raw, base) {
   const lower = String(raw || '').toLowerCase();
   const qualifiers = [];
   if (lower.includes('tiered')) qualifiers.push('Tiered');
-  if (lower.includes('high')) qualifiers.push('High');
+  if (lower.includes('xhigh')) qualifiers.push('XHigh');
+  else if (lower.includes('extra')) qualifiers.push('Extra');
+  else if (lower.includes('high')) qualifiers.push('High');
   else if (lower.includes('medium')) qualifiers.push('Medium');
   else if (lower.includes('low')) qualifiers.push('Low');
   return qualifiers.length ? `${base} (${qualifiers.join(' ')})` : base;
@@ -945,59 +965,89 @@ function classifyCommandTag(summary) {
   return truncateText(sanitizeInlineText(summary), 16);
 }
 
+function createStageTools() {
+  return {
+    modifiedFiles: [],
+    modifiedFileSet: new Set(),
+    commandSummaries: [],
+    commandSummarySet: new Set(),
+    commandCount: 0,
+    readCount: 0,
+    searchCount: 0,
+    mcpCount: 0,
+  };
+}
+
+function summarizeStageActivity(st) {
+  if (!st) return [];
+  const parts = [];
+  if (st.modifiedFiles.length === 1 || st.modifiedFiles.length === 2) {
+    parts.push(`改 ${st.modifiedFiles.join('、')}`);
+  } else if (st.modifiedFiles.length > 2) {
+    parts.push(`改 ${st.modifiedFiles.slice(0, 2).join('、')} 等 ${st.modifiedFiles.length} 个文件`);
+  }
+
+  const cmdTags = [];
+  const seenTags = new Set();
+  for (const cs of st.commandSummaries) {
+    const tag = classifyCommandTag(cs);
+    if (tag && !seenTags.has(tag)) {
+      seenTags.add(tag);
+      cmdTags.push(tag);
+    }
+    if (cmdTags.length >= 3) break;
+  }
+  if (cmdTags.length > 0) {
+    parts.push(cmdTags.join(' / '));
+  } else if (st.commandCount > 0) {
+    parts.push(`跑 ${st.commandCount} 次终端命令`);
+  }
+
+  if (st.readCount > 0 && st.modifiedFiles.length === 0) {
+    parts.push(`查 ${st.readCount} 个文件`);
+  }
+  if (st.searchCount > 0 && st.modifiedFiles.length === 0 && st.commandCount === 0) {
+    parts.push(`检索 ${st.searchCount} 次`);
+  }
+  if (st.mcpCount > 0) {
+    parts.push(`调 MCP/外部工具 ${st.mcpCount} 次`);
+  }
+  return parts;
+}
+
 function buildStageTasks({
   kind,
   planner,
   executor,
   sawEnterPlan,
-  modifiedFiles,
-  commandSummaries,
-  readCount,
+  plannerTools,
+  executorTools,
   subagents,
 }) {
-  let plannerTask = '直接问答回复';
+  const pActs = summarizeStageActivity(plannerTools);
+  let plannerTask = '纯文本问答回复（无工具调用）';
   if (executor) {
-    plannerTask =
+    const planPhrase =
       (planner && planner.turns > 1) || sawEnterPlan ? '方案规划、调度与复核' : '方案规划与任务分派';
+    plannerTask =
+      pActs.length > 0 ? `先调研排查（${pActs.join(' · ')}）· ${planPhrase}` : planPhrase;
   } else if (kind === 'subagent') {
-    plannerTask = '任务统筹与子体调度';
-  } else if (modifiedFiles.length > 0) {
-    plannerTask = '直接编辑与回复';
-  } else if (readCount > 0 || commandSummaries.length > 0) {
-    plannerTask = '只读排查与直接回复';
+    plannerTask =
+      pActs.length > 0 ? `${pActs.join(' · ')} · 统筹子体调度` : '任务统筹与子体调度';
+  } else if (pActs.length > 0) {
+    plannerTask = `${pActs.join(' · ')} · 整理并回复`;
   }
 
   let executorTask = '';
   if (executor) {
-    const parts = [];
-    if (modifiedFiles.length === 1 || modifiedFiles.length === 2) {
-      parts.push(`改 ${modifiedFiles.join('、')}`);
-    } else if (modifiedFiles.length > 2) {
-      parts.push(`改 ${modifiedFiles.slice(0, 2).join('、')} 等 ${modifiedFiles.length} 个文件`);
+    const eActs = summarizeStageActivity(executorTools);
+    if (eActs.length > 0) {
+      executorTask = eActs.join(' · ');
+    } else if (subagents.length > 0) {
+      executorTask = `调度 ${subagents.length} 个子智能体`;
+    } else {
+      executorTask = '执行常规推理与输出';
     }
-
-    const cmdTags = [];
-    const seenTags = new Set();
-    for (const cs of commandSummaries) {
-      const tag = classifyCommandTag(cs);
-      if (tag && !seenTags.has(tag)) {
-        seenTags.add(tag);
-        cmdTags.push(tag);
-      }
-      if (cmdTags.length >= 3) break;
-    }
-    if (cmdTags.length > 0) {
-      parts.push(cmdTags.join(' / '));
-    } else if (modifiedFiles.length === 0 && readCount > 0) {
-      parts.push(`读取 ${readCount} 个文件`);
-    }
-
-    if (parts.length === 0 && subagents.length > 0) {
-      parts.push(`调度 ${subagents.length} 个子智能体`);
-    } else if (parts.length === 0) {
-      parts.push('执行常规推理与输出');
-    }
-    executorTask = parts.join(' · ');
   }
 
   return { plannerTask, executorTask };
@@ -1019,6 +1069,8 @@ function extractOrchestrationRounds(entries) {
         phase: 'planner',
         planner: createStageBucket(),
         executor: createStageBucket(),
+        plannerTools: createStageTools(),
+        executorTools: createStageTools(),
         planSummary: '',
         planSteps: [],
         modifiedFiles: [],
@@ -1047,6 +1099,8 @@ function extractOrchestrationRounds(entries) {
         phase: 'planner',
         planner: createStageBucket(),
         executor: createStageBucket(),
+        plannerTools: createStageTools(),
+        executorTools: createStageTools(),
         planSummary: '',
         planSteps: [],
         modifiedFiles: [],
@@ -1076,6 +1130,7 @@ function extractOrchestrationRounds(entries) {
     lastGlobalModel = spec.rawId;
 
     const bucket = r.phase === 'executor' ? r.executor : r.planner;
+    const stTools = r.phase === 'executor' ? r.executorTools : r.plannerTools;
     bucket.modelRaw = spec.rawId;
     bucket.modelDisplay = spec.displayName;
     bucket.turns += 1;
@@ -1101,7 +1156,7 @@ function extractOrchestrationRounds(entries) {
         }
       } else if (name === 'enter_plan_mode') {
         sawEnterPlan = true;
-      } else if (name === 'write_file' || name === 'edit_file') {
+      } else if (name === 'write_file' || name === 'edit_file' || name === 'write_to_file' || name === 'replace_file_content' || name === 'multi_replace_file_content') {
         const fp = extractFilePathFromToolArgs(args);
         if (fp) {
           const base = path.basename(fp);
@@ -1109,15 +1164,29 @@ function extractOrchestrationRounds(entries) {
             r.modifiedFileSet.add(base);
             r.modifiedFiles.push(base);
           }
+          if (!stTools.modifiedFileSet.has(base) && stTools.modifiedFiles.length < 8) {
+            stTools.modifiedFileSet.add(base);
+            stTools.modifiedFiles.push(base);
+          }
         }
-      } else if (name === 'read_file') {
+      } else if (name === 'read_file' || name === 'view_file' || name === 'view_file_outline' || name === 'view_code_item') {
         r.readCount += 1;
+        stTools.readCount += 1;
+      } else if (name === 'grep_search' || name === 'find_by_name' || name === 'list_dir' || name === 'search_web' || name === 'read_url_content') {
+        stTools.searchCount += 1;
+      } else if (name === 'call_mcp_tool' || name === 'list_resources' || name === 'read_resource') {
+        stTools.mcpCount += 1;
       } else if (name === 'run_command') {
+        stTools.commandCount += 1;
         const summary = unwrapJsonString(args.toolSummary) || '';
         const cleaned = truncateText(sanitizeInlineText(summary), 36);
         if (cleaned && !r.commandSummarySet.has(cleaned) && r.commandSummaries.length < 6) {
           r.commandSummarySet.add(cleaned);
           r.commandSummaries.push(cleaned);
+        }
+        if (cleaned && !stTools.commandSummarySet.has(cleaned) && stTools.commandSummaries.length < 6) {
+          stTools.commandSummarySet.add(cleaned);
+          stTools.commandSummaries.push(cleaned);
         }
       } else if (name === 'invoke_subagent') {
         const role = truncateText(sanitizeInlineText(unwrapJsonString(args.Role) || ''), 36);
@@ -1165,9 +1234,8 @@ function extractOrchestrationRounds(entries) {
       planner,
       executor,
       sawEnterPlan: r.sawEnterPlan,
-      modifiedFiles: r.modifiedFiles,
-      commandSummaries: r.commandSummaries,
-      readCount: r.readCount,
+      plannerTools: r.plannerTools,
+      executorTools: r.executorTools,
       subagents: r.subagents,
     });
 

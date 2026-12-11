@@ -1061,78 +1061,59 @@ body {
   flex-wrap: wrap;
 }
 
-.orch-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.orch-select-wrap {
+  position: relative;
+  min-width: 150px;
+  max-width: 240px;
+  flex: 0 1 240px;
 }
 
-.orch-filter-pill {
-  border: 1px solid var(--divider);
+.orch-select {
+  width: 100%;
+  height: 28px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
   background: var(--seg-track);
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  padding: 0 28px 0 11px;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: pointer;
+  line-height: 26px;
   white-space: nowrap;
-  transition: color 0.18s var(--ease-smooth), background-color 0.18s var(--ease-smooth), border-color 0.18s var(--ease-smooth);
-}
-
-.orch-filter-pill:hover {
-  color: var(--text-primary);
-}
-
-.orch-filter-pill.active {
-  background: var(--accent-soft);
-  border-color: var(--accent-ring);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.orch-stepper {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: 999px;
-  background: var(--seg-track);
-  border: 1px solid var(--divider);
-  gap: 2px;
-}
-
-.orch-step-btn {
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 14px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
-  transition: background-color 0.18s var(--ease-smooth), opacity 0.18s var(--ease-smooth);
+  outline: none;
+  box-shadow: inset 0 1px 0 var(--glass-specular-side);
+  transition: border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth);
 }
 
-.orch-step-btn:hover:not(:disabled) {
+.orch-select::picker-icon {
+  display: none;
+}
+
+.orch-select::-ms-expand {
+  display: none;
+}
+
+.orch-select:hover,
+.orch-select:focus-visible {
   background: var(--glass-bg-hover);
+  border-color: var(--accent-ring);
 }
 
-.orch-step-btn:disabled {
-  opacity: 0.32;
-  cursor: default;
-}
-
-.orch-step-counter {
-  font-size: 11px;
-  font-weight: 600;
+.orch-select-wrap .select-chevron {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
   color: var(--text-secondary);
-  padding: 0 5px;
-  min-width: 34px;
-  text-align: center;
 }
 
 .orch-single-card {
