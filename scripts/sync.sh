@@ -122,10 +122,23 @@ if [[ -d "${HOME}/.gemini" ]]; then
       [[ -d "${pdir}" ]] || continue
       pname="$(basename "${pdir}")"
       mkdir -p "${HOME}/.gemini/config/plugins/${pname}"
-      rsync -a --copy-links --exclude='node_modules' --exclude='.DS_Store' \
+      rsync -a --copy-links \
+        --exclude='node_modules' \
+        --exclude='.DS_Store' \
+        --exclude='.bundle-cache.json' \
+        --exclude='.daemon.pid' \
+        --exclude='.relaunch-prompt-state.json' \
+        --exclude='daemon.log' \
+        --exclude='*.bak*' \
         "${pdir}/" "${HOME}/.gemini/config/plugins/${pname}/"
       echo "  [SYNC]   Antigravity plugin -> ~/.gemini/config/plugins/${pname}"
     done
+  fi
+  SRC_PRISM_OVERLAY="${REPO_ROOT}/antigravity/obsidian-prism-app-support"
+  if [[ -d "${SRC_PRISM_OVERLAY}" && -d "${HOME}/Library/Application Support/obsidian-prism" ]]; then
+    rsync -a --exclude='.DS_Store' \
+      "${SRC_PRISM_OVERLAY}/" "${HOME}/Library/Application Support/obsidian-prism/"
+    echo "  [SYNC]   Obsidian Prism App Support overlay -> ~/Library/Application Support/obsidian-prism"
   fi
 fi
 

@@ -14,7 +14,7 @@
 1. 全局规则：`AGENTS.md` / `GEMINI.md` / `CLAUDE.md` / Cursor User Rules；
 2. Skills：新增、修改、瘦身、合并或退役任意 Skill；
 3. 自定义智能体与提示词：Codex `agents/*.toml`、定时自动化 `automations/`、自研插件／高价值工具的原始生成提示词（存入 `prompts/`）；
-4. 插件与 MCP：Antigravity / Codex / Cursor / Claude Code 新增或调整插件（本地自研存源码，外部插件在清单登记名称、版本、仓库来源与安装命令）；
+4. 插件与 MCP：Antigravity / Codex / Cursor / Claude Code 新增或调整插件（本地自研存源码；**凡安装并做了本地补丁、配置调优或兼容性修复的第三方插件，同样视同自研资产自动清理运行态缓存与 `.bak*` 备份后脱敏归档入 `antigravity/plugins/`，并在 `scripts/sync.sh` 覆盖全部运行时联动路径如 `Application Support`，无需等待用户提醒**；未改源码的纯远程市场插件在清单登记名称、版本、仓库来源与安装命令）；
 5. CLI 工具链：新增或变更高频 CLI（如 `lark-cli`、`douyinide`、`gitnexus`、`wt`、`multica`、`ffmpeg` 等）的安装来源与配置方式。
 
 # 执行步骤
