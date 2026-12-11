@@ -55,8 +55,8 @@ const els = {
   kpiLastHitNote: $('kpiLastHitNote'),
   kpiAvgHit: $('kpiAvgHit'),
   kpiAvgHitNote: $('kpiAvgHitNote'),
-  kpiSpeed: $('kpiSpeed'),
-  kpiSpeedNote: $('kpiSpeedNote'),
+  kpiColdMiss: $('kpiColdMiss'),
+  kpiColdMissNote: $('kpiColdMissNote'),
   kpiTurns: $('kpiTurns'),
   kpiCompactions: $('kpiCompactions'),
   modelMixBox: $('modelMixBox'),
@@ -296,13 +296,11 @@ function renderTelemetryAndChart(t) {
   els.kpiAvgHit.textContent = `${t.cache.sessionAvgHitRate.toFixed(1)}%`;
   els.kpiAvgHitNote.textContent = `累计命中 ${fmtCompact(t.cache.totalCacheReadTokens)}`;
 
-  if (t.speed.hasTimestamps && t.speed.lastTurnTokPerSec != null) {
-    els.kpiSpeed.textContent = `${t.speed.lastTurnTokPerSec.toFixed(1)}`;
-    els.kpiSpeedNote.textContent = `均值 ${t.speed.avgTokPerSec?.toFixed(1) ?? '—'} tok/s`;
-  } else {
-    els.kpiSpeed.textContent = '—';
-    els.kpiSpeedNote.textContent = '暂无时间戳样本';
-  }
+  const coldCount = Number(t.modelUsage?.coldSwitchCount || 0);
+  const coldTok = Number(t.modelUsage?.coldSwitchFreshTokens || 0);
+  els.kpiColdMiss.textContent = String(coldCount);
+  els.kpiColdMissNote.textContent =
+    coldCount > 0 ? `重读 ${fmtCompact(coldTok)} tok` : '缓存全程热命中';
 
   els.kpiTurns.textContent = String(t.session.plannerTurnCount || 0);
   els.kpiCompactions.textContent = `已压缩 ${t.session.compactionCount || 0} 次`;
