@@ -933,6 +933,76 @@ function buildActionSummary({ modifiedFiles, commandSummaries, readCount, subage
   return parts.join(' · ');
 }
 
+function classifyCommandTag(summary) {
+  const s = String(summary || '').toLowerCase();
+  if (!s) return null;
+  if (/build|bundle|compile/.test(s)) return '构建';
+  if (/test|assert|unit/.test(s)) return '单测';
+  if (/validat|lint|check/.test(s)) return '校验';
+  if (/sync|push|commit|deploy/.test(s)) return '同步归档';
+  if (/preview|serve|server/.test(s)) return '启动预览';
+  if (/inspect|read|find|search|status|verify|compare|list|tail/.test(s)) return '只读排查';
+  return truncateText(sanitizeInlineText(summary), 16);
+}
+
+function buildStageTasks({
+  kind,
+  planner,
+  executor,
+  sawEnterPlan,
+  modifiedFiles,
+  commandSummaries,
+  readCount,
+  subagents,
+}) {
+  let plannerTask = '直接问答回复';
+  if (executor) {
+    plannerTask =
+      (planner && planner.turns > 1) || sawEnterPlan ? '方案规划、调度与复核' : '方案规划与任务分派';
+  } else if (kind === 'subagent') {
+    plannerTask = '任务统筹与子体调度';
+  } else if (modifiedFiles.length > 0) {
+    plannerTask = '直接编辑与回复';
+  } else if (readCount > 0 || commandSummaries.length > 0) {
+    plannerTask = '只读排查与直接回复';
+  }
+
+  let executorTask = '';
+  if (executor) {
+    const parts = [];
+    if (modifiedFiles.length === 1 || modifiedFiles.length === 2) {
+      parts.push(`改 ${modifiedFiles.join('、')}`);
+    } else if (modifiedFiles.length > 2) {
+      parts.push(`改 ${modifiedFiles.slice(0, 2).join('、')} 等 ${modifiedFiles.length} 个文件`);
+    }
+
+    const cmdTags = [];
+    const seenTags = new Set();
+    for (const cs of commandSummaries) {
+      const tag = classifyCommandTag(cs);
+      if (tag && !seenTags.has(tag)) {
+        seenTags.add(tag);
+        cmdTags.push(tag);
+      }
+      if (cmdTags.length >= 3) break;
+    }
+    if (cmdTags.length > 0) {
+      parts.push(cmdTags.join(' / '));
+    } else if (modifiedFiles.length === 0 && readCount > 0) {
+      parts.push(`读取 ${readCount} 个文件`);
+    }
+
+    if (parts.length === 0 && subagents.length > 0) {
+      parts.push(`调度 ${subagents.length} 个子智能体`);
+    } else if (parts.length === 0) {
+      parts.push('执行常规推理与输出');
+    }
+    executorTask = parts.join(' · ');
+  }
+
+  return { plannerTask, executorTask };
+}
+
 function extractOrchestrationRounds(entries) {
   const rounds = [];
   let current = null;
@@ -956,6 +1026,7 @@ function extractOrchestrationRounds(entries) {
         commandSummaries: [],
         commandSummarySet: new Set(),
         readCount: 0,
+        sawEnterPlan: false,
         subagents: [],
       };
       rounds.push(current);
@@ -983,6 +1054,7 @@ function extractOrchestrationRounds(entries) {
         commandSummaries: [],
         commandSummarySet: new Set(),
         readCount: 0,
+        sawEnterPlan: false,
         subagents: [],
       };
       rounds.push(current);
@@ -1056,7 +1128,10 @@ function extractOrchestrationRounds(entries) {
     }
 
     if (sawExitPlan) r.phase = 'executor';
-    else if (sawEnterPlan) r.phase = 'planner';
+    else if (sawEnterPlan) {
+      r.sawEnterPlan = true;
+      r.phase = 'planner';
+    }
   }
 
   const validRounds = [];
@@ -1085,6 +1160,17 @@ function extractOrchestrationRounds(entries) {
       subagents: r.subagents,
     });
 
+    const { plannerTask, executorTask } = buildStageTasks({
+      kind,
+      planner,
+      executor,
+      sawEnterPlan: r.sawEnterPlan,
+      modifiedFiles: r.modifiedFiles,
+      commandSummaries: r.commandSummaries,
+      readCount: r.readCount,
+      subagents: r.subagents,
+    });
+
     validRounds.push({
       roundIndex: r.roundIndex,
       userPromptPreview: r.userPromptPreview,
@@ -1093,6 +1179,8 @@ function extractOrchestrationRounds(entries) {
       kindLabel,
       planner,
       executor,
+      plannerTask,
+      executorTask,
       subagents: r.subagents,
       planSummary: r.planSummary,
       planSteps: r.planSteps,

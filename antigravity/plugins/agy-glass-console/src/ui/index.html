@@ -136,12 +136,12 @@
 
         <div class="kpi-grid-4">
           <div class="kpi-tile">
-            <span class="kpi-label">单轮缓存命中率</span>
+            <span class="kpi-label">最新 1 轮命中</span>
             <span id="kpiLastHit" class="kpi-value">—</span>
             <span id="kpiLastHitNote" class="kpi-note num">Cached Prefix</span>
           </div>
           <div class="kpi-tile">
-            <span class="kpi-label">会话缓存均值</span>
+            <span class="kpi-label">整场均命中</span>
             <span id="kpiAvgHit" class="kpi-value">—</span>
             <span id="kpiAvgHitNote" class="kpi-note num">累计命中</span>
           </div>
@@ -155,14 +155,6 @@
             <span class="kpi-value"><span id="kpiTurns">0</span><span class="kpi-unit">轮</span></span>
             <span id="kpiCompactions" class="kpi-note num">已压缩 0 次</span>
           </div>
-        </div>
-
-        <div class="model-mix-box" id="modelMixBox">
-          <div class="model-mix-header">
-            <span class="model-mix-title">本会话模型分布 <span id="modelCountBadge" class="model-count-tag num">1 个模型</span></span>
-            <span id="modelSwitchMeta" class="model-switch-meta num">单模型稳定运行</span>
-          </div>
-          <div id="modelMixList" class="model-mix-list"></div>
         </div>
 
         <div class="chart-box">
@@ -189,24 +181,40 @@
         </div>
       </article>
 
-      <!-- 4. Orchestration Timeline (Planner -> Executor -> Subagents) -->
+      <!-- 4. Model Mix & Orchestration Single-Round Stepper -->
       <article class="glass card col-12">
         <div class="card-header">
           <div class="card-title-group">
-            <span class="card-eyebrow">Orchestration Timeline · Local Read-Only</span>
-            <h2 class="card-title">
-              主脑与分派追踪
-              <span id="orchSummaryTag" class="model-count-tag num">0 轮</span>
-            </h2>
+            <span class="card-eyebrow">Model Mix &amp; Orchestration · Local Read-Only</span>
+            <h2 class="card-title">多模型与主脑分派</h2>
           </div>
-          <div class="segmented" role="tablist" aria-label="轮次筛选切换">
-            <button class="seg-btn active" data-orch-filter="all" type="button">最近 8 轮</button>
-            <button class="seg-btn" data-orch-filter="dispatched" type="button">仅看有分派</button>
-          </div>
+          <span id="modelSwitchMeta" class="model-switch-meta num">单模型运行 · 无切换损耗</span>
         </div>
 
-        <div id="orchList" class="orch-list">
-          <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
+        <div class="orch-split-grid">
+          <section class="orch-subpanel" id="modelMixBox">
+            <div class="orch-subhead">
+              <span class="model-mix-title">本会话模型分布 <span id="modelCountBadge" class="model-count-tag num">1 个模型</span></span>
+            </div>
+            <div id="modelMixList" class="model-mix-list"></div>
+          </section>
+
+          <section class="orch-subpanel">
+            <div class="orch-subhead">
+              <span class="model-mix-title">主脑与分派 <span id="orchSummaryTag" class="model-count-tag num">0 轮</span></span>
+              <div class="orch-controls">
+                <button id="orchOnlyDispatchedBtn" class="orch-filter-pill" type="button" aria-pressed="false">仅分派</button>
+                <div class="orch-stepper" role="group" aria-label="切换历史最近 8 轮">
+                  <button id="orchPrevBtn" class="orch-step-btn" type="button" title="查看更早一轮" aria-label="查看更早一轮">‹</button>
+                  <span id="orchCounter" class="orch-step-counter num">0/0</span>
+                  <button id="orchNextBtn" class="orch-step-btn" type="button" title="查看更新一轮" aria-label="查看更新一轮">›</button>
+                </div>
+              </div>
+            </div>
+            <div id="orchSingleCard" class="orch-single-card">
+              <div class="kpi-note">等待读取本会话主脑与分派记录…</div>
+            </div>
+          </section>
         </div>
       </article>
 

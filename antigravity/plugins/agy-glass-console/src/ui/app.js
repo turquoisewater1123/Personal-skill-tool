@@ -11,7 +11,8 @@ const state = {
   selectedConversationId: '',
   scaleMode: 'compaction', // 'compaction' | 'native'
   viewMode: 'bar', // 'bar' | 'grid'
-  orchFilter: 'all', // 'all' | 'dispatched'
+  orchOnlyDispatched: false,
+  orchCursor: 0, // 0 = latest item
   currentTheme: 'dark',
   userThemeOverride: null, // null | 'dark' | 'light'
   mountedChipIds: new Set(),
@@ -67,7 +68,11 @@ const els = {
   trendChart: $('trendChart'),
   heavyList: $('heavyList'),
   orchSummaryTag: $('orchSummaryTag'),
-  orchList: $('orchList'),
+  orchOnlyDispatchedBtn: $('orchOnlyDispatchedBtn'),
+  orchPrevBtn: $('orchPrevBtn'),
+  orchNextBtn: $('orchNextBtn'),
+  orchCounter: $('orchCounter'),
+  orchSingleCard: $('orchSingleCard'),
   chipsGrid: $('chipsGrid'),
   chipCapabilityHint: $('chipCapabilityHint'),
   lastUpdatedMeta: $('lastUpdatedMeta'),
@@ -343,7 +348,7 @@ function renderTelemetryAndChart(t) {
                 <span class="model-mix-name">${escapeHtml(m.displayName)}</span>
                 ${latestTag}
               </span>
-              <span class="model-mix-stats num">${m.turns} 轮 (${m.sharePercent.toFixed(1)}%) · 命中 ${m.avgHitRate.toFixed(1)}%</span>
+              <span class="model-mix-stats num">${m.turns} 轮 · 占 ${m.sharePercent.toFixed(1)}% · 均命中 ${m.avgHitRate.toFixed(1)}%</span>
             </div>
             <div class="model-mix-bar">
               <div class="model-mix-bar-fill" style="width:${barW}%;background:${dotColor}"></div>
@@ -512,146 +517,107 @@ function renderOrchestrationTimeline(t) {
   els.orchSummaryTag.textContent =
     dispatchedCount > 0 ? `${totalRounds} 轮 · ${dispatchedCount} 次分派` : `${totalRounds} 轮`;
 
-  const list =
-    state.orchFilter === 'dispatched'
-      ? Array.isArray(orch.dispatchedRounds)
-        ? orch.dispatchedRounds
-        : []
-      : Array.isArray(orch.recentRounds)
-        ? orch.recentRounds
-        : [];
+  const list = state.orchOnlyDispatched
+    ? Array.isArray(orch.dispatchedRounds)
+      ? orch.dispatchedRounds
+      : []
+    : Array.isArray(orch.recentRounds)
+      ? orch.recentRounds
+      : [];
 
   if (list.length === 0) {
-    els.orchList.innerHTML =
-      state.orchFilter === 'dispatched'
-        ? `<div class="kpi-note">本会话尚未记录主脑分派或子智能体调度轮次。</div>`
-        : `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
+    state.orchCursor = 0;
+    els.orchCounter.textContent = '0/0';
+    els.orchPrevBtn.disabled = true;
+    els.orchNextBtn.disabled = true;
+    els.orchSingleCard.innerHTML = state.orchOnlyDispatched
+      ? `<div class="kpi-note">本会话尚未记录主脑分派或子智能体调度轮次。</div>`
+      : `<div class="kpi-note">当前会话尚未记录多轮对话步骤。</div>`;
     return;
   }
 
-  els.orchList.innerHTML = list
-    .map((r) => {
-      const timeLabel = fmtShortTime(r.timestamp);
-      const timeHtml = timeLabel ? `<span class="orch-time num">${escapeHtml(timeLabel)}</span>` : '';
+  state.orchCursor = Math.max(0, Math.min(list.length - 1, state.orchCursor));
+  const r = list[state.orchCursor];
+  els.orchCounter.textContent = `${state.orchCursor + 1}/${list.length}`;
+  els.orchPrevBtn.disabled = state.orchCursor >= list.length - 1;
+  els.orchNextBtn.disabled = state.orchCursor <= 0;
 
-      if (r.kind === 'direct') {
-        const primary = r.planner || r.executor;
-        const metaText = primary
-          ? `${escapeHtml(primary.modelDisplay)} · ${primary.turns} 轮 · 命中 ${primary.avgHitRate.toFixed(1)}%`
-          : '单模型直出';
-        const readNote = r.actionSummary ? ` · ${escapeHtml(r.actionSummary)}` : '';
-        return `
-          <div class="orch-round is-direct">
-            <div class="orch-head">
-              <div class="orch-head-left">
-                <span class="orch-round-num num">#${r.roundIndex}</span>
-                <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
-              </div>
-              <div class="orch-head-right">
-                ${timeHtml}
-                <span class="orch-kind-badge direct">${escapeHtml(r.kindLabel)}</span>
-              </div>
-            </div>
-            <div class="orch-direct-meta num">${metaText}${readNote}</div>
-          </div>
-        `;
-      }
+  const timeLabel = fmtShortTime(r.timestamp);
+  const timeHtml = timeLabel ? `<span class="orch-time num">${escapeHtml(timeLabel)}</span>` : '';
 
-      const lanes = [];
-      if (r.planner) {
-        const coldHtml =
-          r.planner.coldMissCount > 0
-            ? `<span class="orch-cold-tag">${r.planner.coldMissCount} 次冷启动</span>`
-            : '';
-        lanes.push(`
-          <div class="orch-lane">
-            <div class="orch-lane-left">
-              <span class="orch-role-tag planner">主脑</span>
-              <span class="orch-model-name">${escapeHtml(r.planner.modelDisplay)}</span>
-            </div>
-            <div class="orch-lane-stats num">
-              <span>${r.planner.turns} 轮 · 命中 ${r.planner.avgHitRate.toFixed(1)}%</span>
-              ${coldHtml}
-            </div>
-          </div>
-        `);
-      }
-
-      if (r.executor) {
-        const coldHtml =
-          r.executor.coldMissCount > 0
-            ? `<span class="orch-cold-tag">${r.executor.coldMissCount} 次冷启动</span>`
-            : '';
-        lanes.push(`
-          <div class="orch-lane">
-            <div class="orch-lane-left">
-              <span class="orch-role-tag executor">执行</span>
-              <span class="orch-model-name">${escapeHtml(r.executor.modelDisplay)}</span>
-            </div>
-            <div class="orch-lane-stats num">
-              <span>${r.executor.turns} 轮 · 命中 ${r.executor.avgHitRate.toFixed(1)}%</span>
-              ${coldHtml}
-            </div>
-          </div>
-        `);
-      }
-
-      for (const sa of r.subagents || []) {
-        lanes.push(`
-          <div class="orch-lane">
-            <div class="orch-lane-left">
-              <span class="orch-role-tag subagent">子体</span>
-              <span class="orch-model-name">${escapeHtml(sa.typeName)} (${escapeHtml(sa.model)})</span>
-            </div>
-            <div class="orch-lane-stats">${escapeHtml(sa.role)}</div>
-          </div>
-        `);
-      }
-
-      const planStepsHtml =
-        Array.isArray(r.planSteps) && r.planSteps.length > 1
-          ? `
-            <details class="orch-plan-details">
-              <summary>展开主脑步骤要点（${r.planSteps.length} 步）</summary>
-              <ol class="orch-plan-steps">
-                ${r.planSteps.map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
-              </ol>
-            </details>
-          `
-          : '';
-
-      const planBoxHtml = r.planSummary
-        ? `
-          <div class="orch-plan-box">
-            <div class="orch-plan-line"><span class="orch-plan-label">主脑自述：</span>${escapeHtml(r.planSummary)}</div>
-            ${planStepsHtml}
-          </div>
-        `
+  const lanes = [];
+  if (r.planner) {
+    const coldHtml =
+      r.planner.coldMissCount > 0
+        ? `<span class="orch-cold-tag">${r.planner.coldMissCount} 次冷启动</span>`
         : '';
-
-      const actionHtml = r.actionSummary
-        ? `<div class="orch-action-line"><span class="orch-plan-label">分派动作：</span>${escapeHtml(r.actionSummary)}</div>`
-        : '';
-
-      return `
-        <div class="orch-round is-dispatched">
-          <div class="orch-head">
-            <div class="orch-head-left">
-              <span class="orch-round-num num">#${r.roundIndex}</span>
-              <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
-            </div>
-            <div class="orch-head-right">
-              ${timeHtml}
-              <span class="orch-kind-badge ${escapeHtml(r.kind)}">${escapeHtml(r.kindLabel)}</span>
-            </div>
-          </div>
-          <div class="orch-lanes">${lanes.join('')}</div>
-          ${planBoxHtml}
-          ${actionHtml}
+    lanes.push(`
+      <div class="orch-duty-row">
+        <div class="orch-duty-top">
+          <span class="orch-lane-left">
+            <span class="orch-role-tag planner">主脑</span>
+            <span class="orch-model-name">${escapeHtml(r.planner.modelDisplay)}</span>
+          </span>
+          <span class="orch-lane-stats num">
+            <span>${r.planner.turns} 轮 · 当轮均命中 ${r.planner.avgHitRate.toFixed(1)}%</span>
+            ${coldHtml}
+          </span>
         </div>
-      `;
-    })
-    .join('');
+        <div class="orch-duty-desc">负责：${escapeHtml(r.plannerTask || '直接问答回复')}</div>
+      </div>
+    `);
+  }
+
+  if (r.executor) {
+    const coldHtml =
+      r.executor.coldMissCount > 0
+        ? `<span class="orch-cold-tag">${r.executor.coldMissCount} 次冷启动</span>`
+        : '';
+    lanes.push(`
+      <div class="orch-duty-row">
+        <div class="orch-duty-top">
+          <span class="orch-lane-left">
+            <span class="orch-role-tag executor">执行</span>
+            <span class="orch-model-name">${escapeHtml(r.executor.modelDisplay)}</span>
+          </span>
+          <span class="orch-lane-stats num">
+            <span>${r.executor.turns} 轮 · 当轮均命中 ${r.executor.avgHitRate.toFixed(1)}%</span>
+            ${coldHtml}
+          </span>
+        </div>
+        <div class="orch-duty-desc">负责：${escapeHtml(r.executorTask || '执行常规操作与验证')}</div>
+      </div>
+    `);
+  }
+
+  for (const sa of r.subagents || []) {
+    lanes.push(`
+      <div class="orch-duty-row">
+        <div class="orch-duty-top">
+          <span class="orch-lane-left">
+            <span class="orch-role-tag subagent">子体</span>
+            <span class="orch-model-name">${escapeHtml(sa.typeName)} (${escapeHtml(sa.model)})</span>
+          </span>
+          <span class="orch-lane-stats">独立子任务</span>
+        </div>
+        <div class="orch-duty-desc">负责：${escapeHtml(sa.role)}</div>
+      </div>
+    `);
+  }
+
+  els.orchSingleCard.innerHTML = `
+    <div class="orch-head">
+      <div class="orch-head-left">
+        <span class="orch-round-num num">#${r.roundIndex}</span>
+        <span class="orch-prompt">${escapeHtml(r.userPromptPreview)}</span>
+      </div>
+      <div class="orch-head-right">
+        ${timeHtml}
+        <span class="orch-kind-badge ${escapeHtml(r.kind)}">${escapeHtml(r.kindLabel)}</span>
+      </div>
+    </div>
+    <div class="orch-lanes">${lanes.join('')}</div>
+  `;
 }
 
 async function openFileInAuxPane(fileUri) {
@@ -903,19 +869,28 @@ function bindControls() {
     });
   });
 
-  document.querySelectorAll('[data-orch-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.orchFilter = btn.getAttribute('data-orch-filter') || 'all';
-      document.querySelectorAll('[data-orch-filter]').forEach((b) =>
-        b.classList.toggle('active', b === btn),
-      );
-      if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
-    });
+  els.orchOnlyDispatchedBtn.addEventListener('click', () => {
+    state.orchOnlyDispatched = !state.orchOnlyDispatched;
+    state.orchCursor = 0;
+    els.orchOnlyDispatchedBtn.classList.toggle('active', state.orchOnlyDispatched);
+    els.orchOnlyDispatchedBtn.setAttribute('aria-pressed', String(state.orchOnlyDispatched));
+    if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
+  });
+
+  els.orchPrevBtn.addEventListener('click', () => {
+    state.orchCursor += 1;
+    if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
+  });
+
+  els.orchNextBtn.addEventListener('click', () => {
+    state.orchCursor = Math.max(0, state.orchCursor - 1);
+    if (state.telemetry) renderOrchestrationTimeline(state.telemetry);
   });
 
   els.sessionSelect.addEventListener('change', () => {
     const id = els.sessionSelect.value;
     state.selectedConversationId = id;
+    state.orchCursor = 0;
     fetchTelemetry(id, true);
   });
 

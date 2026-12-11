@@ -390,6 +390,7 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.equal(tel.orchestration.recentRounds.length, 2);
     assert.equal(tel.orchestration.recentRounds[0].kind, 'direct');
     assert.equal(tel.orchestration.recentRounds[0].userPromptPreview, '这个好使吗');
+    assert.equal(tel.orchestration.recentRounds[0].plannerTask, '直接问答回复');
 
     const dispatched = tel.orchestration.dispatchedRounds[0];
     assert.equal(dispatched.kind, 'orchestrated');
@@ -399,6 +400,10 @@ test('LocalTelemetryStore extracts planner/executor rounds, plans, actions, and 
     assert.equal(dispatched.executor.modelRaw, 'gemini-4-hydrogen-high');
     assert.equal(dispatched.executor.turns, 2);
     assert.equal(dispatched.executor.coldMissCount, 1);
+    assert.equal(dispatched.plannerTask, '方案规划、调度与复核');
+    assert.ok(dispatched.executorTask.includes('telemetry.mjs'));
+    assert.ok(dispatched.executorTask.includes('构建'));
+    assert.ok(!dispatched.executorTask.includes(os.homedir()));
     assert.equal(dispatched.planSummary, '为 Agy Glass Console 新增主脑与分派追踪面板。');
     assert.deepEqual(dispatched.modifiedFiles, ['telemetry.mjs']);
     assert.deepEqual(dispatched.commandSummaries, ['Build UI and run strict tests']);
