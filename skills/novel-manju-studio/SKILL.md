@@ -5,7 +5,7 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 # Novel + AI Manju Cross-Media Studio（小说与 AI 漫剧双轨制作规范）
 
-> 本 Skill 沉淀自跨媒介原创 IP（小说 + 全视频 AI 漫剧 + 后续游戏化 + 实用周边）的真实多轮打磨与独立红队盲审实战。细则模板见 [references/novel-craft-and-reader-clarity.md](references/novel-craft-and-reader-clarity.md) 与 [references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md)。
+> 本 Skill 沉淀自跨媒介原创 IP（小说 + 全视频 AI 漫剧 + 后续游戏化 + 实用周边）的真实多轮打磨与独立红队盲审实战。细则与外部资产记忆库见 [references/novel-craft-and-reader-clarity.md](references/novel-craft-and-reader-clarity.md)、[references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md) 与 [references/web-reference-and-asset-toolbox.md](references/web-reference-and-asset-toolbox.md)。
 
 ## 1. 总控铁律：宪章先定盘 + 同根分轨 + 三阶段防跑偏
 
@@ -14,7 +14,7 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
   - **小说轨**：锁定单主角深度沉浸（优先纯第一人称），**严禁把漫剧「二次元穿搭清单／精确报身高／程序员路由黑话」污染进严肃小说正文**，禁止章末生硬插入第三人称「切片」；单章舒适体量参考 2,300–2,600 字，但**情节逻辑与人物完整性绝对第一**，放不下就自然拆成多章，绝不为了凑或卡字数降写作水平。
   - **漫剧轨**：按电影导演多视角逻辑重构，黄金前 20 秒前置情节化高颜值卡司、视觉王炸、动作/特效与强反差笑点；非剧情视听王炸（审美张力、动作特效、电影转场、ASMR、BGM 卡点）密集遍布全剧每一集；同时按剧情需要灵活混剪 **2D 漫画分格、精美手书插画（回忆/遐想/设定科普）与 Q 版小剧场**（**不设 1–2 秒硬上限，按剧情自然给时长**），并可在生活小物件上暗植原创重绘的**无版权抽象魔性表情包**引发弹幕截图传播。
 - **「永远向网上最强参考对齐＋微调改款」生产哲学（禁闭门造车）**：
-  - 凡 **NPC 迥异脸模**（从 `Unsplash` / `Earthsworld` / `Open Peeps CC0` 采风，不从零建模防 AI 脸盲）、**主角与尊贵/奇异角色高定服装**（对标 `The Met CC0` / 现实高定秀场 / 机能潮牌 / 新中式廓形微调）、**标志性大透视 Pose 与动作包**（`AnimePose` / `PoseMy.Art` / `Fab` 公开动作如 `Katana Sword Animation Pack` / `JOJO` 剪影微调）、**特效与转场**（对齐 `UE Niagara` / `Houdini` 物理粒子语言与 `Match Cut` / `Whip Pan` / `Impact Frames`）、**BGM 音乐**（先搜 `White Bat Audio` / `PeriTune` / `Uppbeat` 免版权好曲直用，遇版权神曲用 `google-ai-ultra-toolkit` 的 **Google Flow Music `Lyria 3.5`** 或 Colab `ACE-Step` 仿写零侵权原创同款），一律**先联网找行业顶尖现成案例再微调改款**。
+  - 动工前必先查 [references/web-reference-and-asset-toolbox.md](references/web-reference-and-asset-toolbox.md) 并联网补搜最新最优源：凡 **NPC 迥异脸模**（不建模，从 `Unsplash` / `Earthsworld` / `Open Peeps CC0` 找现成微调）、**主角与尊贵/奇异角色高定服装**（对标 `The Met CC0` / 现实高定秀场 / 机能潮牌 / 新中式廓形微调）、**标志性大透视 Pose 与动作包**（`AnimePose` / `PoseMy.Art` / `Fab` `Katana Sword Animation Pack` / `JOJO` 剪影微调）、**特效与转场**（对齐 `UE Niagara` / `Houdini` 物理粒子语言与 `Match Cut` / `Whip Pan` / `Impact Frames`）、**BGM 音乐**（先搜 `White Bat Audio` / `PeriTune` / `Uppbeat` 免版权好曲直用，遇版权神曲用 `google-ai-ultra-toolkit` 的 **Google Flow Music `Lyria 3.5`** 或 Colab `ACE-Step` 仿写零侵权原创同款），一律**先联网找行业顶尖现成案例再微调改款**。
 - **实用主义 IP 周边提前埋核**：故事里的标志性核心线索道具，应优先设计成**现实生活中人人每天用得上的实用物品**（如复古指南针表、感温保温杯、手机磁吸/NFC 贴片卡包、工作日记本＋可换字模印章、黄铜 EDC 钥匙扣、蓝牙耳机保护壳），避免做成纯摆设周边。
 - **三阶段防跑偏门禁**：
   1. **Phase 1（最小验证闭环）**：小说只写前 3 章（首个波峰）＋ 漫剧只做 EP01 完整闭环（底模 → 2–5 秒分镜 → 可视首尾帧拍片板 → 跑通目标视频模型第一条成片）。**单集真视频未跑通前，严禁提前批量拆 EP02–20 分镜**。
@@ -63,5 +63,6 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 ## 5. 独立红队验收、经验自进化与归档闭环
 
 - 每完成一个波峰或一集生产文档，**必须走双检**：① 脚本确定性检查（字数、杂乱符号、成对引号、禁用/品牌词、每镜口播上限、时长算术、磁盘图片存在性、剧本解析器语法）；② **上下文隔离的独立旗舰子代理盲审**（小说优先同时拉**双零上下文专业评审**：网文商业编辑＋严肃悬疑主编，严禁透露大纲或设定集，用纯读者视角抓真实逻辑硬伤与出戏词条）。
-- **经验自主反哺铁律**：创作、分镜或评审中每新发现一类可复用踩坑（如硬塞科普、打卡式伏笔、物理逻辑断层、透视穿帮、交互故事板增强），**必须同步反向更新进本 Skill 及 `references/` 并跑通 `validate.py` + `sync.sh`**，防止跨会话遗忘重犯。
+- **自主学习与资产库自动进化闭环（Self-Learning Skill Loop）**：
+  - 本 Skill 不是静态文档，而是**随实战持续增值的活资产**：每当 AI 联网调研发现更新／更强／更低成本的免费参考网站、开源动作/特效包、免版权 BGM 源、多帧视频工作流或 2026+ 平台新规，**或者每当用户分享更好的工具、链接、创意与踩坑经验**，AI 必须主动完成核验、立即追加／升级到 `Personal-skill-tool/skills/novel-manju-studio/`（特别是 `references/web-reference-and-asset-toolbox.md` 与 `SKILL.md`）、运行 `scripts/sync.sh` 全端同步校验并推送 `Personal-skill-tool` (`main`)，确保未来任何新会话都能秒级调用最新记忆、绝不遗忘重犯。
 - 全部 P0 清零并读盘核对后，再整合成「图文总验收包」交付用户审阅，同时同步更新项目总控板 `ROADMAP_AND_TODO.md` 与思考决策日志。
