@@ -5,7 +5,7 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 # Novel + AI Manju Cross-Media Studio（小说与 AI 漫剧双轨制作规范）
 
-> 本 Skill 沉淀自跨媒介原创 IP（小说 + 全视频 AI 漫剧 + 后续游戏化 + 实用周边）的真实多轮打磨与独立红队盲审实战。细则与外部资产记忆库见 [references/novel-craft-and-reader-clarity.md](references/novel-craft-and-reader-clarity.md)、[references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md) 与 [references/web-reference-and-asset-toolbox.md](references/web-reference-and-asset-toolbox.md)。
+> 本 Skill 沉淀自跨媒介原创 IP（小说 + 全视频 AI 漫剧 + 后续游戏化 + 实用周边）的真实多轮打磨与独立红队盲审实战，并融合开源 `zenstory-ai/drama-skills`（MIT）与 `smixs/visual-skills`（CC-BY-4.0）核心工业规范。细则与外部资产记忆库见 [references/novel-craft-and-reader-clarity.md](references/novel-craft-and-reader-clarity.md)、[references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md)、[references/video-prompt-and-editing-craft.md](references/video-prompt-and-editing-craft.md) 与 [references/web-reference-and-asset-toolbox.md](references/web-reference-and-asset-toolbox.md)。
 
 ## 1. 总控铁律：宪章先定盘 + 同根分轨 + 三阶段防跑偏
 
@@ -45,15 +45,15 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 详尽规范与视觉自检清单见 [references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md)。
 
 1. **第一层 `01_剧本.md`（纯戏层）**：只写场次、动作、对白与 `[SFX]`/`[VO]`/`[转场]`/`[画面文字]`，不写几秒几号机位；顶格声明 `人物：…`，禁止在首场前夹带非标引用块导致解析器报错；全集实读汉字按 **4 字/秒** 控制并预留 25%–35% 给音效与视听高光。
-2. **第二层 `03_分镜与首尾帧.md`（拍片表层）**：
-   - 拆实为 **2–5 秒单动作镜头**（零镜内硬切），标清累计时间码（如 `00:00–00:02`）与**场景站位标尺**（防正反打 180° 越轴）；
-   - **单镜口播汉字严格 ≤ `秒数 × 4`**；
-   - **漫画连环关键动作格防跑偏**：对高难度连招、打斗或情绪大爆发镜头，借鉴多帧/漫画分镜生视频工作流（如 HappyWan / FLF2V），先画 **2–4 格连续关键动作漫画条（或首尾 2 帧）锁死动作轨迹与人物脸型**，再喂给视频模型防跑偏；常规文戏用单张 1080p 静态首帧即可。
-   - **100% 纯静态起点首帧**：提示词正文只写肉眼可见静止瞬间，严禁写入 `.jpg` 文件名、“空镜”等摄制黑话，严禁抢跑中后段/终点动作；
-   - **严禁全景图误垫近景正反打**：大厅全景只做全景/风格参考，高频窗口或室内正反打单列并先生成近景空镜（`IMG-LOC-...`）；
-   - 所有出场人物/道具必须与 `02_视觉设定` 二级标题 100% 同名对齐。
-3. **第三层 交互式故事板与 VFX 特效动态预演台（真正支撑“故事板”概念）**：
-   - 不止静态轮播：将已生成首尾帧装入**离线单文件 HTML 导演审片台（`EPxx_storyboard.html`）**，提供 **① 4 列平铺网格视图**（一眼看清相邻镜头景别跳切、剧情动机、左右视线流与剪辑切点 J-Cut/硬切）＋ **② 按精确秒数（2–5s）自动连播的 Animatic + VFX 特效预演模式**（模拟玉足/细节特写急摇上脸、硬切闪白、义眼炫光、电流电弧震屏、扫描线、同步滚动字幕/SFX）＋ **③ 每镜视频模型防呆参数卡**，零算力先验剪辑节奏与吸睛密度，确认无误再喂本地视频模型。
+2. **第二层 `03_分镜与首尾帧.md` ＋ 视频提示词（严格遵循 [references/video-prompt-and-editing-craft.md](references/video-prompt-and-editing-craft.md)）**：
+   - **2–3 秒爆款节奏＋多镜合生（严禁 2 秒动作硬撑 5 秒！）**：每镜必须通过「非递进淘汰测试」与「三细节法则」（环境压力＋身体微动作＋声音/视觉锚点，禁用 `cinematic/dynamic/masterpiece` 等空词）；支持 `Omni 1.2 Flash` 等原生多镜模型时，优先把紧邻 2–3 个 2.5s 短镜合并为 **1 条 `5–10 秒` 精确标秒多镜提示词**（`≤10s` 免费升 `1080p`）；
+   - **I2V 禁复述静态首帧 ＋ 显式控音防杂音**：首帧已锁定的静物外观不重复写，专注运镜焦段、物理后果与微表情发力先后；末尾必按官方语法单行写清 `Audio:` / `SFX:` / `Says:`（后期配音路线明确禁人声与电流杂音），彻底杜绝模型脑补怪声；
+   - **单镜口播汉字严格 ≤ `秒数 × 4`**；标清累计时间码与**场景站位标尺**（防 180° 越轴）；
+   - **漫画连环动作条路由规则（实测锁定）**：同一人物远→近连续戏可将两格条喂「素材参考」模式破屏一镜到底；多物体分离主体戏（如活鱼＋独立保温杯）必须出**无分屏满幅单帧**喂「首帧」模式，防斜拼缝穿帮；
+   - **100% 纯静态起点首帧**，严禁写入 `.jpg` 文件名或摄制黑话，严禁全景图误垫近景正反打；所有出场人物/道具必须与 `02_视觉设定` 二级标题 100% 同名对齐。
+3. **第三层 实拍成片 6 维审片台前端 ＋ `CUT-...` 剪辑单精裁（严禁生肉 5 秒直拼＋严禁裸播模型杂音轨！）**：
+   - 每拍完一批真视频，必须先用 `ffmpeg` 抽帧＋`volumedetect` 质检，标定高能可用**入出点**（裁去头尾废帧压紧到 `1.8–3.5s` 节奏），**剥离模型杂音轨**并切换「固定音色配音干声 ＋ 干净 SFX ＋ 情绪 BGM」三轨精混（目标 `-16 LUFS`、真峰 `≤ -1.5 dBTP`）；
+   - 同步更新本地离线前端审片台（`clip_qa_registry.json` → `EPxx_storyboard.html`）：顶部直播最新拼合精剪成片，逐镜内嵌 `<video>` 播放器（一键切对比原首帧图）并完整登记 **6 维导演把关**（导演意图 / 实拍结果 / 音效响度 / 音色绑定与口型 / 锁脸五指动效核查 / 放行或拦截重拍裁决）。
 4. **全剧密集式非剧情「视听软实力」硬性占比引擎 ＋ 写前现查最新热梗门禁（AI 自主接管）**：
    - **硬性占比与节奏**：**每一集**非剧情视听软实力权重必须达到 **≥ 30%–40%**（黄金前 20 秒必含 ≥ 2 枚王炸，全集每 15–25 秒必自然穿插 1 个吸睛记忆点，严禁只在前两集发力）；
    - **7 大软实力维度轮换（每集开机前必勾选 ≥ 4 维并写进分镜表）**：① 成年高审美视觉张力（身材/腹肌/白丝黑丝/玉足/高定穿搭/大透视 Pose，必带真实剧情动机不低俗擦边）；② 搞怪颜艺与原创无版权抽象魔性表情包暗植小物件（引爆弹幕截图传播）；③ 不限时长 2D 漫画格/精美手书/Q 版混剪；④ UE/Houdini 级特效与黑白冲击帧；⑤ 电影级丝滑转场（Match Cut/Whip Pan/Wipe/J-Cut）；⑥ 极致 ASMR 音效、BGM 卡点骤停与极端声画反差；⑦ **【每集动笔前强制动作 · 禁吃老梗】写每一集新剧本前必须先执行 1 次 `search_web` 抓取当周/当月小红书、抖音、B站最新爆火热梗与抽象表情风潮**，精选 1–2 个零侵权新梗自然融入本集小物件或吐槽，绝不反复吃陈年老梗！
