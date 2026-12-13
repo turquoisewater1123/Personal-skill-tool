@@ -7,6 +7,15 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 > 本 Skill 沉淀自跨媒介原创 IP（小说 + 全视频 AI 漫剧 + 后续游戏化 + 实用周边）的真实多轮打磨与独立红队盲审实战，并融合开源 `zenstory-ai/drama-skills`（MIT）与 `smixs/visual-skills`（CC-BY-4.0）核心工业规范。细则与外部资产记忆库见 [references/novel-craft-and-reader-clarity.md](references/novel-craft-and-reader-clarity.md)、[references/manju-visual-and-storyboard-pipeline.md](references/manju-visual-and-storyboard-pipeline.md)、[references/video-prompt-and-editing-craft.md](references/video-prompt-and-editing-craft.md) 与 [references/web-reference-and-asset-toolbox.md](references/web-reference-and-asset-toolbox.md)。
 
+## 0. 开工前 60 秒强门禁自检表（每次写漫剧剧本／出图／剪片前必逐条核对，缺一禁交付！）
+
+1. **统一顶级底座与现成脸模（禁廉价平涂、禁 AI 盲捏丑脸）**：正片全部锁死同一套 **3A 电影级写实 CG 渲染管线**（优先走用户已登录的 **Google Flow `Nano Banana 3` 原生 2K · 0 积分**，绝不允许 2D 线稿场景配 3D 写实人物）；高颜值女性／VIP／尊贵角色一律先从网上高赞 3D CG 脸模库（如 LiblibAI / 80.lv）选现成神颜脸模垫图微调，绝不纯文字盲抽丑脸。
+2. **视觉王炸硬配额（每集必落成真实分镜与资产，绝不只写口头承诺！）**：每集必须按剧情自然植入 **≥ 30%–40%** 非剧情吸睛王炸，涵盖：**身材与高审美微擦边（男主／硬汉雕塑腹肌、御姐黑丝开衩细高跟、少女居家白丝／玉足轻踩踏板、辣妹小蛮腰马甲线）、尊贵／奇异组织人物奢华高定穿搭、UE5/Houdini 级高燃动作特效与标志性 Pose、丝滑电影转场**。
+3. **写前现查最新热梗 ＋ 抽象表情包 ＋ 2D 手书／Q 版灵活穿插**：每写新集前**必须先 `search_web` 抓取当周／当月抖音、小红书、B站最新爆火抽象热梗**（严禁吃老梗、严禁自己瞎编没人认识的冷门原创梗），自然植入小物件贴纸／弹窗／台词；按剧情需要随时混剪**不限时长 2D 精美手书或 Q 版吐槽小剧场**，与 3A 大片正片打出极致反差。
+4. **直出剧本＝Prompt 合一 ＋ 原生音频与按秒控音**：剧本直接就是喂给视频模型的逐秒 Prompt；默认打开模型**原生中文对白（`Says:`）＋原生 BGM**，严禁代码手搓假配乐；刺耳音效（电流/警报）按精确秒数绑定画面，**EP01 前 2.5 秒严禁滋啦杂音劝退**。
+5. **成片 4 件套后期叠加**：必叠齐 **① 切场时空字卡、② 新人初登场名牌、③ 白字深描边字幕、④ 0–4s AI 生成合规标识**。
+6. **交付路径铁律**：凡涉及让用户找文件、看图、下载或上传，**必须直接贴出可一键复制的完整绝对路径（目录＋逐个文件）与目标链接**，严禁只放缩写链接让用户反复追问。
+
 ## 1. 总控铁律：宪章先定盘 + 同根分轨 + 三阶段防跑偏
 
 - **宪章先定盘（禁私自拍板大规格）**：动工前必须先与用户书面锁定《项目总纲宪章》——**画幅比例（如 `16:9` 横屏 vs `9:16` 竖屏）、分辨率（默认平台友好的 `1080p` 控成本，不盲冲 2K/4K）、时代纪元、全平台一源多发条件与 2026 合规标识、第一部体量与情节优先拆章原则**；严禁 AI 未经确认擅自默认画幅或规格。
