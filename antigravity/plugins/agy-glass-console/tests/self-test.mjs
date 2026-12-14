@@ -32,7 +32,8 @@ test('resolveModelSpec maps known models and fallback cleanly', () => {
 
   const opus55 = resolveModelSpec('claude-opus-5-5-medium');
   assert.equal(opus55.displayName, 'Claude Opus 5.5 (Medium)');
-  assert.equal(opus55.compactionBudget, 512_000);
+  assert.equal(opus55.family, 'claude-opus-5.5');
+  assert.equal(opus55.compactionBudget, 768_000);
 });
 
 test('sanitizePath strips HOME directory and truncates deep paths', () => {
@@ -614,6 +615,84 @@ test('LocalTelemetryStore binds to agy-focused-session.json instead of being hij
     const boundTel = store.getTelemetry();
     assert.equal(boundTel.session.conversationId, convFocused);
     assert.equal(boundTel.session.selectionSource, 'focused-window');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Observed compaction peaks stay isolated per model family and over-budget percentage is not clamped to 100%', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-glass-family-peak-'));
+  try {
+    const convId = 'cccc3333-3333-4333-8333-333333333333';
+    const logsDir = path.join(tmpDir, 'brain', convId, '.system_generated', 'logs');
+    fs.mkdirSync(logsDir, { recursive: true });
+    const tp = path.join(logsDir, 'transcript.jsonl');
+
+    // Gemini 4 Neon compacted at 506K, then conversation switched to Claude Opus 5.5 at 753.5K
+    const entries = [
+      {
+        step_index: 1,
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        input_tokens: 6028,
+        cache_read_tokens: 500000,
+        output_tokens: 200,
+        created_at: '2026-12-10T08:06:20Z',
+      },
+      {
+        step_index: 2,
+        type: 'CHECKPOINT',
+        created_at: '2026-12-10T08:06:21Z',
+      },
+      {
+        step_index: 3,
+        type: 'PLANNER_RESPONSE',
+        model: 'claude-opus-5-5-high',
+        input_tokens: 482,
+        cache_read_tokens: 753044,
+        output_tokens: 282,
+        created_at: '2026-12-14T05:06:54Z',
+      },
+    ];
+    fs.writeFileSync(tp, entries.map((e) => JSON.stringify(e)).join('\n') + '\n', 'utf8');
+
+    const store = new LocalTelemetryStore(tmpDir);
+    const opusTel = store.getTelemetry(convId);
+    // Opus must use its own calibrated 768K budget, NOT Gemini's observed 506K peak
+    assert.equal(opusTel.model.compactionBudget, 768_000);
+    assert.equal(opusTel.model.budgetSource, 'calibrated');
+    assert.equal(opusTel.context.compactionPercent, 98.1);
+
+    // After Opus compacts at 757K and switches back to Gemini, Gemini must still use its own 506K observed peak
+    fs.appendFileSync(
+      tp,
+      [
+        { step_index: 4, type: 'CHECKPOINT', created_at: '2026-12-14T05:14:20Z' },
+        {
+          step_index: 5,
+          type: 'PLANNER_RESPONSE',
+          model: 'gemini-4-neon-high',
+          input_tokens: 2000,
+          cache_read_tokens: 550000,
+          output_tokens: 200,
+          created_at: '2026-12-14T05:16:00Z',
+        },
+      ]
+        .map((e) => JSON.stringify(e))
+        .join('\n') + '\n',
+      'utf8',
+    );
+    const geminiOverTel = store.getTelemetry(convId);
+    assert.equal(geminiOverTel.model.compactionBudget, 506_000);
+    assert.equal(geminiOverTel.model.budgetSource, 'observed');
+    // 552,000 / 506,000 = 109.1% (must NOT be silently clamped to 100%)
+    assert.equal(geminiOverTel.context.compactionPercent, 109.1);
+    assert.equal(geminiOverTel.context.tokensUntilCompaction, 0);
+
+    // Verify UI no longer invokes fake app.sendMessage('/compact')
+    const uiJs = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
+    assert.equal(uiJs.includes("text: '/compact'"), false, 'must not auto-send fake /compact via app.sendMessage');
+    assert.ok(uiJs.includes("copyTextToClipboard('/compact')"), 'must copy /compact to clipboard on compact chip click');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

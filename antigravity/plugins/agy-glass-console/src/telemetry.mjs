@@ -10,64 +10,75 @@ const DEFAULT_GEMINI_DIR = path.join(HOME_DIR, '.gemini', 'antigravity');
 // Known model context specs: native context window & Antigravity compaction budget.
 // Locally observed CHECKPOINT compactions in ~/.gemini/antigravity/brain confirm:
 // - gemini-3.8-flash-medium compacts at ~256K tokens (native 1M)
-// - gemini-4-hydrogen-medium compacts at ~512K tokens (native 1M)
+// - gemini-4-hydrogen / neon / carbon compact at ~506K–520K tokens (native 1M)
+// - claude-opus-5-5-high compacts at ~756K–771K tokens (native 1M)
 const MODEL_SPECS = [
   {
     match: /gemini-4-hydrogen/i,
+    family: 'gemini-4-hydrogen',
     displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Hydrogen'),
     nativeLimit: 1_048_576,
     compactionBudget: 512_000,
   },
   {
     match: /gemini-4-neon/i,
+    family: 'gemini-4-neon',
     displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Neon'),
     nativeLimit: 1_048_576,
     compactionBudget: 512_000,
   },
   {
     match: /gemini-4-carbon/i,
+    family: 'gemini-4-carbon',
     displayName: (raw) => formatGeminiName(raw, 'Gemini 4 Carbon'),
     nativeLimit: 1_048_576,
     compactionBudget: 512_000,
   },
   {
     match: /gemini-3\.8-flash/i,
+    family: 'gemini-3.8-flash',
     displayName: (raw) => formatGeminiName(raw, 'Gemini 3.8 Flash'),
     nativeLimit: 1_048_576,
     compactionBudget: 256_000,
   },
   {
     match: /gemini-2\.5-pro|gemini-3/i,
+    family: 'gemini-pro',
     displayName: (raw) => formatGeminiName(raw, 'Gemini Pro'),
     nativeLimit: 1_000_000,
     compactionBudget: 256_000,
   },
   {
     match: /claude-opus-5[-.]5/i,
+    family: 'claude-opus-5.5',
     displayName: (raw) => formatGeminiName(raw, 'Claude Opus 5.5'),
     nativeLimit: 1_000_000,
-    compactionBudget: 512_000,
+    compactionBudget: 768_000,
   },
   {
     match: /claude-sonnet-5[-.]5/i,
+    family: 'claude-sonnet-5.5',
     displayName: (raw) => formatGeminiName(raw, 'Claude Sonnet 5.5'),
     nativeLimit: 1_000_000,
-    compactionBudget: 512_000,
+    compactionBudget: 768_000,
   },
   {
     match: /claude-opus-4-6/i,
+    family: 'claude-opus-4.6',
     displayName: () => 'Claude Opus 4.6 Thinking',
     nativeLimit: 200_000,
     compactionBudget: 160_000,
   },
   {
     match: /claude-sonnet-4/i,
+    family: 'claude-sonnet-4',
     displayName: () => 'Claude Sonnet 4',
     nativeLimit: 200_000,
     compactionBudget: 160_000,
   },
   {
     match: /claude/i,
+    family: 'claude-generic',
     displayName: (raw) => titleCase(raw),
     nativeLimit: 200_000,
     compactionBudget: 160_000,
@@ -98,6 +109,7 @@ export function resolveModelSpec(rawModel) {
     if (spec.match.test(id)) {
       return {
         rawId: id,
+        family: spec.family,
         displayName: spec.displayName(id),
         nativeLimit: spec.nativeLimit,
         compactionBudget: spec.compactionBudget,
@@ -106,6 +118,7 @@ export function resolveModelSpec(rawModel) {
   }
   return {
     rawId: id,
+    family: String(id).toLowerCase(),
     displayName: rawModel ? titleCase(rawModel) : 'Antigravity Model',
     nativeLimit: 1_000_000,
     compactionBudget: 256_000,
@@ -506,7 +519,7 @@ function extractQuickStats(entries) {
   return {
     modelDisplay: spec.displayName,
     contextTokens: totalIn,
-    compactionPercent: Math.min(100, Math.round((totalIn / spec.compactionBudget) * 1000) / 10),
+    compactionPercent: Math.round((totalIn / spec.compactionBudget) * 1000) / 10,
     cacheHitRate: totalIn > 0 ? Math.round((cacheTok / totalIn) * 1000) / 10 : 0,
   };
 }
@@ -516,7 +529,8 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
   let compactionCount = 0;
   let lastCompactionStep = -1;
   let lastCompactionAt = null;
-  let observedCompactionPeak = 0;
+  // 按模型族独立记录实测压缩峰值，防止跨模型切换（如 Gemini <-> Claude）时分母互相污染
+  const observedPeakByFamily = new Map();
 
   const plannerTurns = [];
   let pendingToolCalls = [];
@@ -542,8 +556,12 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
       lastCompactionStep = e.step_index ?? i;
       lastCompactionAt = e.created_at || null;
       const prevTurn = plannerTurns[plannerTurns.length - 1];
-      if (prevTurn && prevTurn.totalIn > observedCompactionPeak) {
-        observedCompactionPeak = prevTurn.totalIn;
+      if (prevTurn && prevTurn.totalIn > 40_000) {
+        const prevFamily = resolveModelSpec(prevTurn.model).family;
+        const existingPeak = observedPeakByFamily.get(prevFamily) || 0;
+        if (prevTurn.totalIn > existingPeak) {
+          observedPeakByFamily.set(prevFamily, prevTurn.totalIn);
+        }
       }
       sinceCompactionToolTokens = 0;
       continue;
@@ -689,11 +707,12 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
   }
 
   const spec = resolveModelSpec(latestModelRaw);
+  const familyObservedPeak = observedPeakByFamily.get(spec.family) || 0;
   const compactionBudget =
-    observedCompactionPeak > 40_000
-      ? Math.round(observedCompactionPeak / 1000) * 1000
+    familyObservedPeak > 40_000
+      ? Math.round(familyObservedPeak / 1000) * 1000
       : spec.compactionBudget;
-  const budgetSource = observedCompactionPeak > 40_000 ? 'observed' : 'calibrated';
+  const budgetSource = familyObservedPeak > 40_000 ? 'observed' : 'calibrated';
 
   const latestTurn = plannerTurns[plannerTurns.length - 1] || null;
   const cachedPrefixTokens = latestTurn?.cacheReadTokens || 0;
@@ -720,13 +739,14 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
     latestThinkingTokens +
     modelOutputTokens;
 
+  // 不在数据层截断为 100%，如实反映超出估算预算的情况（仅进度条宽度在 UI 层限幅 100%）
   const compactionPercent =
     compactionBudget > 0
-      ? Math.min(100, Math.round((totalContextTokens / compactionBudget) * 1000) / 10)
+      ? Math.round((totalContextTokens / compactionBudget) * 1000) / 10
       : 0;
   const nativePercent =
     spec.nativeLimit > 0
-      ? Math.min(100, Math.round((totalContextTokens / spec.nativeLimit) * 1000) / 10)
+      ? Math.round((totalContextTokens / spec.nativeLimit) * 1000) / 10
       : 0;
 
   let compactionWarningLevel = 'healthy';
@@ -1483,7 +1503,11 @@ function buildChipPayloads(t) {
         `Session: ${t.session.title} (${t.session.conversationId.slice(0, 8)})`,
         `Model: ${t.model.displayName}`,
         `Active Context: ${fmtNum(t.context.totalContextTokens)} tokens`,
-        `Compaction Budget: ${t.context.compactionPercent}% of ${fmtNum(t.model.compactionBudget)} (${fmtNum(t.context.tokensUntilCompaction)} remaining, status: ${t.context.compactionWarningLevel})`,
+        `Compaction Budget: ${t.context.compactionPercent}% of ${fmtNum(t.model.compactionBudget)} (${
+          t.context.totalContextTokens > t.model.compactionBudget
+            ? `exceeded by ${fmtNum(t.context.totalContextTokens - t.model.compactionBudget)}`
+            : `${fmtNum(t.context.tokensUntilCompaction)} remaining`
+        }, status: ${t.context.compactionWarningLevel})`,
         `Native Window: ${t.context.nativePercent}% of ${fmtNum(t.model.nativeLimit)}`,
         `Breakdown: Cached ${fmtNum(t.context.cachedPrefixTokens)} | Fresh ${fmtNum(t.context.freshInputTokens)} | Tools ~${fmtNum(t.context.toolOutputTokens)} | Thinking ~${fmtNum(t.context.thinkingTokens)} | Output ${fmtNum(t.context.modelOutputTokens)}`,
         `Last Turn Cache Hit: ${t.cache.lastTurnHitRate}% (${fmtNum(t.context.cachedPrefixTokens)} cached / ${fmtNum(t.context.totalContextTokens)} total)`,
@@ -1507,8 +1531,8 @@ function buildChipPayloads(t) {
       subtitle:
         t.context.compactionWarningLevel === 'critical' ||
         t.context.compactionWarningLevel === 'warning'
-          ? '建议立即压缩'
-          : '摘要 + /compact',
+          ? '建议压缩 · 复制 /compact'
+          : '挂摘要 + 复制 /compact',
       accent: 'violet',
       text: [
         `[Agy Glass Console · Pre-Compaction Summary Directive]`,

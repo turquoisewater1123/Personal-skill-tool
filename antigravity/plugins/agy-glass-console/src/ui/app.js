@@ -23,7 +23,6 @@ const state = {
   mountedAtTranscriptBytes: 0,
   mountedAtLatestMs: 0,
   mountedSessionSteps: new Map(),
-  pendingCompactChip: null,
   showPreview: false,
   isConnectedToHost: false,
   canUpdateModelContext: false,
@@ -87,10 +86,6 @@ const els = {
   lastUpdatedMeta: $('lastUpdatedMeta'),
   togglePreviewBtn: $('togglePreviewBtn'),
   chipPreviewBox: $('chipPreviewBox'),
-  confirmModal: $('confirmModal'),
-  confirmModalDesc: $('confirmModalDesc'),
-  confirmCancelBtn: $('confirmCancelBtn'),
-  confirmOkBtn: $('confirmOkBtn'),
   toast: $('toast'),
 };
 
@@ -238,7 +233,9 @@ function renderContextGauge(t) {
   const isNative = state.scaleMode === 'native';
   const denom = isNative ? model.nativeLimit : model.compactionBudget;
   const pct = isNative ? ctx.nativePercent : ctx.compactionPercent;
-  const remaining = Math.max(0, denom - ctx.totalContextTokens);
+  const delta = denom - ctx.totalContextTokens;
+  const remainText =
+    delta >= 0 ? `剩余 ${fmtCompact(delta)}` : `已超预算 ${fmtCompact(Math.abs(delta))}`;
 
   els.scaleBtnCompaction.textContent = `压缩预算 ${fmtCompact(model.compactionBudget)}`;
   els.scaleBtnNative.textContent = `原生上限 ${fmtCompact(model.nativeLimit)}`;
@@ -248,7 +245,7 @@ function renderContextGauge(t) {
   els.compactionBadge.className = `badge ${wm.cls}`;
 
   els.gaugePercent.textContent = `${pct.toFixed(1)}%`;
-  els.gaugeRatio.textContent = `${fmtExact(ctx.totalContextTokens)} / ${fmtExact(denom)} tok · 剩余 ${fmtCompact(remaining)}`;
+  els.gaugeRatio.textContent = `${fmtExact(ctx.totalContextTokens)} / ${fmtExact(denom)} tok · ${remainText}`;
 
   // Dual glowing ruler bars
   els.rulerCardCompaction.classList.toggle('focused', !isNative);
@@ -744,6 +741,9 @@ function updateChipStatusUI() {
   if (state.isConnectedToHost && !state.canUpdateModelContext) {
     els.chipCapabilityHint.textContent =
       '当前为全局全屏视图（无绑定对话）；切换至侧栏 aux_pane 打开即可实时挂载到聊天输入框。';
+  } else if (state.mountedChipIds.has('compact_with_summary')) {
+    els.chipCapabilityHint.textContent =
+      '已挂载压缩摘要要求（并复制 /compact），切到聊天框 ⌘V 回车即可触发 Antigravity 真压缩。';
   } else if (count > 0) {
     els.chipCapabilityHint.textContent = `已通过 app.updateModelContext() 挂载 ${count} 个结构化 Chip 至下一条消息。`;
   } else {
@@ -763,92 +763,98 @@ function updateChipStatusUI() {
   }
 }
 
-async function syncMountedChipsToHost() {
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // 沙箱 iframe 若限制 Clipboard API，降级走 execCommand('copy')
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
+async function syncMountedChipsToHost({ silentToast = false } = {}) {
   const blocks = getMountedChipBlocks();
   updateChipStatusUI();
 
   if (!state.isConnectedToHost) {
-    showToast(
-      blocks.length > 0
-        ? `已挂载 ${blocks.length} 个 Context Chip（预览模式）`
-        : '已清空所有挂载 Chip',
-    );
-    return;
+    if (!silentToast) {
+      showToast(
+        blocks.length > 0
+          ? `已挂载 ${blocks.length} 个 Context Chip（预览模式）`
+          : '已清空所有挂载 Chip',
+      );
+    }
+    return true;
   }
 
   if (!state.canUpdateModelContext) {
-    showToast('全局视图仅支持预览，请在侧栏面板挂载到输入框');
-    return;
+    if (!silentToast) {
+      showToast('全局视图仅支持预览，请在侧栏面板挂载到输入框');
+    }
+    return false;
   }
 
   try {
     await app.updateModelContext({ content: blocks });
-    showToast(
-      blocks.length > 0
-        ? `已同步 ${blocks.length} 个 Chip 至聊天输入框`
-        : '已清空输入框挂载的 Chip',
-    );
+    if (!silentToast) {
+      showToast(
+        blocks.length > 0
+          ? `已同步 ${blocks.length} 个 Chip 至聊天输入框`
+          : '已清空输入框挂载的 Chip',
+      );
+    }
+    return true;
   } catch (err) {
     showToast(`挂载失败：${err?.message || '宿主拒绝'}`);
+    return false;
   }
 }
 
-function openCompactConfirmModal(chip) {
-  state.pendingCompactChip = chip;
-  if (els.confirmModalDesc) {
-    els.confirmModalDesc.textContent =
-      '将向你当前正在聊的窗口附带通用摘要要求并直接发送 /compact，仅作用于当前对话，绝不会压缩错或串入其他会话内容。';
-  }
-  els.confirmModal?.classList.remove('hidden');
-  els.confirmOkBtn?.focus();
-}
-
-function closeCompactConfirmModal() {
-  state.pendingCompactChip = null;
-  els.confirmModal?.classList.add('hidden');
-}
-
-async function executeCompactWithSummary(chip) {
-  if (!chip) return;
-  if (!state.isConnectedToHost) {
-    state.mountedChipIds.add(chip.id);
-    if (state.telemetry) renderChips(state.telemetry);
-    showToast('预览模式：已确认，将挂载摘要并发送 /compact');
-    return;
-  }
-
-  if (!state.canUpdateModelContext || !state.canSendMessage) {
-    state.mountedChipIds.add(chip.id);
-    if (state.telemetry) renderChips(state.telemetry);
-    if (state.canUpdateModelContext) {
-      await syncMountedChipsToHost();
+function snapshotMountedBaseline() {
+  const sess = state.telemetry?.session;
+  state.mountedAtConvId = sess?.conversationId || '';
+  state.mountedAtTurnCount = Number(sess?.plannerTurnCount || 0);
+  state.mountedAtStepCount = Number(sess?.stepCount || 0);
+  state.mountedAtTranscriptBytes = Number(sess?.transcriptBytes || 0);
+  state.mountedAtLatestMs = Math.max(
+    0,
+    ...(state.telemetry?.sessions || []).map((s) => Date.parse(s?.lastModifiedTime || '') || 0),
+  );
+  state.mountedSessionSteps.clear();
+  for (const s of state.telemetry?.sessions || []) {
+    if (s?.conversationId) {
+      state.mountedSessionSteps.set(s.conversationId, {
+        stepCount: Number(s.stepCount || 0),
+        lastModifiedMs: Date.parse(s.lastModifiedTime || '') || 0,
+        contextTokens: Number(s.contextTokens || 0),
+      });
     }
-    showToast('当前视图不支持直发，请在侧栏使用或手动输入 /compact');
-    return;
-  }
-
-  try {
-    await app.updateModelContext({ content: [{ type: 'text', text: chip.text }] });
-    await app.sendMessage({
-      role: 'user',
-      content: [{ type: 'text', text: '/compact' }],
-    });
-    state.mountedChipIds.delete(chip.id);
-    if (state.telemetry) renderChips(state.telemetry);
-    showToast('已附带摘要指令并发送 /compact');
-  } catch (err) {
-    if (state.telemetry) renderChips(state.telemetry);
-    showToast(`一键压缩失败：${err?.message || '宿主拒绝'}`);
   }
 }
 
-function toggleChip(chipId) {
+async function toggleChip(chipId) {
   if (!chipId) return;
   const chip = (state.telemetry?.chips || []).find((c) => c.id === chipId);
-  if (chip?.action === 'compact') {
-    openCompactConfirmModal(chip);
-    return;
-  }
+  const isCompactChip = chip?.action === 'compact';
+
   if (state.mountedChipIds.has(chipId)) {
     state.mountedChipIds.delete(chipId);
     if (state.mountedChipIds.size === 0) {
@@ -859,30 +865,38 @@ function toggleChip(chipId) {
       state.mountedAtLatestMs = 0;
       state.mountedSessionSteps.clear();
     }
-  } else {
-    state.mountedChipIds.add(chipId);
-    const sess = state.telemetry?.session;
-    state.mountedAtConvId = sess?.conversationId || '';
-    state.mountedAtTurnCount = Number(sess?.plannerTurnCount || 0);
-    state.mountedAtStepCount = Number(sess?.stepCount || 0);
-    state.mountedAtTranscriptBytes = Number(sess?.transcriptBytes || 0);
-    state.mountedAtLatestMs = Math.max(
-      0,
-      ...(state.telemetry?.sessions || []).map((s) => Date.parse(s?.lastModifiedTime || '') || 0),
-    );
-    state.mountedSessionSteps.clear();
-    for (const s of state.telemetry?.sessions || []) {
-      if (s?.conversationId) {
-        state.mountedSessionSteps.set(s.conversationId, {
-          stepCount: Number(s.stepCount || 0),
-          lastModifiedMs: Date.parse(s.lastModifiedTime || '') || 0,
-          contextTokens: Number(s.contextTokens || 0),
-        });
-      }
-    }
+    if (state.telemetry) renderChips(state.telemetry);
+    await syncMountedChipsToHost();
+    return;
   }
+
+  state.mountedChipIds.add(chipId);
+  snapshotMountedBaseline();
   if (state.telemetry) renderChips(state.telemetry);
-  syncMountedChipsToHost();
+
+  if (isCompactChip) {
+    // 宿主不支持插件代发斜杠命令：挂载摘要指令胶囊 + 复制 /compact，由用户在聊天框粘贴回车触发真压缩
+    const synced = await syncMountedChipsToHost({ silentToast: true });
+    const copied = await copyTextToClipboard('/compact');
+    if (!state.isConnectedToHost) {
+      showToast(copied ? '预览模式：已挂载摘要并复制 /compact' : '预览模式：已挂载摘要，请手动输入 /compact');
+    } else if (!state.canUpdateModelContext) {
+      showToast(
+        copied
+          ? '全局视图不支持挂载胶囊；已复制 /compact，请在对话侧栏或聊天框使用'
+          : '全局视图不支持挂载胶囊，请切回对话侧栏或聊天框输入 /compact',
+      );
+    } else if (synced) {
+      showToast(
+        copied
+          ? '已挂载压缩摘要并复制 /compact，切到聊天框 ⌘V 回车即可真压缩'
+          : '已挂载压缩摘要，请到聊天框输入 /compact 回车即可真压缩',
+      );
+    }
+    return;
+  }
+
+  await syncMountedChipsToHost();
 }
 
 function clearAllChips() {
@@ -1099,21 +1113,6 @@ function bindControls() {
     state.showPreview = !state.showPreview;
     els.togglePreviewBtn.textContent = state.showPreview ? '收起预览' : '预览载荷';
     updateChipStatusUI();
-  });
-
-  els.confirmCancelBtn?.addEventListener('click', closeCompactConfirmModal);
-  els.confirmOkBtn?.addEventListener('click', () => {
-    const chip = state.pendingCompactChip;
-    closeCompactConfirmModal();
-    executeCompactWithSummary(chip);
-  });
-  els.confirmModal?.addEventListener('click', (ev) => {
-    if (ev.target === els.confirmModal) closeCompactConfirmModal();
-  });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !els.confirmModal?.classList.contains('hidden')) {
-      closeCompactConfirmModal();
-    }
   });
 
   // Zero-polling, flicker-free silent sync on focus/visibility/pointer return
