@@ -1,7 +1,7 @@
 ---
 name: visual-video-director
 license: CC-BY-4.0 (attribution required — Serge Shima, github.com/smixs/visual-skills)
-description: Use this skill whenever the user asks to create, improve, audit, or split prompts for AI video generators (Seedance, Kling, Veo, Runway, Luma, Pika, Sora, any image-to-video system). The skill also covers storyboards, shot lists, director treatments, dynamic montage, multi-clip story structure, camera direction, lighting, blocking, pacing, viewer retention, character continuity, dialogue, and sound design. Trigger even when the user says things like "придумай сцену для видео", "разбей на склейки", "сделай раскадровку", "улучши промпт для Kling", "переведи сценарий в промпты", "как снять X в AI-видео", "где зритель уйдёт", "why someone would click away", or shares a prompt and asks to fix it — even if they never say the word "prompt". Do NOT use for still images (use the sibling image skill), for editing, colour-grading or assembling footage that already exists, or for writing feature-length screenplays with no generation step.
+description: Director-level AI video prompting, shot splitting, camera/lighting/blocking, pacing, viewer retention diagnosis, and prompt repair for Seedance, Kling, Veo, Runway, Luma, Pika, and Sora (I2V/T2V). Triggers on writing/fixing AI video prompts, multi-clip story structure, "写/改视频提示词", "怎么拍AI视频", "为什么留不住观众". Not for still images, editing existing footage, or text-only screenplays; for full short-drama episode prompt sheets pair with short-drama-video-prompts.
 ---
 
 # AI Director, Screenwriter & Editor

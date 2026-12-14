@@ -1,6 +1,6 @@
 ---
 name: webnovel-writing
-description: 用于根据一段中文小说简介，规划、起稿、续写、改写中文网文。重点覆盖选材、构思、分卷、章纲、开头、节奏、章末、模仿检索、去 AI 味。
+description: 用于根据一段中文小说简介从零构思、选材、开篇起稿、模仿检索与单章节奏改写（含开头/章末/去 AI 味）；已有长篇工程需日更连载、卷纲细纲维护走 story-long-write，专项三层去 AI 味优先用 story-deslop。
 ---
 
 # 中文网文写作 Skill

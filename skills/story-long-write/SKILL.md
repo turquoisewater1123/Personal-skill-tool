@@ -1,7 +1,7 @@
 ---
 name: story-long-write
 version: 2.0.0
-description: "长篇网文规划与写作。支持只讨论结构、只写大纲或指定细纲，明确要求正文后再写章节。触发方式：/story-long-write、/写长篇、「帮我开书」「定设定」「出卷纲」「规划剧情」「写大纲」「补细纲」「日更」「续写」「继续写」「修改第X章」「回炉」「重写第X章」。"
+description: "长篇网文立项与连载写作（开书、定设定、卷纲/细纲、日更续写、回炉重写第X章）；支持只讨论结构或先写细纲再出正文。触发：/story-long-write、/写长篇、「帮我开书」「定设定」「出卷纲」「规划剧情」「写大纲」「补细纲」「日更」「续写」「继续写」「修改第X章」「回炉」「重写第X章」。仅凭一段简介做开篇起稿与模仿检索时用 webnovel-writing。"
 metadata: {"openclaw":{"source":"https://github.com/zenstory-ai/oh-story-claudecode"}}
 ---
 # story-long-write：长篇网文写作
