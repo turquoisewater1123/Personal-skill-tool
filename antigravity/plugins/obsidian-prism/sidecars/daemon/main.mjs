@@ -3964,13 +3964,31 @@ export class PrismDaemon {
       const eff = g3[3] ? " (" + g3[3][0].toUpperCase() + g3[3].slice(1) + ")" : "";
       return "Gemini " + ver + " " + fam + eff;
     }
-    const cl = low.match(/^claude-(sonnet|opus)-(\d+\.\d+)(?:-(thinking|high|medium|low))?/);
+    const cl = low.match(/^claude-(sonnet|opus)-(\d+[.-]\d+)(?:-(thinking|high|medium|low))?/);
     if (cl) {
       const fam = cl[1][0].toUpperCase() + cl[1].slice(1);
+      const ver = cl[2].replace("-", ".");
       const eff = cl[3] ? " (" + cl[3][0].toUpperCase() + cl[3].slice(1) + ")" : "";
-      return "Claude " + fam + " " + cl[2] + eff;
+      return "Claude " + fam + " " + ver + eff;
     }
     return s;
+  }
+
+  _resolveTranscriptModelBudget(rawModel) {
+    const low = String(rawModel || "").trim().toLowerCase();
+    if (/gemini-4-hydrogen/.test(low)) return { family: "gemini-4-hydrogen", defaultBudget: 512000 };
+    if (/gemini-4-neon/.test(low)) return { family: "gemini-4-neon", defaultBudget: 512000 };
+    if (/gemini-4-carbon/.test(low)) return { family: "gemini-4-carbon", defaultBudget: 512000 };
+    if (/gemini-4-argon/.test(low)) return { family: "gemini-4-argon", defaultBudget: 512000 };
+    if (/gemini-3\.8-flash/.test(low)) return { family: "gemini-3.8-flash", defaultBudget: 256000 };
+    if (/gemini-2\.5-pro|gemini-3/.test(low)) return { family: "gemini-pro", defaultBudget: 256000 };
+    if (/claude-opus-5[.-]5/.test(low)) return { family: "claude-opus-5.5", defaultBudget: 768000 };
+    if (/claude-sonnet-5[.-]5/.test(low)) return { family: "claude-sonnet-5.5", defaultBudget: 768000 };
+    if (/claude-opus-4[.-]6/.test(low)) return { family: "claude-opus-4.6", defaultBudget: 160000 };
+    if (/claude-sonnet-4/.test(low)) return { family: "claude-sonnet-4", defaultBudget: 160000 };
+    if (/claude/.test(low)) return { family: "claude-generic", defaultBudget: 160000 };
+    if (/gpt-oss/.test(low)) return { family: "gpt-oss", defaultBudget: 131072 };
+    return { family: low || "default", defaultBudget: 512000 };
   }
 
   _recordFocusedConversation(safeCid, isBlank = false) {
@@ -4054,28 +4072,48 @@ export class PrismDaemon {
       let rounds = 0;
       let lastInput = 0, lastCacheRead = 0, lastOutput = 0, lastModel = null, lastTs = null;
       let totalInput = 0, totalCacheRead = 0, totalOutput = 0;
-      let prevPrompt = 0, observedBudget = 0;
+      let prevPrompt = 0, prevModel = null;
+      let lastPlannerIdx = -1, lastCheckpointIdx = -1;
+      // 按模型族独立记录实测压缩峰值，防止 Gemini 与 Claude 互相污染分母
+      const observedBudgetByFamily = new Map();
+      const recordObservedPeak = (modelName, promptTokens) => {
+        if (!Number.isFinite(promptTokens) || promptTokens <= 40000) return;
+        const fam = this._resolveTranscriptModelBudget(modelName).family;
+        const rounded = Math.round(promptTokens / 1000) * 1000;
+        const cur = observedBudgetByFamily.get(fam) || 0;
+        if (rounded > cur) observedBudgetByFamily.set(fam, rounded);
+      };
       let speedOut = 0, speedSec = 0, speedSamples = 0, latestTps = null, peakTps = 0;
       for (let i = 0; i < entries.length; i++) {
         const obj = entries[i];
-        if (!obj || obj.type !== "PLANNER_RESPONSE") continue;
+        if (!obj) continue;
+        if (obj.type === "CHECKPOINT") {
+          lastCheckpointIdx = i;
+          if (prevPrompt > 40000) recordObservedPeak(prevModel, prevPrompt);
+          continue;
+        }
+        if (obj.type !== "PLANNER_RESPONSE") continue;
         const inp = Number(obj.input_tokens) || 0;
         const cr = Number(obj.cache_read_tokens) || 0;
         const out = Number(obj.output_tokens) || 0;
         const promptTok = inp + cr;
         if (promptTok <= 0 && out <= 0) continue;
         rounds++;
+        lastPlannerIdx = i;
         totalInput += inp;
         totalCacheRead += cr;
         totalOutput += out;
         if (prevPrompt >= 180000 && promptTok > 0 && promptTok < prevPrompt * 0.65) {
-          observedBudget = Math.max(observedBudget, Math.round(prevPrompt / 1000) * 1000);
+          recordObservedPeak(prevModel, prevPrompt);
         }
         prevPrompt = promptTok;
+        if (obj.model) {
+          prevModel = obj.model;
+          lastModel = obj.model;
+        }
         lastInput = inp;
         lastCacheRead = cr;
         lastOutput = out;
-        if (obj.model) lastModel = obj.model;
         if (obj.created_at) lastTs = obj.created_at;
 
         // 端到端有效输出速率：仅统计同轮紧邻非用户输入步骤且耗时在 2s–180s 的连续区间
@@ -4098,9 +4136,11 @@ export class PrismDaemon {
       }
       if (rounds === 0) return null;
       const usedTokens = lastInput + lastCacheRead;
-      const defaultBudget = /gpt-oss/i.test(String(lastModel || "")) ? 131072 : 512000;
-      const maxTokens = observedBudget > 0 ? observedBudget : defaultBudget;
-      const usedFraction = Math.max(0, Math.min(1, usedTokens / maxTokens));
+      const modelBudgetSpec = this._resolveTranscriptModelBudget(lastModel);
+      const observedBudget = observedBudgetByFamily.get(modelBudgetSpec.family) || 0;
+      const maxTokens = observedBudget > 0 ? observedBudget : modelBudgetSpec.defaultBudget;
+      // 不在数据层截断为 1.0，由 UI 仅限幅进度环/进度条宽度，文案如实显示超预算比例
+      const usedFraction = maxTokens > 0 ? Math.max(0, usedTokens / maxTokens) : 0;
       const lastHitRate = usedTokens > 0 ? lastCacheRead / usedTokens : null;
       const sessionPromptTotal = totalInput + totalCacheRead;
       const sessionHitRate = sessionPromptTotal > 0 ? totalCacheRead / sessionPromptTotal : lastHitRate;
@@ -4112,6 +4152,7 @@ export class PrismDaemon {
         conversationId: target.id,
         rounds,
         model: displayModel,
+        lastCheckpointAfterPlanner: lastCheckpointIdx > lastPlannerIdx,
         tps: avgTps,
         latestTps: latestTpsOut,
         peakTps: peakTpsOut,
@@ -4209,10 +4250,17 @@ export class PrismDaemon {
       const prevSpeed = b.speed && typeof b.speed === "object" ? b.speed : {};
       const prevCache = prevSpeed.cache && typeof prevSpeed.cache === "object" ? prevSpeed.cache : {};
       const hasRpcTps = Number.isFinite(prevSpeed.tps) && prevSpeed.tps > 0;
+      // 除非刚完成 CHECKPOINT 且尚无新 PLANNER_RESPONSE 落盘（此时 RPC 压缩后估算更及时），
+      // 其余情况优先采用本地 transcript.jsonl 真实 API token 与按模型族隔离的压缩预算，避免 RPC 估算跳变 100%
+      const keepRpcPostCompact =
+        Boolean(local.lastCheckpointAfterPlanner) &&
+        Number(existingCtx.usedTokens) > 0 &&
+        Number(existingCtx.usedTokens) < Number(local.context?.usedTokens || Infinity);
       return {
         ...b,
         speed: {
           ...prevSpeed,
+          model: local.model || prevSpeed.model,
           tps: hasRpcTps ? prevSpeed.tps : local.tps,
           latestTps: Number.isFinite(prevSpeed.latestTps) && prevSpeed.latestTps > 0 ? prevSpeed.latestTps : local.latestTps,
           peakTps: Number.isFinite(prevSpeed.peakTps) && prevSpeed.peakTps > 0 ? prevSpeed.peakTps : local.peakTps,
@@ -4225,6 +4273,7 @@ export class PrismDaemon {
             lastHitRate: Number.isFinite(prevCache.lastHitRate) ? prevCache.lastHitRate : local.cache.lastHitRate,
             totalTokens: prevCache.totalTokens > 0 ? prevCache.totalTokens : local.cache.totalTokens,
           },
+          context: keepRpcPostCompact ? existingCtx : local.context,
         },
       };
     }

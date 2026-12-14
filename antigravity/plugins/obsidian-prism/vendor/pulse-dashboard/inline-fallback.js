@@ -546,9 +546,10 @@
       const sp = snap?.speed || {}, ctx = sp.context || {};
       const maxTok = ctx.maxTokens > 0 ? ctx.maxTokens : 512000;
       const hasCtxVal = isFin(ctx.usedFraction) && (Number(ctx.usedTokens) > 0 || sp.rounds === 0);
-      const uf = hasCtxVal ? Math.max(0, Math.min(1, ctx.usedFraction)) : 0;
-      const uTok = isFin(ctx.usedTokens) ? ctx.usedTokens : Math.round(uf * maxTok);
-      const pct = Math.round(uf * 100), rem = Math.max(0, 100 - pct);
+      const rawUf = hasCtxVal ? Math.max(0, ctx.usedFraction) : 0;
+      const uf = Math.min(1, rawUf);
+      const uTok = isFin(ctx.usedTokens) ? ctx.usedTokens : Math.round(rawUf * maxTok);
+      const pct = Math.round(rawUf * 100), rem = Math.max(0, 100 - pct);
       const model = ctx.model || sp.model || 'Antigravity Model';
       const cacheObj = sp.cache && typeof sp.cache === 'object' ? sp.cache : {};
       const tot = sp.taskUsage?.total?.totalTokens ?? sp.tokens?.totalTokens ?? cacheObj.totalTokens ?? sp.totalTokens ?? 0;
@@ -628,7 +629,7 @@
       }
 
       const fl = srEl.getElementById('context-fill');
-      if (fl?.style) fl.style.width = `${pct}%`;
+      if (fl?.style) fl.style.width = `${Math.min(100, pct)}%`;
       const rg = srEl.getElementById('context-ring');
       rg?.style?.setProperty?.('--used-angle', `${Math.round(uf * 360)}deg`);
       try { gW()?.__agPulseExternalBridge?.({ event: 'render', data: snap }); } catch {}
