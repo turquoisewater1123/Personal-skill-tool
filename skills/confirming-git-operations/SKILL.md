@@ -88,3 +88,12 @@ description: Use before any git or repository-hosting operation that changes com
 - 不把“用户没反对”当成同意。
 - 不在用户只要求实现、测试、解释、整理时顺手提交。
 - 不自动 push、merge、PR、force-push 或删除分支。
+- 严禁私自向任何业务仓库的 `main` 分支合并或推送；合并到 `main` 必须由用户明确指令并二次确认。
+
+## 合并到 `dev` 的四端一致标准流程（经用户授权后执行）
+
+当用户明确要求将改动提交并合并到 `dev`（且仓库存在个人开发分支如 `zzk-dev` 与公共 `dev` 分支）时，按以下顺序确保**本地 `zzk-dev`、本地 `dev`、远程 `origin/dev`、远程 `origin/zzk-dev` 四端完全一致**：
+
+1. 在个人分支 `zzk-dev` 完成脱敏检查、提交并推送到 `origin/zzk-dev`（个人开发分支直推**不发送**飞书群通知）。
+2. 切到 `dev`，`git pull --ff-only origin dev` 拉齐远端，执行 `git merge zzk-dev`（如有冲突妥善合并并复跑校验），推送到 `origin/dev`（命中已授权通知映射表时，仅在 `origin/dev` 推送成功后发送飞书群通知）。
+3. 切回 `zzk-dev`，执行 `git merge dev` 将合并结果同步回个人分支并推送 `origin/zzk-dev`，最终校验四端指向同一提交 SHA。
