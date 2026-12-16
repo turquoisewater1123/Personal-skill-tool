@@ -505,22 +505,52 @@ function normalizeStatus(raw) {
 
 function extractQuickStats(entries) {
   let lastPlanner = null;
-  for (let i = entries.length - 1; i >= 0; i--) {
-    if (entries[i]?.type === 'PLANNER_RESPONSE') {
-      lastPlanner = entries[i];
-      break;
+  let lastPlannerIdx = -1;
+  let lastCheckpoint = null;
+  let lastCheckpointIdx = -1;
+  let firstPlannerTotal = 0;
+
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (e?.type === 'PLANNER_RESPONSE') {
+      const tot = Number(e.input_tokens || 0) + Number(e.cache_read_tokens || 0);
+      if (firstPlannerTotal === 0 && tot > 0) firstPlannerTotal = tot;
+      lastPlanner = e;
+      lastPlannerIdx = i;
+    } else if (e?.type === 'CHECKPOINT') {
+      lastCheckpoint = e;
+      lastCheckpointIdx = i;
     }
   }
   if (!lastPlanner) return null;
   const spec = resolveModelSpec(lastPlanner.model);
   const inTok = Number(lastPlanner.input_tokens || 0);
   const cacheTok = Number(lastPlanner.cache_read_tokens || 0);
-  const totalIn = inTok + cacheTok;
+  const rawTotalIn = inTok + cacheTok;
+
+  // 若最新事件是已完成的 CHECKPOINT（用户刚执行 /compact，尚未发下一句话），立即回落至压缩后上下文体积
+  if (lastCheckpointIdx > lastPlannerIdx && lastCheckpoint) {
+    const baseSys = firstPlannerTotal > 0 ? Math.min(60_000, Math.max(24_000, firstPlannerTotal)) : 40_000;
+    const cpOut =
+      Number(lastCheckpoint.output_tokens || 0) ||
+      estimateTokensFromText(lastCheckpoint.content || '') ||
+      6_000;
+    const postCompactIn = rawTotalIn > 0 ? Math.min(rawTotalIn, baseSys + cpOut) : baseSys + cpOut;
+    const budget =
+      rawTotalIn > 40_000 ? Math.round(rawTotalIn / 1000) * 1000 : spec.compactionBudget;
+    return {
+      modelDisplay: spec.displayName,
+      contextTokens: postCompactIn,
+      compactionPercent: Math.round((postCompactIn / budget) * 1000) / 10,
+      cacheHitRate: 0,
+    };
+  }
+
   return {
     modelDisplay: spec.displayName,
-    contextTokens: totalIn,
-    compactionPercent: Math.round((totalIn / spec.compactionBudget) * 1000) / 10,
-    cacheHitRate: totalIn > 0 ? Math.round((cacheTok / totalIn) * 1000) / 10 : 0,
+    contextTokens: rawTotalIn,
+    compactionPercent: Math.round((rawTotalIn / spec.compactionBudget) * 1000) / 10,
+    cacheHitRate: rawTotalIn > 0 ? Math.round((cacheTok / rawTotalIn) * 1000) / 10 : 0,
   };
 }
 
@@ -529,6 +559,9 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
   let compactionCount = 0;
   let lastCompactionStep = -1;
   let lastCompactionAt = null;
+  let lastCheckpointEntry = null;
+  let lastCheckpointEntryIdx = -1;
+  let lastPlannerEntryIdx = -1;
   // 按模型族独立记录实测压缩峰值，防止跨模型切换（如 Gemini <-> Claude）时分母互相污染
   const observedPeakByFamily = new Map();
 
@@ -555,6 +588,8 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
       compactionCount++;
       lastCompactionStep = e.step_index ?? i;
       lastCompactionAt = e.created_at || null;
+      lastCheckpointEntry = e;
+      lastCheckpointEntryIdx = i;
       const prevTurn = plannerTurns[plannerTurns.length - 1];
       if (prevTurn && prevTurn.totalIn > 40_000) {
         const prevFamily = resolveModelSpec(prevTurn.model).family;
@@ -568,6 +603,7 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
     }
 
     if (e.type === 'PLANNER_RESPONSE') {
+      lastPlannerEntryIdx = i;
       if (e.model) latestModelRaw = e.model;
       const rawModel = e.model || latestModelRaw || 'unknown';
       const turnModelSpec = resolveModelSpec(rawModel);
@@ -715,9 +751,29 @@ function analyzeTranscript({ sessionMeta, selectionSource = 'recent-mtime', entr
   const budgetSource = familyObservedPeak > 40_000 ? 'observed' : 'calibrated';
 
   const latestTurn = plannerTurns[plannerTurns.length - 1] || null;
-  const cachedPrefixTokens = latestTurn?.cacheReadTokens || 0;
-  const freshInputRaw = latestTurn?.inputTokens || 0;
-  const modelOutputTokens = latestTurn?.outputTokens || 0;
+  const awaitingPostCompactTurn =
+    lastCheckpointEntryIdx > lastPlannerEntryIdx && Boolean(lastCheckpointEntry);
+  let cachedPrefixTokens = latestTurn?.cacheReadTokens || 0;
+  let freshInputRaw = latestTurn?.inputTokens || 0;
+  let modelOutputTokens = latestTurn?.outputTokens || 0;
+  if (awaitingPostCompactTurn) {
+    // 刚执行完 /compact 生成 CHECKPOINT、尚未发送下一条消息时，立即估算压缩后上下文基线，不再停留在压缩前 99%/100%
+    const firstTurnBase =
+      plannerTurns.length > 0 && plannerTurns[0].totalIn > 0
+        ? Math.min(60_000, Math.max(24_000, plannerTurns[0].totalIn))
+        : 40_000;
+    const cpOut =
+      Number(lastCheckpointEntry.output_tokens || 0) ||
+      estimateTokensFromText(lastCheckpointEntry.content || '') ||
+      6_000;
+    const estPostCompact =
+      latestTurn && latestTurn.totalIn > 0
+        ? Math.min(latestTurn.totalIn, firstTurnBase + cpOut)
+        : firstTurnBase + cpOut;
+    cachedPrefixTokens = 0;
+    freshInputRaw = estPostCompact;
+    modelOutputTokens = Number(lastCheckpointEntry.output_tokens || 0);
+  }
   const totalContextTokens = cachedPrefixTokens + freshInputRaw;
 
   // Partition the active context window + latest generation cleanly into 5 categories:
@@ -1532,12 +1588,9 @@ function buildChipPayloads(t) {
         t.context.compactionWarningLevel === 'critical' ||
         t.context.compactionWarningLevel === 'warning'
           ? '建议压缩 · 复制 /compact'
-          : '挂摘要 + 复制 /compact',
+          : '清胶囊 + 复制 /compact',
       accent: 'violet',
-      text: [
-        `[Agy Glass Console · Pre-Compaction Summary Directive]`,
-        `在执行 /compact 压缩【当前正在进行的这段对话】时，请务必完整保留以下关键信息（仅基于当前对话实际内容，不编造外部记录）：(1) 核心目标与已拍板决策/用户约束，(2) 本会话实际改动的文件精确路径与验证结果，(3) 明确的下一步待办与待解阻塞。`,
-      ].join('\n'),
+      text: '',
     },
     {
       id: 'session_handoff',

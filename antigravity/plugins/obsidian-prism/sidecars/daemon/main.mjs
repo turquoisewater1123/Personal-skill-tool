@@ -4070,10 +4070,11 @@ export class PrismDaemon {
         }
       }
       let rounds = 0;
+      let firstPromptTok = 0;
       let lastInput = 0, lastCacheRead = 0, lastOutput = 0, lastModel = null, lastTs = null;
       let totalInput = 0, totalCacheRead = 0, totalOutput = 0;
       let prevPrompt = 0, prevModel = null;
-      let lastPlannerIdx = -1, lastCheckpointIdx = -1;
+      let lastPlannerIdx = -1, lastCheckpointIdx = -1, lastCheckpointOut = 0, lastCheckpointTs = null;
       // 按模型族独立记录实测压缩峰值，防止 Gemini 与 Claude 互相污染分母
       const observedBudgetByFamily = new Map();
       const recordObservedPeak = (modelName, promptTokens) => {
@@ -4089,6 +4090,8 @@ export class PrismDaemon {
         if (!obj) continue;
         if (obj.type === "CHECKPOINT") {
           lastCheckpointIdx = i;
+          lastCheckpointOut = Number(obj.output_tokens) || 0;
+          if (obj.created_at) lastCheckpointTs = obj.created_at;
           if (prevPrompt > 40000) recordObservedPeak(prevModel, prevPrompt);
           continue;
         }
@@ -4098,6 +4101,7 @@ export class PrismDaemon {
         const out = Number(obj.output_tokens) || 0;
         const promptTok = inp + cr;
         if (promptTok <= 0 && out <= 0) continue;
+        if (firstPromptTok === 0 && promptTok > 0) firstPromptTok = promptTok;
         rounds++;
         lastPlannerIdx = i;
         totalInput += inp;
@@ -4135,13 +4139,25 @@ export class PrismDaemon {
         }
       }
       if (rounds === 0) return null;
-      const usedTokens = lastInput + lastCacheRead;
+      const isTrailingCheckpoint = lastCheckpointIdx > lastPlannerIdx;
+      let usedTokens = lastInput + lastCacheRead;
+      let effectiveLastCache = lastCacheRead;
+      let effectiveLastInput = lastInput;
+      if (isTrailingCheckpoint) {
+        // 用户刚执行 /compact 生成 CHECKPOINT、尚未发送下一句话时，立即回落至压缩后上下文估算值
+        const baseSys = firstPromptTok > 0 ? Math.min(60000, Math.max(24000, firstPromptTok)) : 40000;
+        const cpSummary = lastCheckpointOut > 0 ? lastCheckpointOut : 6000;
+        usedTokens = usedTokens > 0 ? Math.min(usedTokens, baseSys + cpSummary) : baseSys + cpSummary;
+        effectiveLastCache = 0;
+        effectiveLastInput = usedTokens;
+        if (lastCheckpointTs) lastTs = lastCheckpointTs;
+      }
       const modelBudgetSpec = this._resolveTranscriptModelBudget(lastModel);
       const observedBudget = observedBudgetByFamily.get(modelBudgetSpec.family) || 0;
       const maxTokens = observedBudget > 0 ? observedBudget : modelBudgetSpec.defaultBudget;
       // 不在数据层截断为 1.0，由 UI 仅限幅进度环/进度条宽度，文案如实显示超预算比例
       const usedFraction = maxTokens > 0 ? Math.max(0, usedTokens / maxTokens) : 0;
-      const lastHitRate = usedTokens > 0 ? lastCacheRead / usedTokens : null;
+      const lastHitRate = usedTokens > 0 ? effectiveLastCache / usedTokens : null;
       const sessionPromptTotal = totalInput + totalCacheRead;
       const sessionHitRate = sessionPromptTotal > 0 ? totalCacheRead / sessionPromptTotal : lastHitRate;
       const avgTps = speedSec > 0 ? Number((speedOut / speedSec).toFixed(1)) : null;
@@ -4179,8 +4195,8 @@ export class PrismDaemon {
           cachedTokens: totalCacheRead,
           uncachedTokens: totalInput,
           outputTokens: totalOutput,
-          cacheReadTokens: lastCacheRead,
-          freshInputTokens: lastInput,
+          cacheReadTokens: effectiveLastCache,
+          freshInputTokens: effectiveLastInput,
         },
       };
       if (this._localTranscriptCache.size > 24) {

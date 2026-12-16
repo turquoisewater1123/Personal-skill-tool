@@ -75,6 +75,8 @@ test('LocalTelemetryStore parses incremental JSONL appends and CHECKPOINT peak c
     assert.equal(first.session.compactionCount, 1);
     assert.equal(first.model.compactionBudget, 92_000);
     assert.equal(first.model.budgetSource, 'observed');
+    // Immediately after CHECKPOINT (before next PLANNER_RESPONSE), context drops instead of staying at 92K
+    assert.ok(first.context.totalContextTokens < 92_000, 'trailing CHECKPOINT must drop context tokens immediately');
 
     // Append turn 2 with a real file tool call and verify incremental offset pick-up
     const secretFile = path.join(tmpDir, 'notes.md');
@@ -689,10 +691,14 @@ test('Observed compaction peaks stay isolated per model family and over-budget p
     assert.equal(geminiOverTel.context.compactionPercent, 109.1);
     assert.equal(geminiOverTel.context.tokensUntilCompaction, 0);
 
-    // Verify UI no longer invokes fake app.sendMessage('/compact')
+    // Verify UI never mounts a capsule or sends fake /compact on compact chip click
+    const compactChip = geminiOverTel.chips.find((c) => c.id === 'compact_with_summary');
+    assert.equal(compactChip?.action, 'compact');
+    assert.equal(compactChip?.text, '', 'compact chip must carry empty text so no MCP capsule blocks /compact');
     const uiJs = fs.readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
     assert.equal(uiJs.includes("text: '/compact'"), false, 'must not auto-send fake /compact via app.sendMessage');
-    assert.ok(uiJs.includes("copyTextToClipboard('/compact')"), 'must copy /compact to clipboard on compact chip click');
+    assert.ok(uiJs.includes("copyTextToClipboard('/compact')"), 'must copy pure /compact to clipboard');
+    assert.ok(uiJs.includes('updateModelContext({ content: [] })'), 'must clear mounted capsules before /compact');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

@@ -727,7 +727,7 @@ function renderChips(t) {
 function getMountedChipBlocks() {
   const chips = state.telemetry?.chips || [];
   return chips
-    .filter((c) => state.mountedChipIds.has(c.id))
+    .filter((c) => c.action !== 'compact' && Boolean(c.text) && state.mountedChipIds.has(c.id))
     .map((c) => ({ type: 'text', text: c.text }));
 }
 
@@ -741,9 +741,6 @@ function updateChipStatusUI() {
   if (state.isConnectedToHost && !state.canUpdateModelContext) {
     els.chipCapabilityHint.textContent =
       '当前为全局全屏视图（无绑定对话）；切换至侧栏 aux_pane 打开即可实时挂载到聊天输入框。';
-  } else if (state.mountedChipIds.has('compact_with_summary')) {
-    els.chipCapabilityHint.textContent =
-      '已挂载压缩摘要要求（并复制 /compact），切到聊天框 ⌘V 回车即可触发 Antigravity 真压缩。';
   } else if (count > 0) {
     els.chipCapabilityHint.textContent = `已通过 app.updateModelContext() 挂载 ${count} 个结构化 Chip 至下一条消息。`;
   } else {
@@ -855,6 +852,38 @@ async function toggleChip(chipId) {
   const chip = (state.telemetry?.chips || []).find((c) => c.id === chipId);
   const isCompactChip = chip?.action === 'compact';
 
+  if (isCompactChip) {
+    // 实测 Antigravity 的 /compact 拦截器要求消息首词即为 /compact，前置任何 MCP 胶囊都会导致压缩失效；
+    // 因此点「一键压缩」时先强制清空所有已挂载胶囊，再仅复制纯 /compact 到剪贴板。
+    const hadMounted = state.mountedChipIds.size > 0;
+    state.mountedChipIds.clear();
+    state.mountedAtConvId = '';
+    state.mountedAtTurnCount = 0;
+    state.mountedAtStepCount = 0;
+    state.mountedAtTranscriptBytes = 0;
+    state.mountedAtLatestMs = 0;
+    state.mountedSessionSteps.clear();
+    if (state.telemetry) renderChips(state.telemetry);
+    if (state.isConnectedToHost && state.canUpdateModelContext) {
+      try {
+        await app.updateModelContext({ content: [] });
+      } catch {
+        // ignore host clear error
+      }
+    }
+    const copied = await copyTextToClipboard('/compact');
+    if (copied) {
+      showToast(
+        hadMounted
+          ? '已清空挂载胶囊并复制纯 /compact，切到聊天框 ⌘V 回车即可真压缩'
+          : '已复制纯 /compact（零胶囊遮挡），切到聊天框 ⌘V 回车即可真压缩',
+      );
+    } else {
+      showToast('已清空挂载胶囊，请在聊天框直接输入 /compact 回车触发真压缩');
+    }
+    return;
+  }
+
   if (state.mountedChipIds.has(chipId)) {
     state.mountedChipIds.delete(chipId);
     if (state.mountedChipIds.size === 0) {
@@ -873,29 +902,6 @@ async function toggleChip(chipId) {
   state.mountedChipIds.add(chipId);
   snapshotMountedBaseline();
   if (state.telemetry) renderChips(state.telemetry);
-
-  if (isCompactChip) {
-    // 宿主不支持插件代发斜杠命令：挂载摘要指令胶囊 + 复制 /compact，由用户在聊天框粘贴回车触发真压缩
-    const synced = await syncMountedChipsToHost({ silentToast: true });
-    const copied = await copyTextToClipboard('/compact');
-    if (!state.isConnectedToHost) {
-      showToast(copied ? '预览模式：已挂载摘要并复制 /compact' : '预览模式：已挂载摘要，请手动输入 /compact');
-    } else if (!state.canUpdateModelContext) {
-      showToast(
-        copied
-          ? '全局视图不支持挂载胶囊；已复制 /compact，请在对话侧栏或聊天框使用'
-          : '全局视图不支持挂载胶囊，请切回对话侧栏或聊天框输入 /compact',
-      );
-    } else if (synced) {
-      showToast(
-        copied
-          ? '已挂载压缩摘要并复制 /compact，切到聊天框 ⌘V 回车即可真压缩'
-          : '已挂载压缩摘要，请到聊天框输入 /compact 回车即可真压缩',
-      );
-    }
-    return;
-  }
-
   await syncMountedChipsToHost();
 }
 
