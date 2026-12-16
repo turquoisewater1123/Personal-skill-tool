@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-13*  
+*最后更新：2026-12-16*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -29,7 +29,7 @@
 - 新增或更新 skill 时，先在 `Personal-skill-tool/skills/` 修改，再执行 `python3 scripts/validate.py` 与 `bash scripts/sync.sh`。
 - 所有工具目录一律使用实体文件（Codex 严禁 symlink）。
 - 写完或更新本总表后必须读盘自检，确认改动真实落盘。
-- 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库常规提交外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
+- 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库（`turquoisewater1123/*`，正式上线前通过验证后可自动走完常规提交推送、同源服同步与小游戏开发版上传）外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
 ## 四、用户自主引导设计 Skill（21 个现役 + 1 个已无损并入全局 `AGENTS.md`）
@@ -37,7 +37,7 @@
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `algorithm-rule-governance` | 管理算法规则、阈值、兜底逻辑，防止样例补丁和无界黑名单 | OCR/CV/解析/评分算法新增规则或调阈值 | `skills/algorithm-rule-governance` | 全端实体同步；用户算法规则治理标准 |
-| 2 | `confirming-git-operations` | 在提交、推送、合并、PR 等 git 状态变更前确认用户授权 | 即将执行 commit/push/merge/rebase/PR/删分支 | `skills/confirming-git-operations` | 全端实体同步；用户硬安全门禁 |
+| 2 | `confirming-git-operations` | 在提交、推送、合并、PR 等 git 状态变更前确认用户授权 | 即将执行 commit/push/merge/rebase/PR/删分支 | `skills/confirming-git-operations` | 全端实体同步；用户硬安全门禁（2026-12-16 明确个人游戏仓库 `turquoisewater1123/*` 正式上线前固定发版闭环免二次确认） |
 | 3 | `execution-artifact-reporting` | 管理临时产物、图片展示、日志/报告路径、`.tmp/handoffs/` 交接与完成对账 | 任务生成图片、报告、日志、临时输出 | `skills/execution-artifact-reporting` | 全端实体同步；2026-12-01 补充 `.tmp/handoffs/` 阶段交接说明 |
 | 4 | `feature-implementation-test-record` | 写代码同步维护「实现与测试记录」MD；默认放最小项目 `测试记录/` 且不提交 | 改代码、实现功能、修 bug、重构 | `skills/feature-implementation-test-record` | 全端实体同步；2026-12-01 瘦身：模板拆入 `references/record-template.md`，增加极小改动豁免，硬规则 100% 保留 |
 | 5 | `gitignore-project-hygiene` | 主动治理 `.gitignore` 与工程卫生（`.DS_Store`、`.env`、`.gitnexus/`、`测试记录/`、`docs/`、`tests/`） | 整理提交边界、发现本地脏产物或编辑 `.gitignore` | `skills/gitignore-project-hygiene` | 全端实体同步；用户 `.gitignore` 治理规范 |
