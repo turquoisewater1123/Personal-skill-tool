@@ -5,10 +5,14 @@ description: Use when writing, revising, diagramming, or addressing review feedb
 
 # 项目技术文档写作与评审收口规范（Casper）
 
-## 1. 适用范围
+## 1. 适用范围与受众分层
 
 - **适用**：项目技术架构设计、系统改造方案、数据／接口协议规范、技术评审回应与修订、飞书技术文档与架构图交付。
 - **不适用**：各类日常办公与非技术文档（如周报、会议纪要、进度汇报、日常通告与闲聊沟通等）。
+- **飞书方案（面向人读）与本地细则（面向代码实现）分层**：
+  - 飞书共享技术架构方案面向团队与协作方阅读，只讲清架构职责分工、业务流转与核心机制（数据存储仅用 3～4 条要点说清存哪几类状态，**严禁长篇大论贴物理库表 JSON、底层接口编号、并发槽位或秒级轮询耗时细节**）；
+  - 底层接口映射、限流窗口、状态机字段与完整数据库 Schema 单独落本地项目 `docs/` 工程实现细则文档；
+  - 编写全新架构方案时直接从客观业务场景与目标切入，不铺垫大段「原架构如何、新旧对比升级」的历史包袱。
 
 ## 2. 去 AI 味五条硬红线
 
@@ -40,11 +44,15 @@ description: Use when writing, revising, diagramming, or addressing review feedb
 4. **协议字段有无双写副本冲突，样例与正文是否打架？**（同份数据只指定唯一权威位置；文档里所有 JSON 示例、公式数值与状态枚举必跑脚本实算一致。）
 5. **同类多业务能否收敛为通用编排＋扩展资产？**（避免按子方向堆硬编码重后端，坚持单一通用编排与动态表格。）
 
-## 4. 架构图与飞书交付要点
+## 4. 架构图与飞书交付要点（统一 SVG 转高清 PNG 插图）
 
-- **一图一主题、零重复**：多场景或独立动作拆开画（例如「单向 vs 多向」「前端保存 vs 发消息追问」分图或上下分区）。
-- **字少线清**：节点只写核心动作和流向，严禁把长段说明书塞进方框；连线正交不穿字，细节解释放图外正文。
-- 飞书 XML、暖米色 SVG 骨架与出图必回检规范，按需查阅 [references/feishu-xml-whiteboard.md](references/feishu-xml-whiteboard.md)。
+- **一图一主题、零重复**：多场景或独立动作拆开画（例如「分层协作站位」与「阶段流转流程」分两张图）。
+- **字少线清**：节点只写核心动作和流向，严禁把长段说明书或底层接口编号塞进方框；连线正交不穿字，细节解释放图外正文。
+- **配图一律先写 SVG 转 2x 高清 PNG 上传**：
+  - 所有架构图、流转图统一先编写暖米色编辑风 SVG（显式指定 `PingFang SC` 无衬线字体族与 2x Retina 像素尺寸），在本机转为紧凑无留白 PNG 后通过 `<img path="@./diagram.png"/>` 插入飞书文档；
+  - 默认**禁止**直接插入 `<whiteboard type="svg">`（避免飞书画板自带底部大片空白与重排形变；仅当用户明确要求在线可拖拽编辑的飞书画板时例外）；
+  - 上传前必须先用 `read_file` 肉眼检查导出的本地 PNG，确认字体清晰、无溢字、无穿线。
+- 飞书 XML 语法、暖米色 SVG 转 PNG 配方与发布核验清单，查阅 [references/feishu-xml-whiteboard.md](references/feishu-xml-whiteboard.md)。
 
 ## 5. 技术评审回应三步 SOP
 
@@ -57,4 +65,4 @@ description: Use when writing, revising, diagramming, or addressing review feedb
 ## 6. 参考例子与实操手册
 
 - 去 AI 味正反短对照、好坏图原则与评审回复模板：[references/good-vs-bad-examples.md](references/good-vs-bad-examples.md)
-- 飞书 XML 排版、暖米色 SVG 画板与发布核验清单：[references/feishu-xml-whiteboard.md](references/feishu-xml-whiteboard.md)
+- 飞书 XML 排版、暖米色 SVG 转高清 PNG 插图与发布核验清单：[references/feishu-xml-whiteboard.md](references/feishu-xml-whiteboard.md)
