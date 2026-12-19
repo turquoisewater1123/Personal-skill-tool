@@ -21,6 +21,7 @@ Use this skill as a Codex-native game studio workflow, not as a background multi
 10. Route generated 2D actors and FX through sprite guidance, and playable maps/backgrounds through map guidance. Prefer green `#00FF00` chroma key, with magenta `#FF00FF` only when green is unsafe.
 11. If a defect survives repeated attempts, stop edits, load `references/handoff-debug.md`, and create or update `DEBUG_HANDOFF.md` before testing a new root-cause hypothesis.
 12. Maintain `CODEX_HANDOFF.md` for substantial, long-running, overnight, or context-sensitive work.
+13. **Mature-Asset-First & Zero Code-Drawn UI Art**: Beyond pure graybox prototypes, never hand-draw UI buttons, switches, tooltip/explanation frames, tutorial hand cursors, icons, or melodic BGM via code primitives. Always search mature CC0/open-source game asset libraries (e.g., Kenney, OpenGameArt) or generate reusable 9-slice art plates/atlases first, and enforce one unified visual plate style across all explanations, tooltips, and controls.
 
 ## Veteran AAA Team Mode
 

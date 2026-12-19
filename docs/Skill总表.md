@@ -78,9 +78,9 @@
 | 12 | `smart-screenshot-qa` | 结合 DOM、局部缩放与整页截图做高效前端视觉 QA | 浏览器视觉 QA、响应式检查 | `skills/smart-screenshot-qa` | 全端实体同步；外部引入 `tghoffdev/smart-screenshot-qa-skill` |
 | 13 | `worktrunk-project-workflow` | 用 Worktrunk 为并行任务创建独立 worktree 工作目录 | 并行开发、基于分支开独立工作目录 | `skills/worktrunk-project-workflow` | 全端实体同步；外部引入 |
 | 14 | `writing-skills` | 创建、编辑与校验 Skill 的精简执行规范（完整方法论拆入 `references/`） | 新增/修改/部署 skill | `skills/writing-skills` | 全端实体同步；2026-12-01 瘦身并接入 `Personal-skill-tool/scripts/sync.sh` |
-| 15 | `gamestudio` | 通用游戏工作室全周期工作流（十视角按需协作、7 阶段门禁、6 寸手机屏 UI 专项打分、LiveOps、Debug 止损交接） | 游戏立项、原型、垂直切片、量产、移动端 UI 审查、提审上线 | `skills/gamestudio` | 全端实体同步；2026-12-06 引入 `guangyuspace/codex-gamestudio-skill`（含 12 份 `references/`） |
+| 15 | `gamestudio` | 通用游戏工作室全周期工作流（十视角按需协作、7 阶段门禁、6 寸手机屏 UI 专项打分、LiveOps、Debug 止损交接） | 游戏立项、原型、垂直切片、量产、移动端 UI 审查、提审上线 | `skills/gamestudio` | 全端实体同步；2026-12-06 引入 `guangyuspace/codex-gamestudio-skill`（含 12 份 `references/`）；2026-12-20 增补「成熟资产优先、严禁代码手绘 UI／手势／底框」铁律 |
 | 16 | `game-design` | 游戏策划与美术方向（概念一票否决、世界规则、叙事/影游分镜、视听与胶囊避让规范） | 游戏概念比选、编写 `GAME_DESIGN` 与 `ART_DIRECTION` | `skills/game-design` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
-| 17 | `game-build` | 游戏构建执行（灰盒优先、去字可玩、微信/抖音小游戏与 TapTap 制造规范、生成式媒体质检与文案打磨） | 实现游戏策划案、构建微信/抖音小游戏或 Web/3D 游戏 | `skills/game-build` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game`（含微信/抖音小游戏规范） |
+| 17 | `game-build` | 游戏构建执行（灰盒优先、去字可玩、微信/抖音小游戏与 TapTap 制造规范、生成式媒体质检与文案打磨） | 实现游戏策划案、构建微信/抖音小游戏或 Web/3D 游戏 | `skills/game-build` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game`（含微信/抖音小游戏规范）；2026-12-20 增补「成熟资产优先、严禁代码手绘 UI／手势／底框」铁律 |
 | 18 | `game-qa` | 冷启动隔离盲玩与六项通关硬验收（`launch/render/input/coreLoop/outcome/restart`） | 新玩家视角盲玩验游、端到端通关验收 | `skills/game-qa` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
 | 19 | `novel-game-analyze` | 小说原著拆书分析，产出标注出处的 `SOURCE_BIBLE` 防止改编跑偏 | 小说/长文本改编游戏前的原著拆解 | `skills/novel-game-analyze` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
 | 20 | `novel-to-game` | 小说一键改编可通关游戏全流程总控（串联拆书、策划、构建与盲玩验收） | 将小说或剧本改编为可玩游戏 | `skills/novel-to-game` | 全端实体同步；2026-12-06 引入 `zenstory-ai/novel-to-game` |
