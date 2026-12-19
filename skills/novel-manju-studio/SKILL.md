@@ -9,6 +9,8 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 ## 0. 开工前强门禁自检表（缺一条禁止开机花点数！）
 
+0. **【最高铁律】充分找 Skill ＋ 真正读盘用透 Skill ＋ 善用全网开源工具（严禁闭门造车！）**：
+   - 凡涉及漫剧全链路任一环节（剧本、开场世界观、空间站位 `staging`、字体样式母图、12 大电影转场、尾帧接力、音效/BGM、VFX、防穿帮质检），**绝不凭直觉硬干或等用户手把手教常识**；必须主动检索并复用全网高星开源 Skill／工具，且对已安装的 Skill（`short-drama-write`、`visual-video-director` 全部 `references/`、`short-drama-assets`、`short-drama-review` 及本 Skill 的 `cinema-transitions-and-director-craft.md`）**强制真实读盘执行，严禁装了不用、看了目录就跳过！**
 1. **漫剧开篇世界观建立 ＋ 故事因果 100% 第一（陌生人盲看门禁）**：
    - **漫剧绝不能照搬小说闷头开场**：第一集（EP01）开篇前 8 秒必须先用**宏大外景／建筑推进镜（如 2050 能力中心巨塔航拍穿进大厅）＋ 纯画外旁白（绝不给主角正脸张嘴说旁白！）**把「时代背景、建筑是什么、核心规则是什么」清晰立住，再切入具体人物事件；
    - 开拍前必须以**“完全没看过小说的陌生观众”**视角逐秒自审：**谁来了 → 来干嘛 → 怎么测/怎么发生 → 为什么出这个结果 → 双方立刻怎么反应**。缺任何一环禁止开机！
