@@ -110,3 +110,5 @@
 | :--- | :--- | :--- |
 | Codex 系统内置 skill | `/Users/zzk/.codex/skills/.system/` | Codex 系统管理，`sync.sh` 自动排除 |
 | Codex 本地专用 skill：`hatch-pet` | `/Users/zzk/.codex/skills/hatch-pet` | Codex 本地娱乐插件，`sync.sh` 自动保留但不跨端同步 |
+| 50 | `novel-staging` | AI 短剧/漫剧开场物理空间站位（先认场景图→俯视平面排位→锁清玻璃/门窗内外与朝向→防人物钻同侧穿帮） | 拍片前锁死空间站位、群戏与隔断内外站位 | `skills/novel-staging` | 全端实体同步；2026-12-20 引入 `eternityspring/shuohao-skills`（★7.7k，Apache-2.0） |
+| 51 | `muse-video` | 六角色虚拟剧组引擎（导演/编剧/摄影/美术/VFX/声音＋38 标杆大片技法库＋Google Flow Veo 专编译适配＋参考图优先级法则） | 电影级策划、分镜、转场技法、Google Flow Veo 编译与多参考图治理 | `skills/muse-video` | 全端实体同步；2026-12-20 引入 `LuoJiangYong/muse-video-skill`（★463，MIT） |
