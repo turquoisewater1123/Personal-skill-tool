@@ -11,12 +11,13 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 0. **【最高铁律】充分找 Skill ＋ 真正读盘用透 Skill ＋ 善用全网开源工具（严禁闭门造车！）**：
    - 凡涉及漫剧全链路任一环节（剧本、开场世界观、空间站位 `staging`、字体样式母图、12 大电影转场、尾帧接力、音效/BGM、VFX、防穿帮质检），**绝不凭直觉硬干或等用户手把手教常识**；必须主动检索并复用全网高星开源 Skill／工具，且对已安装的 Skill（`short-drama-write`、`visual-video-director` 全部 `references/`、`short-drama-assets`、`short-drama-review` 及本 Skill 的 `cinema-transitions-and-director-craft.md`）**强制真实读盘执行，严禁装了不用、看了目录就跳过！**
-1. **漫剧开篇世界观建立 ＋ 故事因果 100% 第一（陌生人盲看门禁）**：
-   - **漫剧绝不能照搬小说闷头开场**：第一集（EP01）开篇前 8 秒必须先用**宏大外景／建筑推进镜（如 2050 能力中心巨塔航拍穿进大厅）＋ 纯画外旁白（绝不给主角正脸张嘴说旁白！）**把「时代背景、建筑是什么、核心规则是什么」清晰立住，再切入具体人物事件；
-   - 开拍前必须以**“完全没看过小说的陌生观众”**视角逐秒自审：**谁来了 → 来干嘛 → 怎么测/怎么发生 → 为什么出这个结果 → 双方立刻怎么反应**。缺任何一环禁止开机！
-   - **小闭环先跑通（单事件 24–32 秒 · 3–4 段接力）**：先用一个完整单事件跑通叙事连贯性、空间物理真实与声画，审过再顺序接下一段；**严禁为了凑“高光/黑丝/赤足/回忆/壁纸”而在 1 分钟里硬塞多个不相关桥段把故事撕成碎片**。
-2. **强制真实读盘执行 `visual-video-director` + `short-drama-write`**：
-   - 写单集剧情前必须按 `short-drama-write` 过因果与对白；写任何视频 Prompt 前必须**真实读盘** `visual-video-director/references/` 下的 `dramaturgy.md`、`universal-rules.md`、`veo.md`（多片段必读 `retention.md`），跑完 Scene Formula、Object State Progression（物体状态完整推进，禁跳步）与 Retention 检查，绝不跳过硬写！
+1. **故事因果完整第一（严禁硬卡 32 秒砍过程！）＋ 宏观直白开篇**：
+   - **绝不把完整故事硬塞进 24–32 秒而删掉空间过渡、检测可视化过程、角色决定或完整心声**；单幕时长完全服从完整叙事呼吸（如 60–96 秒 / 8–12 镜），让完全没看过小说的陌生人 100% 看懂前因后果；
+   - **旁白与心声铁律（遵守 `muse-video/references/roles/sound-designer.md`）**：画面已经写出来的建筑/地名，旁白绝不重复念；世界观旁白宏观大白话、零门槛零隐喻、不硬举细碎例子；主角心声必须把话说全绝不说半截；非必要不乱加啰嗦的系统播报女声；
+   - **空间连贯与时代感**：进大楼先沿同一材质玻璃长廊掠过多个窗口再停目标窗；近未来科幻场景优先用透明玻璃全息直显，绝不放老土黑框台式屏。
+2. **强制真实读盘并运行脚本执行 `short-drama-write` + `muse-video` + `novel-staging` + `visual-video-director`（绝不等用户提醒！）**：
+   - 写任何单集／单幕漫剧剧本前，**必须自动**读取 `short-drama-write`（`script-craft.md`、`dialogue-craft.md`）与 `muse-video`（`roles/writer.md`、`roles/sound-designer.md`、`compilers/google-flow-veo.md`），落盘标准剧本并**真实运行 `python3 ~/.agents/skills/short-drama-write/scripts/duration_estimate.py` 通过 0 格式报错校验**；
+   - 拍每场戏前必先按 `novel-staging` 锁定空间与 180° 轴线，再读 `visual-video-director/references/`（`dramaturgy.md`、`universal-rules.md`、`veo.md`、`retention.md`），并用 **0 积分 2K `Nano Banana 3` 首帧**先锁关键场景与画内中文 UI！
 3. **默认「真实尾帧压首帧接力（Last-Frame Chaining + Action-Delta）」**：
    - **相邻镜头绝不各自独立新对话硬切重启！**
    - 拍完第 $N$ 段 8 秒视频 → 用 `scripts/extract_last_frame.py` 抽取**真实最后一帧 1080p 无损图**上传 Flow，作为第 $N+1$ 段的起始参考图；
