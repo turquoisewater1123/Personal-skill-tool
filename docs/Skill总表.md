@@ -56,7 +56,7 @@
 | 18 | `weekly-work-report` | 个人周报整理与双端归档规范（跨工具全源采集、过滤游戏与个人工具链、去重防重复、去 AI 味五列表格、飞书 `lark-cli` 与本地累计文件同步） | 编写/更新/自动生成工作周报 | `skills/weekly-work-report` | 全端实体同步；2026-12-11 从周报实战与交接规范沉淀 |
 | 19 | `meeting-minutes` | 会议纪要、逐字稿与周 Todo 写作归档规范（先查材料再提问、多轮可点选追问闭环、文档分流、事实与措辞红线、Delay 重算及本地/飞书 `lark-cli` 双端回读） | 写或改会议纪要、抠逐字稿、整理领导沟通稿/周 Todo、同步飞书 Wiki 与 SRT 附件 | `skills/meeting-minutes` | 全端实体同步；2026-12-11 从多轮会议纪要实战与交接习惯沉淀 |
 | 20 | `google-ai-ultra-toolkit` | Google AI Ultra 20x 媒体与算力调度总纲（总-分 4 板块：`image-gen` 生图、`video-gen` 视频、`audio-and-compute` 音乐 BGM/配音/Colab+30TB、`billing-and-sharing` 计费与共享） | 查全套谷歌媒体/算力额度、零额外扣费生图/视频/BGM音乐/配音、Google Flow/Flow Music、Colab 算力规划、推荐第三方插件前核对已有资产 | `skills/google-ai-ultra-toolkit` | 全端实体同步；2026-12-12 按 Casper 总分结构精简为 4 大生产力板块，已无损整合原 `google-web-image-gen` |
-| 21 | `novel-manju-studio` | 小说与 AI 漫剧双轨跨媒介 IP 创作、视觉定调与工业分镜全流程规范（同根分轨、纯读者清晰度、3A 电影超写实 CG 建库、防死板首尾帧/闭嘴心声/固定芯片/逐词毫秒字幕/爆燃透明特效/Flow 语音锁与免费爆款 BGM/随手清回收站铁律、独立红队复审） | 创作或审核小说＋AI 漫剧跨媒介项目、长篇去 AI 味、角色/场景定调、Flow 真视频实拍与后期合成 | `skills/novel-manju-studio` | 全端实体同步；2026-12-19 追加实拍防坑铁律与 3 大零显卡高燃特效工具链（`vfx.lab`/`SAKUGA VFX`/`framesmith`） |
+| 21 | `novel-manju-studio` | 小说与 AI 漫剧双轨总控规范（协同 `short-drama-write`＋`visual-video-director`＋`short-drama-assets`＋`short-drama-review`；单事件因果完备、真实尾帧压首帧 Last-Frame Chaining + Action-Delta、画面 100% AI 原生零后期黑框贴纸、抽帧＋直听双检、随手清回收站） | 创作或审核小说＋AI 漫剧跨媒介项目、单事件尾帧接力实拍、资产锁版与连戏审查 | `skills/novel-manju-studio` | 全端实体同步；2026-12-20 瘦身重构：废弃后期黑框贴字与强塞王炸打卡，升级真实尾帧压首帧接力与陌生人盲看因果门禁 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
@@ -89,10 +89,8 @@
 | 23 | `story-review` | 多视角对抗式网文审查与质量打分 | 网文章节/批次多维度盲审 | `skills/story-review` | 全端实体同步；完整原包引入 `oh-story`（21 文件） |
 | 24 | `webnovel-writing` | 中文网文选材、构思、开头、节奏与章末教程示例库 | 网文开头/转场/对话正反例对照 | `skills/webnovel-writing` | 全端实体同步；完整原包引入外部开源库（78 文件） |
 | 25 | `short-drama-assets` | 短剧人物、造型、固定高频场景、道具、声线与 `LOCK-...` 跨场连戏锁拆解 | 固定场景库建档、角色声线与跨场连戏锁 | `skills/short-drama-assets` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，6 文件） |
-| 26 | `short-drama-storyboard` | 短剧分镜拆解、站位轴线、打戏调度与首尾帧提示词 | 拆分镜、场面调度、打戏与首尾帧设计 | `skills/short-drama-storyboard` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，9 文件） |
-| 27 | `short-drama-video-prompts` | 短剧视频动态提示词、标秒卡点、表演发力弧线与多镜合生 `GROUP-...` | 编写视频动作、多镜合生与声音提示词 | `skills/short-drama-video-prompts` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，15 文件） |
-| 28 | `short-drama-edit` | 短剧剪辑单、入出点精裁、切场时空字卡、人物名牌、白字字幕与响度渲染（含 `edit_tool.py`） | 剪辑成片、叠字卡/名牌/字幕、统一响度 | `skills/short-drama-edit` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，26 文件） |
-| 29 | `short-drama-review` | 短剧上下游连戏审查、缩略图批量横排查穿帮与六档返工分流 | 审分镜/素材/成片切点与穿帮归因 | `skills/short-drama-review` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，9 文件） |
+| 26 | `short-drama-write` | 短剧与漫剧单集可拍摄因果剧本写作（全网盲评第一：短台词、动作外化、情绪落物件、因果不跳步） | 编写/重构单集短剧因果剧本、对白润色与场次衔接 | `skills/short-drama-write` | 全端实体同步；2026-12-20 引入 `zenstory-ai/drama-skills`（MIT，8 文件），替代已淘汰的 `short-drama-storyboard`/`video-prompts`/`edit` |
+| 27 | `short-drama-review` | 短剧上下游连戏审查、缩略图批量横排查穿帮与六档返工分流 | 审分镜/素材/成片切点与穿帮归因 | `skills/short-drama-review` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，9 文件） |
 | 30 | `visual-video-director` | AI 电影导演与编剧视频提示词规范（含 `dramaturgy`/`retention`/`veo`/`kling`/`seedance` 全套 14 份原件） | 电影级运镜调度、留存审计与 Veo/Omni 提示词 | `skills/visual-video-director` | 全端实体同步；2026-12-13 原包引入 `smixs/visual-skills/video`（CC-BY-4.0，14 文件，仅改目录/frontmatter 名防冲突） |
 
 ## 六、已退役归档 Skill（存于 `Personal-skill-tool/archive/`，不参与同步）
