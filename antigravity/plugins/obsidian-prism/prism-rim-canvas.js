@@ -181,7 +181,11 @@
     }
 
     const isH = () => Boolean(getDoc()?.hidden);
-    const isWB = () => isH() || getRootHtml()?.getAttribute?.('data-ag-cs-win-blur') === '1';
+    const isBH = () => {
+      const b = getDoc()?.body;
+      return Boolean(b && (b.getAttribute?.('data-has-browser-hole') === 'true' || b.getAttribute?.('data-has-drawer-browser-hole') === 'true'));
+    };
+    const isWB = () => isH() || isBH() || getRootHtml()?.getAttribute?.('data-ag-cs-win-blur') === '1';
     const isDragSuspended = () => {
       const h = getRootHtml();
       return h?.getAttribute?.('data-ag-cs-resizing') === '1' || h?.getAttribute?.('data-ag-cs-mascot-drag') === '1';
@@ -876,7 +880,7 @@
       if (isDestroyed()) return;
       runGuardedMut(() => {
         pruneOrphanRimCanvases(false);
-        if (isRimMotionDisabled() || readAmbientScale() <= 0.001) { cancelPendingRaf(); clearAllRimCanvases(true); }
+        if (isRimMotionDisabled() || isWB() || readAmbientScale() <= 0.001) { cancelPendingRaf(); clearAllRimCanvases(true); }
       });
     }
 

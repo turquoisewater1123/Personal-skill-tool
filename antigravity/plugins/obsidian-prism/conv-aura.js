@@ -343,8 +343,12 @@
     let wb = false;
     const WB = 'data-ag-cs-win-blur';
     const isAB = () => typeof document !== 'undefined' && document.documentElement?.getAttribute?.(WB) === '1';
+    const isBH = () => {
+      const b = typeof document !== 'undefined' ? document.body : null;
+      return Boolean(b && (b.getAttribute?.('data-has-browser-hole') === 'true' || b.getAttribute?.('data-has-drawer-browser-hole') === 'true'));
+    };
     const isH = () => Boolean(typeof document !== 'undefined' && document.hidden);
-    const isP = () => Boolean(isH() || isAB() || wb);
+    const isP = () => Boolean(isH() || isAB() || isBH() || wb);
 
     function normAmbientVal(v) {
       if (v === null || v === undefined || v === '') return 1;

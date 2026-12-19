@@ -1325,9 +1325,14 @@
       if (val === '0') return false;
       return Boolean(typeof root.hasAttribute === 'function' && root.hasAttribute(WB));
     };
-    const isWindowBlurred = () => Boolean(isDocHidden() || isAttrB() || wb);
+    const isBrowserHole = () => {
+      const b = doc && doc.body;
+      if (!b || typeof b.getAttribute !== 'function') return false;
+      return b.getAttribute('data-has-browser-hole') === 'true' || b.getAttribute('data-has-drawer-browser-hole') === 'true';
+    };
+    const isWindowBlurred = () => Boolean(isDocHidden() || isAttrB() || isBrowserHole() || wb);
     const isHostSleeping = () => {
-      if (hostSleep) return true;
+      if (hostSleep || isBrowserHole()) return true;
       const root = doc && doc.documentElement;
       if (!root) return false;
       return typeof root.getAttribute === 'function' && root.getAttribute(PM) === 'chat';

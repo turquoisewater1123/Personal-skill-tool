@@ -234,7 +234,11 @@
       let shrunk = false;
       const WB = 'data-ag-cs-win-blur';
       const isAB = () => getRootHtml()?.getAttribute?.(WB) === '1';
-      const hP = () => Boolean(document.hidden || wb || isAB());
+      const isBH = () => {
+        const b = typeof document !== 'undefined' ? document.body : null;
+        return Boolean(b && (b.getAttribute?.('data-has-browser-hole') === 'true' || b.getAttribute?.('data-has-drawer-browser-hole') === 'true'));
+      };
+      const hP = () => Boolean(document.hidden || wb || isAB() || isBH());
 
       const syncG = (w, h) => {
         if (w <= 0 || h <= 0) return;

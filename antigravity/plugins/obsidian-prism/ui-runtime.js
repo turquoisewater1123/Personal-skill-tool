@@ -2391,11 +2391,17 @@
       }
     } catch {}
   };
+  const hasBrowserHole = () => {
+    const b = D?.body;
+    return Boolean(b && (ga(b, 'data-has-browser-hole') === 'true' || ga(b, 'data-has-drawer-browser-hole') === 'true'));
+  };
   const wakeWinBlur = () => {
     try {
       if (blurTm || ha(de(), BLUR_ATTR)) {
+        // 焦点位于内置浏览器 WebContentsView 或失焦窗口时 document.hasFocus() 为 false，
+        // 禁止在 pointermove 等事件中先 clearWinBlur 再立即 onWinBlur 造成透明挖洞层反复重绘闪烁
+        if (typeof D.hasFocus === 'function' && !D.hasFocus()) return;
         clearWinBlur();
-        if (typeof document.hasFocus === 'function' && !document.hasFocus()) onWinBlur();
       }
     } catch {}
   };
@@ -2421,7 +2427,7 @@
   const onWinPointerMove = (ev) => {
     try {
       wakeWinBlur();
-      if (isDragSuspendedRoot()) return;
+      if (isDragSuspendedRoot() || hasBrowserHole()) return;
       prismRimCtl.onPointerMove(ev);
     } catch {}
   };
@@ -2717,6 +2723,11 @@
           }
           const tgt = m.target;
           if (tgt === D.body || tgt === de()) {
+            if (m.attributeName === 'data-has-browser-hole' || m.attributeName === 'data-has-drawer-browser-hole') {
+              try { prismRimCtl.markDirty(); } catch {}
+              try { msRig?.syncPowerState?.(); } catch {}
+              try { convAuraCtl.sync?.(true); } catch {}
+            }
             if (m.attributeName === 'data-ag-prism-mode') dirtyFlags.c = true;
             dirtyFlags.t = anyRelevant = true;
             continue;
@@ -2914,7 +2925,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class', 'hidden', 'aria-expanded', 'data-selected', 'data-cascade-id', 'data-ag-prism-host-i18n', 'data-ag-prism-mode'],
+      attributeFilter: ['class', 'hidden', 'aria-expanded', 'data-selected', 'data-cascade-id', 'data-ag-prism-host-i18n', 'data-ag-prism-mode', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
     });
     for (const [evName, handler, opts] of DOC_LISTENERS) D.addEventListener(evName, handler, opts);
     syncCaretListeners(cfg.smoothCaret !== false);
