@@ -5,7 +5,7 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 # Novel + AI Manju Cross-Media Studio（小说与 AI 漫剧双轨总控规范）
 
-> 本 Skill 作为跨媒介原创 IP（小说 + AI 漫剧）的总控路由，与 4 个精简王牌原件 Skill 协同工作：**`short-drama-write`（盲评第一单集因果剧本）**、**`visual-video-director`（剧作公式/Murch 剪辑/Veo 语法/留存检查）**、**`short-drama-assets`（角色场景连戏锁）**、**`short-drama-review`（独立红队连戏与因果审查）**。细则与外部工具库见 `references/` 目录。
+> 本 Skill 作为跨媒介原创 IP（小说 + AI 漫剧）的总控路由，与 4 个精简王牌原件 Skill 协同工作：**`short-drama-write`（盲评第一单集因果剧本）**、**`visual-video-director`（剧作公式/Murch 剪辑/Veo 语法/留存检查）**、**`short-drama-assets`（角色场景连戏锁）**、**`short-drama-review`（独立红队连戏与因果审查）**。开工必读电影转场与 8 维导演主控库：[references/cinema-transitions-and-director-craft.md](references/cinema-transitions-and-director-craft.md)（12 大丝滑转场技法：杯中水面/反光转场、前景遮挡、动作/形状匹配剪辑、急甩镜、瞳孔钻镜、J-Cut 声音桥、光影漫溢、真实尾帧接力等），其余细则见 `references/` 目录。
 
 ## 0. 开工前强门禁自检表（缺一条禁止开机花点数！）
 

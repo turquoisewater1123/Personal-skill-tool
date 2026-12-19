@@ -1,0 +1,87 @@
+# AI 电影级转场技法库与全维度导演主控手册（Cinema Transitions & 8-Pillar Director Craft）
+
+> **铁律**：做漫剧／AI 短剧绝不能只靠“生硬硬切”，也绝不能靠用户一个个提醒导演基本功！每集动工拆场时，AI 必须主动从下方 **12 大电影级丝滑转场技法** 与 **8 维导演主控清单** 中按剧情情绪精准配型，并直接写成可复制喂给 Google Flow（Veo / Omni 1.2 Flash）、Seedance、Kling 的原生视觉指令。
+
+---
+
+## 一、12 大电影级丝滑转场技法库（含可直接复用的英文 Prompt 句式）
+
+### 1. 水面／杯中倒影转场（Water / Cup Reflection Match Cut）
+- **适用场景**：切入回忆、情绪沉淀、人物内心波澜、雨夜换场（如推入保温杯茶水倒影 / 桌面积水 / 雨夜水洼 / 玻璃反光，涟漪荡开后倒影变成下一场实景并拉出）。
+- **核心 Prompt 句式**：
+  ```text
+  Macro slow push-in toward the dark liquid surface inside the mug (or rain puddle on wet asphalt). Ripples expand across the reflection; inside the rippling reflection, the mirrored scene seamlessly morphs into [NEXT LOCATION / MEMORY SCENE], then the camera pulls smoothly up out of the reflection into the new full live-action environment. Ray-traced water physics, unbroken continuous take.
+  ```
+
+### 2. 前景遮挡无痕转场（Foreground Occlusion / Wipe Cut）
+- **适用场景**：同一建筑内换区域、时间流逝、角色退场接新角色登场（如路人黑衣、混凝土柱、推开的门扇、挥过的手臂贴近镜头造成 0.3s 瞬间遮黑，物体划过离开镜头时场景已切换完毕）。
+- **核心 Prompt 句式**：
+  ```text
+  Continuous tracking shot. A [dark silhouette / concrete pillar / passing commuter / sliding door] sweeps closely across the camera lens, causing brief total foreground occlusion for half a second. As it clears the frame, the environment has seamlessly shifted to [NEXT SCENE / NEW TIME OF DAY], preserving exact camera direction and motion inertia.
+  ```
+
+### 3. 动作同轴匹配剪辑（Action Match Cut）
+- **适用场景**：强节奏爽点衔接、跨时空双线并置（如印章重砸纸面 → 同方向力道匹配切到下一场铁锤砸机械臂；沈念玉足轻踩钢琴踏板 → 同轴切到宋知微红底细高跟踏击大理石）。
+- **核心 Prompt 句式**：
+  ```text
+  Action match cut: matching the exact downward velocity and screen position of [OBJECT A striking surface], seamlessly cut on impact to [OBJECT B executing the identical motion in the new location], continuous kinetic energy and sharp synchronized impact SFX.
+  ```
+
+### 4. 几何形状匹配转场（Graphic / Shape Match Cut）
+- **适用场景**：隐喻对比、世界观升华（如鲜红圆形印章 → 匹配切到圆形复古指南针表盘 → 圆形地铁隧道口 / 芯片菱形微光 → 菱形玻璃大厦穹顶）。
+- **核心 Prompt 句式**：
+  ```text
+  Graphic shape match cut: holding dead-center on the circular [OBJECT A], seamlessly dissolve/match its exact geometric silhouette and frame position into the circular [OBJECT B] in the next scene, identical framing scale and centered eye-trace.
+  ```
+
+### 5. 急甩镜动态模糊转场（Whip Pan / Swish Pan）
+- **适用场景**：冲突骤起、群戏切换、喜剧吐槽反差（高速度横甩或竖甩镜头拉出运动模糊，以同方向同速度甩停在新人物或新危机上）。
+- **核心 Prompt 句式**：
+  ```text
+  Sudden high-speed horizontal whip pan to the right, stretching background lights into directional motion blur, snapping cleanly into razor-sharp focus on [NEW SUBJECT / THREAT] with subtle handheld settle.
+  ```
+
+### 6. 瞳孔／微孔钻镜转场（Pupil / Portal Push-Through）
+- **适用场景**：进入主观视角、切入脑内神经世界或深层回忆（推近人物瞳孔黑洞、玻璃缝隙、颈侧芯片菱形切面，穿透后进入另一空间）。
+- **核心 Prompt 句式**：
+  ```text
+  Extreme macro push-in straight into the dark pupil of [CHARACTER'S] eye (or translucent crystal edge of the neck microchip); the reflected light expands to fill the frame as the camera passes seamlessly through into [INNER WORLD / FLASHBACK SCENE].
+  ```
+
+### 7. 声画先行声音桥（J-Cut / L-Cut Audio Bridge）
+- **适用场景**：几乎所有换场都能用的顶级电影粘合剂——画面还在旧场景停留最后 1 秒，下一场最具辨识度的声音（高跟鞋敲击大理石、钢琴单音、地铁鸣笛、雨声）提前切入把观众耳朵先拽进下一场（J-Cut），或旧场台词尾音拖入新场空镜（L-Cut）。
+- **实操铁律**：在尾帧交接的最后 1–1.5 秒 Prompt 的 `Audio:` 里显式写明下一场先导音效（如 `distant crisp stiletto heels clicking on marble cutting through the noise in the final second`），或后期音频轨做 0.5–1.2s 交叉叠音。
+
+### 8. 光影色彩漫溢转场（Lighting / Color Wash Transition）
+- **适用场景**：情绪冷暖大翻转（如扫描槽冷血红光铺满画面 → 柔和过渡为六零二暖金夕阳光；鎏金爆屏强光短暂过曝白屏 → 落入大厅强逆光）。
+- **核心 Prompt 句式**：
+  ```text
+  The [crimson / molten-gold] volumetric light swells to flood the lens in a natural brief optical flare; as the warm exposure settles, the scene reveals [NEXT ENVIRONMENT] bathed in matching directional key light.
+  ```
+
+### 9. 真实尾帧物理接力（Last-Frame Chaining + Action-Delta）
+- **适用场景**：**同场连续叙事的默认主线**（上一条 8s 视频抽倒数 `0.08s` 真实末帧上传作下一条首帧，Prompt 严守 `veo.md` §7：不重述静态背景，只写动作增量、镜头延伸与光影变化）。
+
+### 10. 屏幕／全息钻入转场（Screen-In / Hologram Dive）
+- **适用场景**：从现实界面切入监控画面、直播间或数据流世界（推近透明平板/手机屏幕直至屏幕边框出画，屏幕内画面无缝变成全屏实景）。
+
+### 11. 前后景拉焦转场（Rack Focus Reveal）
+- **适用场景**：同空间内制造偷听、暗中观察、宿命对视压迫感（前景物体或人物虚化，焦点丝滑拉向玻璃另一侧或走廊尽头新出场的核心人物）。
+
+### 12. 喧闹刀切真空静音（Hard Cut to Silence / Smash Cut）
+- **适用场景**：压场大佬登场、高能惊悚反转、绝望时刻（把人群喧闹/重低音推到顶峰后瞬间一刀切进 1.5–2.5 秒近乎真空的绝对静音，仅留单点滴答或清脆脚步）。
+
+---
+
+## 二、每集开工前 AI 主动承担的「8 维导演主控自查表」（绝不靠用户逐项提醒！）
+
+在写任何一段可拍摄剧本／视频 Prompt 前，AI 必须自己先一次性补齐以下 8 维方案再交审：
+
+1. **故事因果（`short-drama-write` + `retention.md`）**：陌生人 1 句话前提清晰？谁来、干嘛、怎么过程、为何出此结果、如何反应，零缺块拼图？
+2. **场间与镜间粘合剂**：同场戏走 **#9 真实尾帧接力**；跨场/换时空明确从 **#1–#12 转场库** 里挑最契合的 1 种（如杯中水面、前景遮挡、形状匹配、J-Cut 声音桥），**禁止全片只会干巴巴硬切**！
+3. **画内原生视觉与文字**：所有时空标识、窗口号、全息屏估值数字直接融进 AI 画面光影原生生成，**零后期丑黑框贴纸**。
+4. **运镜与焦段纪律（`visual-video-director`）**：每镜 1 个有动机的核心运镜 + 明确焦段（`24mm/35mm/50mm/85mm/100mm macro`），写清环境压迫、身体微动作与声音母题 3 细节。
+5. **人物与道具状态链（`short-drama-assets`）**：脸模/穿搭/单手套/1.2cm 菱形芯片（`LOCK-PROP-CHIP`）及关键道具（膏药→撕掉→空手掌→按槽）连续无跳步。
+6. **声场弧线设计**：心声 100% 闭嘴零口型＋近麦干声；对白 `≤ 3.2 字/秒`＋近麦实心演员质感（无空旷回声）；明确每段 BGM 进出点、让位静音点（真实琴声/真空静音）与 J-Cut 声桥。
+7. **视觉高光自然寄生**：高审美特写/奇观特效长在因果链关键情绪点上，绝不为凑占比硬插打断剧情。
+8. **出片双检与卫生闭环**：每条新片必做 **6 格抽帧视觉查 + MP3 音轨直听查**，确认首尾帧物理咬合后再接下一段；淘汰废片当场清入 Flow 回收站。
