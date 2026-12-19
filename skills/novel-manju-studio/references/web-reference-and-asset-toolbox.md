@@ -107,3 +107,9 @@
 - **2026-12-12（v1.2 追加）**：补齐「角色 10 秒声纹母带永久锁音色法（Qwen3-TTS 控戏感＋CosyVoice 2/3 锁声纹＋MiniMax Speech 备选＋视频模型原生音仅作 SFX＋Wan 2.2-S2V 对口型）」。
 - **2026-12-12（v1.1 追加）**：补实 2026「一剧一备（单号可发多剧）」备案归属规则，以及「EP01 仅内测、外网首播必发一整段完整故事情节＋同步附小说双向引流」运营铁律。
 - **2026-12-12（v1.0 初建）**：基于 2026 实时联网核验建立 6 大模块（NPC 脸模、顶奢/机能服装、大透视 Pose/Katana 动作包、UE Niagara/Houdini 特效转场、White Bat/PeriTune＋Google Flow Music `Lyria 3.5`、2026 全平台备案与一源多发规范）。
+- **2026-12-19（v1.1 实拍扩充 · 爆燃特效与确定性剪辑工具链）**：新增零显卡 Mac/Win 通用高燃特效与开源动效工具：
+  - **`spellbound-labs/vfx.lab`**（GitHub · 浏览器纯 WebGL2 零构建特效器，内置 **Manga Kit 集中线／速度线／网点／黑白冲击帧** 与能量粒子光带，导出透明层直接喂 FFmpeg）；
+  - **`Tokyo AI Visuals — SAKUGA VFX`**（MIT 免费商用 · 90 套手绘日式/国漫风雷电、气浪、冲击透明序列帧，FFmpeg `overlay` 100% 精准踩拍）；
+  - **`Namigator/vfx-tool`**（GitHub · 52+ 元件节点式法术/雷电/爆炸特效编辑器，支持 MCP Server 供 Agent 程序化控制）；
+  - **`Ar9av/framesmith`** & **`showheyohtaki/motion-prompt`**（GitHub · 面向 AI Agent 的 Python/FFmpeg 确定性节奏转场与 200+ 爆发/过冲动效词库 Skill）；
+  - **免费商用爆款 BGM 渠道扩展**：`White Bat Audio`（赛博暗黑合成波）、`PeriTune`（日系悬疑/钢琴/喜剧）、`Pixabay Music` / `Mixkit`（零版权流行踩点神曲），配合 Google Flow `/video` 原生 **`语音` 参考 Tab**＋ Google AI Studio `Generate Speech` 锁死电影真人感主角声纹。

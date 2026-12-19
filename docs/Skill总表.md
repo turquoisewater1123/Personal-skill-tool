@@ -56,7 +56,7 @@
 | 18 | `weekly-work-report` | 个人周报整理与双端归档规范（跨工具全源采集、过滤游戏与个人工具链、去重防重复、去 AI 味五列表格、飞书 `lark-cli` 与本地累计文件同步） | 编写/更新/自动生成工作周报 | `skills/weekly-work-report` | 全端实体同步；2026-12-11 从周报实战与交接规范沉淀 |
 | 19 | `meeting-minutes` | 会议纪要、逐字稿与周 Todo 写作归档规范（先查材料再提问、多轮可点选追问闭环、文档分流、事实与措辞红线、Delay 重算及本地/飞书 `lark-cli` 双端回读） | 写或改会议纪要、抠逐字稿、整理领导沟通稿/周 Todo、同步飞书 Wiki 与 SRT 附件 | `skills/meeting-minutes` | 全端实体同步；2026-12-11 从多轮会议纪要实战与交接习惯沉淀 |
 | 20 | `google-ai-ultra-toolkit` | Google AI Ultra 20x 媒体与算力调度总纲（总-分 4 板块：`image-gen` 生图、`video-gen` 视频、`audio-and-compute` 音乐 BGM/配音/Colab+30TB、`billing-and-sharing` 计费与共享） | 查全套谷歌媒体/算力额度、零额外扣费生图/视频/BGM音乐/配音、Google Flow/Flow Music、Colab 算力规划、推荐第三方插件前核对已有资产 | `skills/google-ai-ultra-toolkit` | 全端实体同步；2026-12-12 按 Casper 总分结构精简为 4 大生产力板块，已无损整合原 `google-web-image-gen` |
-| 21 | `novel-manju-studio` | 小说与 9:16 AI 漫剧双轨跨媒介 IP 创作、视觉定调与工业分镜全流程规范（同根分轨、三阶段防跑偏、纯读者大白话清晰度、去 AI 味章名、5 星国漫两波建库与防穿帮自检、剧本/逐秒分镜/可视挂图拍片板三层架构、独立红队复审） | 创作或审核小说＋AI 漫剧跨媒介项目、长篇去 AI 味、角色三视图/场景空镜定调、2–5 秒分镜与可视分镜板制作 | `skills/novel-manju-studio` | 全端实体同步；2026-12-12 逆向沉淀自《膜融》Phase 1 多轮实战、纯读者盲审与独立红队复审经验 |
+| 21 | `novel-manju-studio` | 小说与 AI 漫剧双轨跨媒介 IP 创作、视觉定调与工业分镜全流程规范（同根分轨、纯读者清晰度、3A 电影超写实 CG 建库、防死板首尾帧/闭嘴心声/固定芯片/逐词毫秒字幕/爆燃透明特效/Flow 语音锁与免费爆款 BGM/随手清回收站铁律、独立红队复审） | 创作或审核小说＋AI 漫剧跨媒介项目、长篇去 AI 味、角色/场景定调、Flow 真视频实拍与后期合成 | `skills/novel-manju-studio` | 全端实体同步；2026-12-19 追加实拍防坑铁律与 3 大零显卡高燃特效工具链（`vfx.lab`/`SAKUGA VFX`/`framesmith`） |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
