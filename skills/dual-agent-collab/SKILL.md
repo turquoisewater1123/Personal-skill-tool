@@ -40,14 +40,14 @@ AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
 
 - **铁律**：严禁使用非 `gpt-6.3-astra` 模型，严禁降级到 `max` 以下；**同一个任务（含续跑 `resume` 与返修）全程锁定同一模型与同一档位，不中途切换**。
 
-### 2. 调用 Antigravity（`agy`）侧（按角色路由 + 思考深度下限）
-| 任务定位 | 适用场景 | 路由模型 | 允许思考深度（严禁低于下限） |
+### 2. 调用 Antigravity（`agy`）侧（按角色路由 + 实测精确模型 ID）
+| 任务定位 | 适用场景 | 允许的精确 `--model` ID（`agy 1.6.2` 已实测） | 禁区 |
 | :--- | :--- | :--- | :--- |
-| **设计 / 架构 / 复杂规划** | 系统架构设计、技术方案选型、复杂需求拆解、方案深度挑刺 | **Carbon**（`gemini-4-carbon`） | **`medium` / `high`**（严禁 `low`） |
-| **通用执行 / 编码 / 深度验审** | 协助编写代码、模块实现、深度代码交叉审查与重构建议 | **Neon**（`gemini-4-neon`）或 **Helium** | **`high` / `xhigh`**（严禁低于 `high`） |
-| **快速执行 / 轻量校验** | 需要快速出结果的执行任务、轻量脚本、批量快检 | **Helium**（`gemini-helium`） | **`high` / `xhigh`**（严禁低于 `high`） |
+| **设计 / 架构 / 复杂规划** | 系统架构设计、技术方案选型、复杂需求拆解、方案深度挑刺 | **`gemini-4-carbon-medium`** / **`gemini-4-carbon-high`** | 严禁 `gemini-4-carbon-low` |
+| **通用执行 / 编码 / 深度验审** | 协助编写代码、模块实现、深度代码交叉审查与重构建议 | **`gemini-4-neon-high`** / **`gemini-4-neon-xhigh`**（或 Helium `high+`） | 严禁 `medium` / `low` |
+| **快速执行 / 轻量校验 / 生图调度** | 需要快速出结果的执行任务、轻量脚本、快速复核、内置生图调度 | **`gemini-helium-high`** / **`gemini-helium-xhigh`** | 严禁 `medium` / `low` |
 
-- **铁律**：思考深度在允许区间内按任务难度灵活选定；**单个任务一旦定档，全程锁定同一模型与思考深度不切换**（续跑用 `--conversation <id>`）。首次在新机器调用前可用 `"$AGY_BIN" models` 核对当前版本准确模型 ID。
+- **铁律**：思考深度已在模型 ID 后缀中绑定，在允许区间内按任务难度灵活选定；**单个任务一旦定档，全程锁定同一模型 ID 不切换**（续跑用 `--conversation <id>`）。新版本可随时用 `"$AGY_BIN" models` 复核。
 
 ---
 
@@ -69,9 +69,11 @@ AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
 2. **书写分工**：
    - 功能实现、代码主力编写、测试脚本、长文档等**默认让 Codex 占大头**（`codex exec -s workspace-write`）；主控（AGV）专注架构纠偏、接口胶水、真浏览器视觉自检与最终把关。
    - 当主控为 Codex、需要 AGV 协助设计或写特定模块时，同样先在 `PLAN.md` 划清文件归属，再调用 `agy -p` 独立完成，不交叉抢写。
-3. **生图与多模态分工**：
-   - 批量生图前遵守全局计费确认红线；
-   - Codex 桌面／MCP 具备生图能力（如 `cowart`）且已放行时可交 Codex 产出；若无头 CLI 无法生图或需走 Google 零扣费通道，则由 AGV 侧用内置生图工具／`google-ai-ultra-toolkit` 补位，并将产物绝对路径回写 `PLAN.md` 供双方共享。
+3. **双端 CLI 原生内置生图分工（均已实测跑通，免配 API Key）**：
+   - **批量生图确认红线**：批量生图前必须先向 Casper 说明提示词、数量与规格，确认后再跑；严禁用 Python/PIL/SVG 代码画图冒充生图。
+   - **Codex CLI 生图（主力／真透明底首选）**：`codex exec --approve-for-me` 内置 `image_gen`（`image_gen__imagegen`），**原生支持透明通道 RGBA PNG**（默认落盘 `~/.codex/generated_images/<session_id>/exec-*.png` 并复制到目标路径），优先负责 UI 图标、游戏精灵抠图与大头素材产出。
+   - **AGV CLI 生图（Nano Banana 3／场景与插画）**：`agy -p` 内置 `image-generator` 子代理（调用 `gemini-nano-banana-3`），原生输出 `.jpg` 到 `~/.gemini/antigravity-cli/brain/<conv_id>/` 并复制到目标路径，适合场景背景、概念插画或与 Codex 双模型出图比选。
+   - 任何生成的图片必须在回复与 `PLAN.md` 中登记最终绝对路径，并由审查方开图做视觉验收。
 4. **同任务续跑**：同一任务后续修改统一沿用 `codex exec resume <session_id>` 或 `agy --conversation <id>`，复用上下文与 Prompt Cache，避免重复探索仓库。
 
 ### 阶段 3：互相验证与对抗挑刺（带轮次熔断）

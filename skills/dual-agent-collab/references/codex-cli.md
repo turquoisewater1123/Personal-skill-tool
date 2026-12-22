@@ -47,12 +47,14 @@ EOF
 ```
 > 审查已有代码改动也可直接用子命令：`"$CODEX_BIN" exec review -m gpt-6.3-astra -c model_reasoning_effort=max -C "<项目根目录>"`。
 
-### 3.2 写入模式：Codex 主力写代码 / 脚本 / 文档（占大头）
+### 3.2 写入模式：Codex 主力写代码 / 脚本 / 文档 / 原生生图（占大头）
+
+> **参数注意（已实测）**：`--approve-for-me` 本身已内置启用 `workspace-write` 沙箱，**严禁**与 `-s workspace-write` 同时传入（否则 CLI 会报错 `--sandbox cannot be used with --approve-for-me`）。
+
 ```bash
 "$CODEX_BIN" exec \
   -m gpt-6.3-astra \
   -c model_reasoning_effort=max \
-  -s workspace-write \
   --approve-for-me \
   -C "<项目根目录>" \
   -o "$TASK_DIR/codex-impl-r1.md" \
@@ -89,13 +91,29 @@ EOF
 
 ---
 
-## 4. 生图与隔离工作区说明
+## 4. 原生内置生图与隔离工作区说明（已实测跑通）
 
-- **生图能力边界**：若任务包含生图且 Codex 环境已配置并授权 `cowart` / 生图 MCP，可在提示词中明确素材尺寸、风格与输出路径（并先向 Casper 确认计费/数量）；若无头沙箱无法访问外网生图接口，Codex 应立即如实回报，由 AGV 侧接力生成并回写路径。
+- **CLI 原生内置生图（无需 `OPENAI_API_KEY`）**：
+  - `codex exec --approve-for-me` 默认已启用 `image_generation`（内置工具 `image_gen` / `image_gen__imagegen`，支持透明背景 RGBA PNG、多尺寸及参考图编辑）。
+  - **路径机制**：内置 `image_gen` 默认先落盘到 `~/.codex/generated_images/<session_id>/exec-*.png`；在提示词中明确指定目标项目路径（如 `assets/ui/icon.png`）后，Codex 会自动复制并校验 PNG 落盘，严禁用 Python/PIL/SVG 代码画图冒充生图。
+  - **生图调用示例**：
+    ```bash
+    "$CODEX_BIN" exec \
+      -m gpt-6.3-astra \
+      -c model_reasoning_effort=max \
+      --approve-for-me \
+      -C "<项目根目录>" \
+      -o "$TASK_DIR/codex-imagegen.md" \
+      - <<'EOF'
+    请调用你内置的 image_gen 原生生图工具（不要用代码/SVG 画图）按 PLAN.md 要求生成指定视觉素材（如需透明底请开启透明背景），并将生成的 PNG 复制到 <目标路径>，核验尺寸与文件完整性后汇报原始路径与目标路径。
+    EOF
+    ```
+  - 批量生图前仍遵守全局规则：先向 Casper 说明提示词、数量与规格并获确认。
 - **高风险大重构隔离**：如需完全隔离当前脏工作区，可追加 `--worktree` 在独立 Git worktree 中让 Codex 施工，验收后再由主控合回（合并前确认）。
 
 ## 5. 常见问题排查
 
-- **超时或长任务**：主力编码耗时可能较长，主控调用终端命令时应允许后台异步运行并等待完成通知，不要用 `sleep` 轮询或提前强杀。
+- **参数互斥**：只读用 `-s read-only`（不加 `--approve-for-me`）；写入用 `--approve-for-me`（不加 `-s`）。
+- **超时或长任务**：主力编码或生图耗时约 1–3 分钟，主控调用终端命令时应允许后台异步运行并等待完成通知，不要用 `sleep` 轮询或提前强杀。
 - **非 Git 目录**：若工作目录尚未初始化 Git，追加 `--skip-git-repo-check`。
-- **严禁 `--dangerously-bypass-approvals-and-sandbox`**：日常协作默认使用 `-s read-only` 或 `-s workspace-write --approve-for-me`，绝不绕过安全沙箱。
+- **严禁 `--dangerously-bypass-approvals-and-sandbox`**：日常协作默认使用 `-s read-only` 或 `--approve-for-me`，绝不绕过安全沙箱。
