@@ -1,6 +1,6 @@
 ---
 name: dual-agent-collab
-description: Proactively use by DEFAULT (without waiting for the user to mention Codex or AGV) whenever implementing features, writing technical plans or architecture designs, refactoring across files, solving complex bugs/algorithms, or generating image assets. Orchestrates Antigravity (architecture/review) and Codex (heavy coding execution) with shared PLAN.md, file write locks, equal-split quality-first image generation, and mutual adversarial review. Skip only for Q&A, read-only lookups, or trivial <20-line single-file tweaks.
+description: Proactively use by DEFAULT (without waiting for the user to mention Codex or AGV) whenever implementing features, writing technical plans or architecture designs, refactoring across files, solving complex bugs/algorithms, or generating image assets. Orchestrates Antigravity (architecture/review) and Codex (heavy coding execution) with shared PLAN.md, file write locks, equal-split quality-first image generation, and mutual adversarial review. Skip only for Q&A, read-only lookups, or trivial under-20-line single-file tweaks.
 ---
 
 # AGV ⇄ Codex 双脑对称协作规范（dual-agent-collab）
