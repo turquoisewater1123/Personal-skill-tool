@@ -79,6 +79,10 @@
 ## 6. Skill、工具链资产同步与偏好沉淀
 
 - 遇到对应场景优先调用统一管理的 Skill（`~/.agents/skills/`），修改或新增 Skill 必须走 `maintaining-skill-registry` 同步所有工具并更新总表。
+- **AGV ⇄ Codex 双脑默认主动协同（免提醒自动触发）**：凡涉及**新功能开发、技术方案／架构设计、跨文件重构、核心算法／疑难 Bug 攻坚或 AI 视觉生图**任务时，**无需等我点名提醒**，默认主动启用 `dual-agent-collab` 双脑结合，严禁闷头单干：
+  - 当前在 **Antigravity** 时：先建 `.tmp/dual-collab/<task-slug>/PLAN.md`，写方案即主动调 `codex` CLI（锁 `gpt-6.3-astra` `max`/`ultra`）互挑刺，实现阶段默认交 Codex 占代码书写大头、生图双端均分择优，完工双向交叉验审；
+  - 当前在 **Codex** 时：写方案／做架构设计主动调 `agy` CLI（Carbon `medium`/`high`）互挑刺把关，实现／快速校验／生图主动调 `agy` CLI（Neon / Helium `high`/`xhigh`）协同与交叉挑刺；
+  - 仅纯问答、只读检索或单文件极小微调（<20 行且无架构／接口变更）可单端直出，其余开发与设计任务一律默认主动双脑联动（单任务锁死模型档位不切换）。
 - **飞书 / Lark 一律走 `lark-cli`**：凡涉及飞书 / Lark 链接（`*.feishu.cn`、`*.larksuite.com`）或飞书文档、Wiki、表格、云盘、日程、任务、消息等读取与操作，一律优先使用本机 `lark-cli`（配合 `lark-cli` skill 与 `--as user`），禁止先派发浏览器打开网页版；仅在用户明确要求浏览器预览或核实 `lark-cli` 不支持该形态时除外。
 - **游戏研发模糊需求自动路由**：当我仅给出宽泛想法或模糊优化方向（如“做个啥样的游戏”“怎么优化更好玩”“界面太挤”“留存不够”“手感不对”）而未点名 Skill 时，主动按阶段自动组合调用对应游戏 Skill：立项／玩法优化先查 `hit-game-patterns` + `game-design`（小说／剧本改游戏走 `novel-to-game` / `novel-game-analyze`）；改界面／控范围／排障止损走 `gamestudio`（含 6 寸屏 UI 审查）；写代码与微信／抖音小游戏适配走 `game-build`；调动作特效／校准数值经济／查包体零 DOM 自动启用 `game-dev-workbench`；完工发版前走 `game-qa` 独立盲玩验收。
 - 从零创建需长期维护的正式项目时，使用 `project-init` skill。

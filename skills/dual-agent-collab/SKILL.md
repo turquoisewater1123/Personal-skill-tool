@@ -1,6 +1,6 @@
 ---
 name: dual-agent-collab
-description: Use when collaborating between Antigravity (AGV) and Codex for medium-to-complex features, architecture design, plan cross-review, heavy code/asset generation, or adversarial code verification. Supports bidirectional invocation (AGV calling Codex CLI with gpt-6.3-astra max/ultra; Codex calling agy CLI with Carbon/Neon/Helium), shared goal locking, file write locks to prevent conflicts, and cross-checking. Do not force on trivial single-file edits.
+description: Proactively use by DEFAULT (without waiting for the user to mention Codex or AGV) whenever implementing features, writing technical plans or architecture designs, refactoring across files, solving complex bugs/algorithms, or generating image assets. Orchestrates Antigravity (architecture/review) and Codex (heavy coding execution) with shared PLAN.md, file write locks, equal-split quality-first image generation, and mutual adversarial review. Skip only for Q&A, read-only lookups, or trivial <20-line single-file tweaks.
 ---
 
 # AGV ⇄ Codex 双脑对称协作规范（dual-agent-collab）
@@ -11,9 +11,9 @@ description: Use when collaborating between Antigravity (AGV) and Codex for medi
 
 ## 一、触发时机与防套娃熔断（第一步必做）
 
-### 1. 什么时候启用
-- **应当启用**：明确要求双模型协作／互相挑刺、中大型功能开发、方案与架构评审、复杂算法／跨模块重构、需要大段代码／脚本／文档／生图产出且希望独立交叉验审时。
-- **不强行启用**：单文件小修小补、简单问答、纯查资料，直接由当前主控完成即可（避免无谓耗时）。
+### 1. 默认主动启用（严禁等用户提醒才调用）
+- **默认主动触发**：只要用户提出**实现新功能、编写／评审技术方案与架构设计、跨文件重构、核心算法／复杂 Bug 攻坚、或生成视觉图片素材**，哪怕用户一句话都没提“Codex”或“AGV”，当前主控也**必须主动启用本 Skill 拉起另一端协同**，不得习惯性自己闷头单干。
+- **仅以下轻量场景豁免单干**：纯问答／查资料、只读状态检查、单文件极小微调（<20 行文案／样式／配置小修且无接口或逻辑风险）、或用户明确说“这次不用双模型／你直接改”。
 
 ### 2. 身份判定与防套娃红线
 动手前先判定当前运行宿主，**严禁调用自身 CLI 套娃**：
