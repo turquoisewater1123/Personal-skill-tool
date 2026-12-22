@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-16*  
+*最后更新：2026-12-22*  
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库（`turquoisewater1123/*`，正式上线前通过验证后可自动走完常规提交推送、同源服同步与小游戏开发版上传）外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（21 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（22 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -57,6 +57,7 @@
 | 19 | `meeting-minutes` | 会议纪要、逐字稿与周 Todo 写作归档规范（先查材料再提问、多轮可点选追问闭环、文档分流、事实与措辞红线、Delay 重算及本地/飞书 `lark-cli` 双端回读） | 写或改会议纪要、抠逐字稿、整理领导沟通稿/周 Todo、同步飞书 Wiki 与 SRT 附件 | `skills/meeting-minutes` | 全端实体同步；2026-12-11 从多轮会议纪要实战与交接习惯沉淀 |
 | 20 | `google-ai-ultra-toolkit` | Google AI Ultra 20x 媒体与算力调度总纲（总-分 4 板块：`image-gen` 生图、`video-gen` 视频、`audio-and-compute` 音乐 BGM/配音/Colab+30TB、`billing-and-sharing` 计费与共享） | 查全套谷歌媒体/算力额度、零额外扣费生图/视频/BGM音乐/配音、Google Flow/Flow Music、Colab 算力规划、推荐第三方插件前核对已有资产 | `skills/google-ai-ultra-toolkit` | 全端实体同步；2026-12-12 按 Casper 总分结构精简为 4 大生产力板块，已无损整合原 `google-web-image-gen` |
 | 21 | `novel-manju-studio` | 小说与 AI 漫剧双轨总控规范（协同 `short-drama-write`＋`visual-video-director`＋`short-drama-assets`＋`short-drama-review`；单事件因果完备、真实尾帧压首帧 Last-Frame Chaining + Action-Delta、画面 100% AI 原生零后期黑框贴纸、抽帧＋直听双检、随手清回收站） | 创作或审核小说＋AI 漫剧跨媒介项目、单事件尾帧接力实拍、资产锁版与连戏审查 | `skills/novel-manju-studio` | 全端实体同步；2026-12-20 瘦身重构：废弃后期黑框贴字与强塞王炸打卡，升级真实尾帧压首帧接力与陌生人盲看因果门禁 |
+| 22 | `dual-agent-collab` | AGV ⇄ Codex 双脑对称协作规范（先同步 `PLAN.md` 共同目标与方案互挑刺→单方文件写锁防打架→AGV 偏架构设计与审核、Codex 偏主力书写大头→交叉验证与 2–3 轮熔断；内置跨设备 CLI 自动探测 `resolve-cli.sh` 及 `codex-cli.md`/`agy-cli.md` 手册；Codex 锁 `gpt-6.3-astra` `max`/`ultra`，AGV 路由 Carbon `medium+`、Neon/Helium `high+`，单任务锁死不切模型） | 双模型协作开发、写方案互相挑刺、让 Codex 写代码/生图占大头、或从 Codex 调 `agy` CLI 做设计/执行/交叉审查 | `skills/dual-agent-collab` | 全端实体同步；2026-12-22 按 Casper 双向协作架构新建，跨设备自动寻址，内置防套娃熔断 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
