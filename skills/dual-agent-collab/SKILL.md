@@ -5,7 +5,7 @@ description: Use when collaborating between Antigravity (AGV) and Codex for medi
 
 # AGV ⇄ Codex 双脑对称协作规范（dual-agent-collab）
 
-> 核心目标：让 **Antigravity（偏设计架构／全局把关／视觉自检）** 与 **Codex（偏执行书写大头／主力编码）** 围绕**同一份目标规划**双向协同、互相挑刺验证、彻底杜绝互相覆盖打架，且跨设备自动可用。
+> 核心目标：让 **Antigravity（偏设计架构／全局把关／视觉自检）** 与 **Codex（偏代码书写与执行大头）** 围绕**同一份目标规划**双向协同、生图均分择优、互相挑刺验证、彻底杜绝互相覆盖打架，且跨设备自动可用。
 
 ---
 
@@ -69,11 +69,11 @@ AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
 2. **书写分工**：
    - 功能实现、代码主力编写、测试脚本、长文档等**默认让 Codex 占大头**（`codex exec -s workspace-write`）；主控（AGV）专注架构纠偏、接口胶水、真浏览器视觉自检与最终把关。
    - 当主控为 Codex、需要 AGV 协助设计或写特定模块时，同样先在 `PLAN.md` 划清文件归属，再调用 `agy -p` 独立完成，不交叉抢写。
-3. **双端 CLI 原生内置生图分工（均已实测跑通，免配 API Key）**：
+3. **双端 CLI 原生内置生图分工（均分调用、质量优先，免配 API Key）**：
    - **批量生图确认红线**：批量生图前必须先向 Casper 说明提示词、数量与规格，确认后再跑；严禁用 Python/PIL/SVG 代码画图冒充生图。
-   - **Codex CLI 生图（主力／真透明底首选）**：`codex exec --approve-for-me` 内置 `image_gen`（`image_gen__imagegen`），**原生支持透明通道 RGBA PNG**（默认落盘 `~/.codex/generated_images/<session_id>/exec-*.png` 并复制到目标路径），优先负责 UI 图标、游戏精灵抠图与大头素材产出。
-   - **AGV CLI 生图（Nano Banana 3／场景与插画）**：`agy -p` 内置 `image-generator` 子代理（调用 `gemini-nano-banana-3`），原生输出 `.jpg` 到 `~/.gemini/antigravity-cli/brain/<conv_id>/` 并复制到目标路径，适合场景背景、概念插画或与 Codex 双模型出图比选。
-   - 任何生成的图片必须在回复与 `PLAN.md` 中登记最终绝对路径，并由审查方开图做视觉验收。
+   - **均分与择优原则**：生图**不强制某一方占大头**，Codex（内置 `image_gen`）与 AGV（内置 `image-generator` / `gemini-nano-banana-3`）均可灵活均分调用，**谁出图质量好、质感更贴合当前需求就用谁**；关键主视觉／核心资产可让双端同题各出一版，肉眼对比挑刺后择优录用。
+   - **格式互补提示**：需**原生真透明通道 RGBA PNG**（如免抠 UI 图标／精灵贴图）时 Codex `image_gen` 更省事；重光影构图、插画质感、海报／背景原画等场景两边均可出图择优（AGV 原生输出 `.jpg`，按需转格式或二次抠图）。
+   - 任何生成的图片必须在回复与 `PLAN.md` 中登记最终绝对路径，并开图做视觉质量验收。
 4. **同任务续跑**：同一任务后续修改统一沿用 `codex exec resume <session_id>` 或 `agy --conversation <id>`，复用上下文与 Prompt Cache，避免重复探索仓库。
 
 ### 阶段 3：互相验证与对抗挑刺（带轮次熔断）

@@ -47,7 +47,7 @@ EOF
 ```
 > 审查已有代码改动也可直接用子命令：`"$CODEX_BIN" exec review -m gpt-6.3-astra -c model_reasoning_effort=max -C "<项目根目录>"`。
 
-### 3.2 写入模式：Codex 主力写代码 / 脚本 / 文档 / 原生生图（占大头）
+### 3.2 写入模式：Codex 主力写代码 / 脚本 / 文档（代码书写占大头）
 
 > **参数注意（已实测）**：`--approve-for-me` 本身已内置启用 `workspace-write` 沙箱，**严禁**与 `-s workspace-write` 同时传入（否则 CLI 会报错 `--sandbox cannot be used with --approve-for-me`）。
 
@@ -93,8 +93,9 @@ EOF
 
 ## 4. 原生内置生图与隔离工作区说明（已实测跑通）
 
-- **CLI 原生内置生图（无需 `OPENAI_API_KEY`）**：
-  - `codex exec --approve-for-me` 默认已启用 `image_generation`（内置工具 `image_gen` / `image_gen__imagegen`，支持透明背景 RGBA PNG、多尺寸及参考图编辑）。
+- **CLI 原生内置生图（无需 `OPENAI_API_KEY`，与 AGV 均分择优）**：
+  - 生图任务在 Codex 与 AGV 之间**灵活均分、谁质量好用谁**（关键视觉可双端同题比选）。
+  - `codex exec --approve-for-me` 默认已启用 `image_generation`（内置工具 `image_gen` / `image_gen__imagegen`，原生支持透明背景 RGBA PNG、多尺寸及参考图编辑）。
   - **路径机制**：内置 `image_gen` 默认先落盘到 `~/.codex/generated_images/<session_id>/exec-*.png`；在提示词中明确指定目标项目路径（如 `assets/ui/icon.png`）后，Codex 会自动复制并校验 PNG 落盘，严禁用 Python/PIL/SVG 代码画图冒充生图。
   - **生图调用示例**：
     ```bash

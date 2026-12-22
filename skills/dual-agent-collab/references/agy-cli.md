@@ -82,8 +82,8 @@ EOF
   --output-format text | tee "$TASK_DIR/agy-fast-check.md"
 ```
 
-### 3.4 原生内置生图（`image-generator` 子代理 / Nano Banana 3，已实测跑通）
-- **机制与格式差异**：`agy -p` 内置 `image-generator` 子代理（底层 `generate_image`，模型 `gemini-nano-banana-3`，无需 API Key），原始文件输出在 `~/.gemini/antigravity-cli/brain/<conversation_id>/*.jpg`（**原生为 RGB JPEG，无透明 Alpha 通道**；若需要真透明底 PNG 图标／精灵图，优先调 `codex exec` 的 `image_gen`）。遇瞬时 `503` 容量波动时让子代理自动重试 1 次即可。
+### 3.4 原生内置生图（`image-generator` 子代理 / Nano Banana 3，与 Codex 均分择优）
+- **均分与择优原则**：生图任务由 AGV 与 Codex **均分承担、谁出图质量好用谁**（关键资产可双端同题出图对比择优）。`agy -p` 内置 `image-generator` 子代理（底层 `generate_image`，模型 `gemini-nano-banana-3`，无需 API Key），原始文件输出在 `~/.gemini/antigravity-cli/brain/<conversation_id>/*.jpg`（原生为 RGB JPEG；若刚需直出真透明 Alpha 通道免抠图可搭配 Codex `image_gen`）。遇瞬时 `503` 容量波动时让子代理自动重试 1 次即可。
 - **调用命令模板**（推荐用 `gemini-helium-high` 快速调度生图子代理，并加 `--disable-slash-commands` 避免无关技能干扰）：
 ```bash
 cd "<项目根目录>"
