@@ -9,8 +9,9 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 
 ## 0. 开工前强门禁自检表（缺一条禁止开机花点数！）
 
-0. **【最高铁律】充分找 Skill ＋ 真正读盘用透 Skill ＋ 善用全网开源工具（严禁闭门造车！）**：
-   - 凡涉及漫剧全链路任一环节（剧本、开场世界观、空间站位 `staging`、字体样式母图、12 大电影转场、尾帧接力、音效/BGM、VFX、防穿帮质检），**绝不凭直觉硬干或等用户手把手教常识**；必须主动检索并复用全网高星开源 Skill／工具，且对已安装的 Skill（`short-drama-write`、`visual-video-director` 全部 `references/`、`short-drama-assets`、`short-drama-review` 及本 Skill 的 `cinema-transitions-and-director-craft.md`）**强制真实读盘执行，严禁装了不用、看了目录就跳过！**
+0. **【最高铁律】充分找 Skill ＋ 真正读盘用透 Skill ＋ AGV ⇄ Codex 双脑开拍前强制共审打磨（严禁单脑闷头漏项！）**：
+   - 凡涉及漫剧全链路任一环节（剧本、开场世界观、空间站位 `staging`、字体样式母图、12 大电影转场、核心角色首秀运镜、尾帧接力、音效/BGM、VFX、防穿帮质检），**绝不凭直觉硬干或等用户手把手教常识**；必须主动检索并复用全网高星开源 Skill／工具，且对已安装的 Skill（`short-drama-write`、`visual-video-director` 全部 `references/`、`short-drama-assets`、`short-drama-review` 及本 Skill 的 `cinema-transitions-and-director-craft.md`）**强制真实读盘执行，严禁装了不用、看了目录就跳过！**
+   - **开拍前双脑强制对抗共审（绑定 `dual-agent-collab`）**：每次写完或改动漫剧剧本、分镜运镜、角色首秀方案、转场方案或 Flow 视频提示词，**严禁 AGV 单脑直出直接进 Flow 花点数！** 必须先调用本机 **Codex CLI（锁 `gpt-6.3-astra` `max` 只读模式 `-s read-only`）** 对照 `SKILL.md`、`cinema-transitions-and-director-craft.md` 与项目 `CANON_LOCK` 逐条交叉核查与打磨——专门抓漏项（是否忘给新角色设计高张力首秀运镜、是否忘挂 `#1–#12` 转场技法、是否漏掉道具/服装连戏锁、台词是否还有 AI 味、节奏是否平淡），吸收打磨意见并收敛定稿后再进 Flow 生成！
 1. **故事因果完整第一（严禁硬卡 32 秒砍过程！）＋ 宏观直白开篇**：
    - **绝不把完整故事硬塞进 24–32 秒而删掉空间过渡、检测可视化过程、角色决定或完整心声**；单幕时长完全服从完整叙事呼吸（如 60–96 秒 / 8–12 镜），让完全没看过小说的陌生人 100% 看懂前因后果；
    - **旁白与心声铁律（遵守 `muse-video/references/roles/sound-designer.md`）**：画面已经写出来的建筑/地名，旁白绝不重复念；世界观旁白宏观大白话、零门槛零隐喻、不硬举细碎例子；主角心声必须把话说全绝不说半截；非必要不乱加啰嗦的系统播报女声；
