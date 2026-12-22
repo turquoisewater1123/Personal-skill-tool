@@ -15,8 +15,9 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
    - **绝不把完整故事硬塞进 24–32 秒而删掉空间过渡、检测可视化过程、角色决定或完整心声**；单幕时长完全服从完整叙事呼吸（如 60–96 秒 / 8–12 镜），让完全没看过小说的陌生人 100% 看懂前因后果；
    - **旁白与心声铁律（遵守 `muse-video/references/roles/sound-designer.md`）**：画面已经写出来的建筑/地名，旁白绝不重复念；世界观旁白宏观大白话、零门槛零隐喻、不硬举细碎例子；主角心声必须把话说全绝不说半截；非必要不乱加啰嗦的系统播报女声；
    - **空间连贯与时代感**：进大楼先沿同一材质玻璃长廊掠过多个窗口再停目标窗；近未来科幻场景优先用透明玻璃全息直显，绝不放老土黑框台式屏。
-2. **强制真实读盘并运行脚本执行 `short-drama-write` + `muse-video` + `novel-staging` + `visual-video-director`（绝不等用户提醒！）**：
-   - 写任何单集／单幕漫剧剧本前，**必须自动**读取 `short-drama-write`（`script-craft.md`、`dialogue-craft.md`）与 `muse-video`（`roles/writer.md`、`roles/sound-designer.md`、`compilers/google-flow-veo.md`），落盘标准剧本并**真实运行 `python3 ~/.agents/skills/short-drama-write/scripts/duration_estimate.py` 通过 0 格式报错校验**；
+2. **强制真实读盘并运行脚本执行 `short-drama-write` + `muse-video` + `novel-staging` + `visual-video-director` + `核心角色出场专属运镜 & 12 大转场`（绝不等用户提醒！）**：
+   - 写任何单集／单幕漫剧剧本前，**必须自动**读取 `short-drama-write`（`script-craft.md`、`dialogue-craft.md`）、`muse-video`（`roles/writer.md`、`roles/sound-designer.md`、`compilers/google-flow-veo.md`）与本 Skill 的 [cinema-transitions-and-director-craft.md](references/cinema-transitions-and-director-craft.md)，落盘标准剧本并**真实运行 `python3 ~/.agents/skills/short-drama-write/scripts/duration_estimate.py` 通过 0 格式报错校验**；
+   - **核心角色首秀运镜＋转场硬门禁**：每个重要角色首次出场**严禁平庸中景干走进画**，必须按 `cinema-transitions-and-director-craft.md` 第三节显式设计专属运镜语言与张力揭示（如高定女领导低机位露趾丝袜高跟→仰拍上摇身材曲线→冷眸定格），且每个换场与高潮衔接必须明确绑定 `#1–#12` 电影转场技法（严禁全片只会硬切）；
    - 拍每场戏前必先按 `novel-staging` 锁定空间与 180° 轴线，再读 `visual-video-director/references/`（`dramaturgy.md`、`universal-rules.md`、`veo.md`、`retention.md`），并用 **0 积分 2K `Nano Banana 3` 首帧**先锁关键场景与画内中文 UI！
 3. **默认「真实尾帧压首帧接力（Last-Frame Chaining + Action-Delta）」**：
    - **相邻镜头绝不各自独立新对话硬切重启！**
