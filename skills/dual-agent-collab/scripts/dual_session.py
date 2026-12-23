@@ -249,8 +249,10 @@ def _retire_old_agy_session(old_cid: str, agy_bin: str, desktop_ready: bool) -> 
 def _select_or_stage_desktop_upgrade(
     state: dict[str, Any],
     proj_id: str,
-) -> tuple[str | None, str | None]:
-    """在桌面桥接模式下选定可续聊的桌面会话 ID，或暂存待退役旧会话 ID（绝不提前误删）。"""
+) -> tuple[str | None, list[str]]:
+    """在桌面桥接模式下选定可续聊的桌面会话 ID，或暂存全部待退役旧会话 ID 列表（绝不提前误删）。"""
+    retire_ids: list[str] = []
+    old_desk = (state.get("agv_desktop_conversation_id") or "").strip()
     conv_id = (state.get("agy_conversation_id") or "").strip()
     if conv_id:
         found, meta = agv_desktop_lookup_conversation(conv_id)
@@ -258,30 +260,37 @@ def _select_or_stage_desktop_upgrade(
             meta_proj = meta.get("metadata", {}).get("projectId", "")
             is_archived = bool(meta.get("annotations", {}).get("archived"))
             if not is_archived and (not meta_proj or meta_proj == proj_id):
-                return conv_id, None
+                return conv_id, []
             reason = "已归档" if is_archived else f"跨项目切换({meta_proj} -> {proj_id})"
             if meta_proj and meta_proj != proj_id:
                 state.pop("agv_desktop_transcript", None)
         else:
             reason = "旧会话位于独立 CLI 库(桌面侧栏不可见)"
 
+        retire_ids.append(conv_id)
+        if old_desk and old_desk != conv_id:
+            desk_found, desk_meta = agv_desktop_lookup_conversation(old_desk)
+            if desk_found and desk_meta and desk_meta.get("metadata", {}).get("projectId") != proj_id:
+                retire_ids.append(old_desk)
+                state.pop("agv_desktop_transcript", None)
+
         sys.stderr.write(f"[UPGRADE] {reason} ({conv_id})，将在 AGV 桌面端新建项目原生会话成功后退役旧会话\n")
         state["previous_agy_conversation_id"] = conv_id
         for k in ("agy_conversation_id", "agy_backend", "agy_turns", "agy_last_usage", "agy_model", "agy_title"):
             state.pop(k, None)
-        return None, conv_id
+        return None, retire_ids
 
-    desk_cid = (state.get("agv_desktop_conversation_id") or "").strip()
-    if desk_cid:
-        found, meta = agv_desktop_lookup_conversation(desk_cid)
+    if old_desk:
+        found, meta = agv_desktop_lookup_conversation(old_desk)
         if found and meta is not None:
             meta_proj = meta.get("metadata", {}).get("projectId", "")
             is_archived = bool(meta.get("annotations", {}).get("archived"))
             if meta_proj == proj_id and not is_archived:
-                return desk_cid, None
+                return old_desk, []
             if meta_proj and meta_proj != proj_id:
+                retire_ids.append(old_desk)
                 state.pop("agv_desktop_transcript", None)
-    return None, None
+    return None, retire_ids
 
 
 def run_agy_turn(args: argparse.Namespace) -> int:
@@ -315,7 +324,7 @@ def run_agy_turn(args: argparse.Namespace) -> int:
 
     with acquire_slot_lock(session_file, enabled=not args.ephemeral):
         state = {} if args.ephemeral else load_session_state(session_file)
-        old_cid_to_retire: str | None = None
+        old_cids_to_retire: list[str] = []
 
         if not args.ephemeral:
             record_codex_caller_identity(state)
@@ -337,12 +346,13 @@ def run_agy_turn(args: argparse.Namespace) -> int:
             sys.stderr.write(f"[BIND] 已显式绑定至指定 AGV 会话: {target_bind}\n")
             conv_id: str | None = target_bind
         elif args.new_session:
-            old_cid_to_retire = str(
-                state.get("agy_conversation_id") or state.get("agv_desktop_conversation_id") or ""
-            ).strip() or None
-            if old_cid_to_retire:
-                state["previous_agy_conversation_id"] = old_cid_to_retire
-                sys.stderr.write(f"[SWITCH] 即将新建全新 AGV 会话（创建成功后归档旧会话 {old_cid_to_retire}）\n")
+            for cand in (state.get("agy_conversation_id"), state.get("agv_desktop_conversation_id")):
+                cid_str = str(cand or "").strip()
+                if cid_str and cid_str not in old_cids_to_retire:
+                    old_cids_to_retire.append(cid_str)
+            if old_cids_to_retire:
+                state["previous_agy_conversation_id"] = old_cids_to_retire[0]
+                sys.stderr.write(f"[SWITCH] 即将新建全新 AGV 会话（创建成功后归档旧会话 {old_cids_to_retire}）\n")
             for k in (
                 "agy_conversation_id",
                 "agy_backend",
@@ -356,7 +366,7 @@ def run_agy_turn(args: argparse.Namespace) -> int:
                 state.pop(k, None)
             conv_id = None
         elif desktop_ready and not args.ephemeral:
-            conv_id, old_cid_to_retire = _select_or_stage_desktop_upgrade(state, proj_id)
+            conv_id, old_cids_to_retire = _select_or_stage_desktop_upgrade(state, proj_id)
         elif not desktop_ready and state.get("agy_backend") == "agv-desktop":
             conv_id = None
         else:
@@ -468,8 +478,9 @@ def run_agy_turn(args: argparse.Namespace) -> int:
                 eph_note = " | 归档失败(请检查stderr)"
         else:
             save_session_state(session_file, state)
-            if old_cid_to_retire and old_cid_to_retire != new_conv_id:
-                _retire_old_agy_session(old_cid_to_retire, agy_bin, desktop_ready)
+            for old_cid in old_cids_to_retire:
+                if old_cid and old_cid != new_conv_id:
+                    _retire_old_agy_session(old_cid, agy_bin, desktop_ready)
 
     if args.out:
         out_path = Path(args.out).expanduser().resolve()
