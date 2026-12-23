@@ -1,0 +1,13 @@
+{
+  "name": "dual-collab-bridge",
+  "displayName": "Dual Collab Desktop Bridge",
+  "description": "Local UNIX-socket sidecar bridge enabling Codex and external CLI workflows to create, resume, rename, and archive native conversations directly inside Antigravity Desktop projects.",
+  "version": "1.0.0",
+  "author": "Casper",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check dual-agent-collab session pairing status for this project",
+    "Review the current architecture plan with Codex in our 1:1 session",
+    "Run an ephemeral blind QA pass with dual-agent-collab"
+  ]
+}

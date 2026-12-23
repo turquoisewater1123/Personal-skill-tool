@@ -1,0 +1,9 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "restart_policy": "always",
+  "display_name": "Dual Collab Desktop Bridge",
+  "description": "Owner-only local UNIX socket bridge for creating, continuing, renaming, and archiving Antigravity Desktop project conversations from dual-agent-collab."
+}
