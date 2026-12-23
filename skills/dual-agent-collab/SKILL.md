@@ -51,6 +51,8 @@ description: Orchestrates Antigravity (architecture/review) and Codex (heavy cod
 
 ## 三、第 3 档正式工程四阶段防打架闭环
 
+**只读评审不重复确认。** 复用 Casper 已授权的项目、配对会话、资料范围和用途。向 AGV 发送前按[评审范围](references/agy-cli.md#review-scope)核对并脱敏。自动审批独立生效，拒绝后停止该外发，改在本地复核并汇报，不循环索要授权。
+
 1. **阶段 1 · 目标同步 & 方案互挑刺**：在 `<project-dir>/.tmp/dual-collab/PLAN.md` 写清「共同目标与验收标准、范围与禁区、单方文件写锁表、锁定模型档位」，在同一 1:1 主会话中只读互挑刺定稿（复杂需求先给 Casper 确认）。
 2. **阶段 2 · 单方文件写锁 + Codex 占写码大头 + 生图均分择优**：同一文件同一时刻只允许一方写入；代码书写大头默认交 Codex，AGV 负责架构把关与真浏览器视觉自检；生图在 Codex（`image_gen` 透明 RGBA PNG）与 AGV（`image-generator` / Nano Banana 3）间均分择优（单次生图比选走 `--ephemeral`，严禁代码/SVG 画图冒充）。
 3. **阶段 3 · 交叉验证与独立盲测（2–3 轮熔断）**：书写方交卷附实测命令结果，审查方读 `git diff` 实跑挑刺（P0/P1/P2）打回同一 1:1 主会话修复；需防护短时用 `--ephemeral` 零历史独立盲测；争议超 2–3 轮停转交 Casper 拍板。
