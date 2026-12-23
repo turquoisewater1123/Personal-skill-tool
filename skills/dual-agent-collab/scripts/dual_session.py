@@ -145,7 +145,10 @@ def run_codex_turn(args: argparse.Namespace) -> int:
                 state.pop("codex_effort", None)
             state["codex_thread_id"] = args.bind_id.strip()
             sys.stderr.write(f"[BIND] 已显式绑定至指定 Codex 会话: {state['codex_thread_id']}\n")
-        elif args.new_session and state.get("codex_thread_id"):
+        elif (
+            args.new_session
+            or (state.get("codex_project_id") and state.get("codex_project_id") != proj_id)
+        ) and state.get("codex_thread_id"):
             old_tid = state["codex_thread_id"]
             try:
                 client.call("thread/archive", {"threadId": old_tid})
@@ -154,7 +157,8 @@ def run_codex_turn(args: argparse.Namespace) -> int:
             state["previous_codex_thread_id"] = old_tid
             for k in ("codex_thread_id", "codex_turns", "codex_last_usage", "codex_effort", "codex_title"):
                 state.pop(k, None)
-            sys.stderr.write(f"[SWITCH] 旧 Codex 会话 {old_tid} 已归档停用，即将新建并绑定新会话\n")
+            state["codex_project_id"] = proj_id
+            sys.stderr.write(f"[SWITCH] 旧 Codex 会话 {old_tid} 已归档停用，即将新建并绑定至目标项目会话\n")
 
         thread_id = state.get("codex_thread_id")
         locked_effort = state.get("codex_effort") or args.effort

@@ -5,13 +5,16 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
+import time
 import urllib.parse
 import uuid
 from pathlib import Path
 from typing import Any
 
 AGY_PROJECTS_DIR = Path.home() / ".gemini" / "config" / "projects"
+CODEX_GLOBAL_STATE_DB = Path.home() / ".codex" / ".codex-global-state.sqlite"
 
 
 def resolve_binary(target: str) -> str:
@@ -70,6 +73,7 @@ class CodexAppServerClient:
     """轻量封装官方 `codex app-server` stdio JSON-RPC 客户端。"""
 
     def __init__(self, codex_bin: str) -> None:
+        self.codex_bin = codex_bin
         self.proc = subprocess.Popen(
             [codex_bin, "app-server"],
             stdin=subprocess.PIPE,
@@ -148,35 +152,119 @@ class CodexAppServerClient:
             self.proc.kill()
 
 
+def _read_codex_ui_bound_project_ids() -> set[str]:
+    """只读查询 Codex 桌面端 `.codex-global-state.sqlite` 中已挂载到顶部「项目」栏的 app-server projectId 集合。"""
+    if not CODEX_GLOBAL_STATE_DB.exists():
+        return set()
+    try:
+        uri = f"file:{CODEX_GLOBAL_STATE_DB}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=1.5)
+        try:
+            row = conn.execute(
+                "SELECT value FROM settings WHERE scope='global' AND key='app-server-project-id-by-legacy-project-id-by-host'"
+            ).fetchone()
+        finally:
+            conn.close()
+        if not row or not row[0]:
+            return set()
+        mapping = json.loads(row[0])
+        ids: set[str] = set()
+        for host_map in mapping.values():
+            if isinstance(host_map, dict):
+                ids.update(str(v) for v in host_map.values() if v)
+        return ids
+    except Exception:
+        return set()
+
+
+def _has_codex_desktop_app(codex_bin: str) -> bool:
+    """判断本机是否安装 Codex / ChatGPT 桌面端应用（可通过 `codex app <dir>` 原生注册 UI 项目栏）。"""
+    return (
+        ".app/" in codex_bin
+        or Path("/Applications/ChatGPT.app").exists()
+        or Path("/Applications/Codex.app").exists()
+    )
+
+
+def _create_codex_project_with_ui_registration(
+    client: CodexAppServerClient,
+    name: str,
+    roots: list[dict[str, str]],
+    target_dir: Path,
+    idempotency_key: str,
+) -> tuple[str, str, Path]:
+    """优先调用 `codex app <dir>` 让桌面端原生写入 UI 侧边栏映射，无桌面端时回退 `project/create`。"""
+    target_str = str(target_dir).rstrip("/")
+    if _has_codex_desktop_app(client.codex_bin):
+        try:
+            subprocess.run(
+                [client.codex_bin, "app", str(target_dir)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=8,
+            )
+            for _ in range(12):
+                time.sleep(0.3)
+                ui_ids = _read_codex_ui_bound_project_ids()
+                plist = client.call("project/list", {}).get("data", [])
+                for p in plist:
+                    proots = [r.get("path", "").rstrip("/") for r in p.get("roots", [])]
+                    if p.get("id") in ui_ids and target_str in proots:
+                        pid = p["id"]
+                        if p.get("name") != name or len(roots) > 1:
+                            try:
+                                client.call(
+                                    "project/update",
+                                    {"projectId": pid, "name": name, "roots": roots},
+                                )
+                            except Exception:
+                                pass
+                        return pid, name, target_dir
+        except Exception:
+            pass
+
+    created = client.call(
+        "project/create",
+        {
+            "idempotencyKey": idempotency_key,
+            "name": name,
+            "roots": roots,
+        },
+    )
+    proj = created.get("project", created)
+    return proj["id"], proj.get("name", name), target_dir
+
+
 def resolve_or_mirror_codex_project(
     client: CodexAppServerClient,
     raw_project_dir: str | None,
     explicit_name: str | None,
 ) -> tuple[str, str, Path]:
-    """解析或自动镜像新建 Codex 桌面端 Project 及绑定文件夹。"""
-    plist = client.call("project/list", {}).get("data", [])
+    """解析或自动镜像新建 Codex 桌面端 Project 及绑定文件夹（优先命中桌面顶部「项目」栏可见项）。"""
+    ui_ids = _read_codex_ui_bound_project_ids()
+    raw_plist = client.call("project/list", {}).get("data", [])
+    plist = sorted(raw_plist, key=lambda p: (0 if p.get("id") in ui_ids else 1))
     project_dir = Path(raw_project_dir).expanduser().resolve() if raw_project_dir else None
 
     if explicit_name:
         clean_name = explicit_name.strip()
         for p in plist:
             if p.get("name", "").strip().lower() == clean_name.lower():
+                if ui_ids and p.get("id") not in ui_ids and _has_codex_desktop_app(client.codex_bin):
+                    continue
                 roots = [r.get("path") for r in p.get("roots", []) if r.get("path")]
                 target_dir = project_dir or (Path(roots[0]).resolve() if roots else Path.cwd())
                 return p["id"], p["name"], target_dir
         if project_dir is None:
             _, agy_folders = detect_current_agy_caller_project(None)
             project_dir = Path(agy_folders[0]).resolve() if agy_folders else Path.cwd()
-        created = client.call(
-            "project/create",
-            {
-                "idempotencyKey": f"dual-proj-{clean_name}-{abs(hash(str(project_dir)))}",
-                "name": clean_name,
-                "roots": [{"path": str(project_dir)}],
-            },
+        return _create_codex_project_with_ui_registration(
+            client,
+            clean_name,
+            [{"path": str(project_dir)}],
+            project_dir,
+            f"dual-proj-{clean_name}-{abs(hash(str(project_dir)))}",
         )
-        proj = created.get("project", created)
-        return proj["id"], proj.get("name", clean_name), project_dir
 
     agy_name, agy_folders = detect_current_agy_caller_project(project_dir)
     if project_dir is None:
@@ -187,21 +275,22 @@ def resolve_or_mirror_codex_project(
         for p in plist:
             roots = [r.get("path", "").rstrip("/") for r in p.get("roots", [])]
             if p.get("name", "").strip().lower() == agy_name.strip().lower() or target_str in roots:
+                if ui_ids and p.get("id") not in ui_ids and _has_codex_desktop_app(client.codex_bin):
+                    continue
                 return p["id"], p["name"], project_dir
         bind_roots = [{"path": f} for f in (agy_folders or [target_str])]
-        created = client.call(
-            "project/create",
-            {
-                "idempotencyKey": f"dual-mirror-agy-{agy_name}-{abs(hash(target_str))}",
-                "name": agy_name,
-                "roots": bind_roots,
-            },
+        return _create_codex_project_with_ui_registration(
+            client,
+            agy_name,
+            bind_roots,
+            project_dir,
+            f"dual-mirror-agy-{agy_name}-{abs(hash(target_str))}",
         )
-        proj = created.get("project", created)
-        return proj["id"], proj.get("name", agy_name), project_dir
 
     best_match: tuple[int, str, str] | None = None
     for p in plist:
+        if ui_ids and p.get("id") not in ui_ids and _has_codex_desktop_app(client.codex_bin):
+            continue
         for r in p.get("roots", []):
             rpath = r.get("path", "").rstrip("/")
             if rpath and (target_str == rpath or target_str.startswith(rpath + "/")):
@@ -211,16 +300,13 @@ def resolve_or_mirror_codex_project(
         return best_match[1], best_match[2], project_dir
 
     new_name = project_dir.name
-    created = client.call(
-        "project/create",
-        {
-            "idempotencyKey": f"dual-proj-{new_name}-{abs(hash(target_str))}",
-            "name": new_name,
-            "roots": [{"path": target_str}],
-        },
+    return _create_codex_project_with_ui_registration(
+        client,
+        new_name,
+        [{"path": target_str}],
+        project_dir,
+        f"dual-proj-{new_name}-{abs(hash(target_str))}",
     )
-    proj = created.get("project", created)
-    return proj["id"], proj.get("name", new_name), project_dir
 
 
 def detect_codex_project_for_dir(codex_bin: str, project_dir: Path | None) -> tuple[str | None, list[str]]:
