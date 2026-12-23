@@ -36,6 +36,8 @@ from project_mirror import (
 from session_state import (
     acquire_slot_lock,
     load_session_state,
+    lookup_agy_caller_title,
+    lookup_codex_caller_title,
     record_agy_caller_identity,
     record_codex_caller_identity,
     resolve_slot_name,
@@ -114,18 +116,18 @@ def run_codex_turn(args: argparse.Namespace) -> int:
             clean_req_title = sanitize_session_title(args.title, "") if args.title else ""
 
             if not thread_id:
-                tstart = client.call(
-                    "thread/start",
-                    {
-                        "cwd": str(project_dir),
-                        "projectId": proj_id,
-                        "model": ALLOWED_CODEX_MODEL,
-                        "sandbox": "workspace-write",
-                        "approvalPolicy": "never",
-                    },
-                )
+                start_params: dict[str, Any] = {
+                    "cwd": str(project_dir),
+                    "model": ALLOWED_CODEX_MODEL,
+                    "sandbox": "workspace-write",
+                    "approvalPolicy": "never",
+                }
+                if proj_id:
+                    start_params["projectId"] = proj_id
+                tstart = client.call("thread/start", start_params)
                 thread_id = tstart["thread"]["id"]
-                title = clean_req_title or f"{default_tag} {proj_name}"
+                caller_main_title = "" if args.ephemeral else (state.get("agy_caller_title") or lookup_agy_caller_title())
+                title = clean_req_title or caller_main_title or f"{default_tag} {proj_name}"
                 client.call("thread/name/set", {"threadId": thread_id, "name": title})
                 state.update(
                     {
@@ -246,6 +248,13 @@ def _retire_old_agy_session(old_cid: str, agy_bin: str, desktop_ready: bool) -> 
     return True
 
 
+def _proj_matches(meta_proj: str, target_proj: str) -> bool:
+    """统一比较桌面会话所属项目与目标项目（将空串与 `outside-of-project` 视为等价的项目外散聊）。"""
+    norm_meta = "" if meta_proj == "outside-of-project" else (meta_proj or "").strip()
+    norm_target = "" if target_proj == "outside-of-project" else (target_proj or "").strip()
+    return norm_meta == norm_target
+
+
 def _select_or_stage_desktop_upgrade(
     state: dict[str, Any],
     proj_id: str,
@@ -259,10 +268,10 @@ def _select_or_stage_desktop_upgrade(
         if found and meta is not None:
             meta_proj = meta.get("metadata", {}).get("projectId", "")
             is_archived = bool(meta.get("annotations", {}).get("archived"))
-            if not is_archived and (not meta_proj or meta_proj == proj_id):
+            if not is_archived and _proj_matches(meta_proj, proj_id):
                 return conv_id, []
-            reason = "已归档" if is_archived else f"跨项目切换({meta_proj} -> {proj_id})"
-            if meta_proj and meta_proj != proj_id:
+            reason = "已归档" if is_archived else f"跨项目切换({meta_proj} -> {proj_id or 'outside-of-project'})"
+            if not _proj_matches(meta_proj, proj_id):
                 state.pop("agv_desktop_transcript", None)
         else:
             reason = "旧会话位于独立 CLI 库(桌面侧栏不可见)"
@@ -270,11 +279,11 @@ def _select_or_stage_desktop_upgrade(
         retire_ids.append(conv_id)
         if old_desk and old_desk != conv_id:
             desk_found, desk_meta = agv_desktop_lookup_conversation(old_desk)
-            if desk_found and desk_meta and desk_meta.get("metadata", {}).get("projectId") != proj_id:
+            if desk_found and desk_meta and not _proj_matches(desk_meta.get("metadata", {}).get("projectId", ""), proj_id):
                 retire_ids.append(old_desk)
                 state.pop("agv_desktop_transcript", None)
 
-        sys.stderr.write(f"[UPGRADE] {reason} ({conv_id})，将在 AGV 桌面端新建项目原生会话成功后退役旧会话\n")
+        sys.stderr.write(f"[UPGRADE] {reason} ({conv_id})，将在 AGV 桌面端新建原生会话成功后退役旧会话\n")
         state["previous_agy_conversation_id"] = conv_id
         for k in ("agy_conversation_id", "agy_backend", "agy_turns", "agy_last_usage", "agy_model", "agy_title"):
             state.pop(k, None)
@@ -285,9 +294,9 @@ def _select_or_stage_desktop_upgrade(
         if found and meta is not None:
             meta_proj = meta.get("metadata", {}).get("projectId", "")
             is_archived = bool(meta.get("annotations", {}).get("archived"))
-            if meta_proj == proj_id and not is_archived:
+            if _proj_matches(meta_proj, proj_id) and not is_archived:
                 return old_desk, []
-            if meta_proj and meta_proj != proj_id:
+            if not _proj_matches(meta_proj, proj_id):
                 retire_ids.append(old_desk)
                 state.pop("agv_desktop_transcript", None)
     return None, retire_ids
@@ -379,13 +388,14 @@ def run_agy_turn(args: argparse.Namespace) -> int:
             )
 
         default_tag = "[Codex盲测/临时]" if args.ephemeral else "[Codex协同]"
-        fallback_title = state.get("codex_title") or f"{default_tag} {proj_name}"
+        caller_main_title = "" if args.ephemeral else (state.get("codex_title") or lookup_codex_caller_title())
+        fallback_title = caller_main_title or f"{default_tag} {proj_name}"
         explicit_clean_title = sanitize_session_title(args.title, "") if args.title else ""
         title = explicit_clean_title or sanitize_session_title(state.get("agy_title"), fallback_title)
         force_rename = bool(explicit_clean_title)
 
         desk_log = state.get("agv_desktop_transcript")
-        same_proj_log = bool(desk_log and state.get("agy_project_id") in (None, proj_id))
+        same_proj_log = bool(desk_log and _proj_matches(str(state.get("agy_project_id") or ""), proj_id))
         log_hint = (
             f"[关联同项目历史 AGV 桌面会话日志参考（按需只读末尾上下文）：{desk_log}]"
             if (not conv_id and same_proj_log and not args.ephemeral)
@@ -409,17 +419,19 @@ def run_agy_turn(args: argparse.Namespace) -> int:
         else:
             ensure_agy_server_running(agy_bin)
             effective_prompt = f"{title}\n{log_hint}\n\n{prompt}".strip() if not conv_id else prompt
-            cmd = [
-                agy_bin,
-                "--project",
-                proj_id,
-                "--model",
-                locked_model,
-                "--mode",
-                args.mode,
-                "--output-format",
-                "json",
-            ]
+            cmd = [agy_bin]
+            if proj_id:
+                cmd.extend(["--project", proj_id])
+            cmd.extend(
+                [
+                    "--model",
+                    locked_model,
+                    "--mode",
+                    args.mode,
+                    "--output-format",
+                    "json",
+                ]
+            )
             if args.skip_permissions:
                 cmd.append("--dangerously-skip-permissions")
             if conv_id:
