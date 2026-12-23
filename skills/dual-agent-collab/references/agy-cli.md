@@ -1,123 +1,64 @@
-# Antigravity (`agy`) CLI 实操手册（供 Codex / 其他主控调用 AGV）
+# Antigravity (`agy`) 调用实操手册（通过 `dual_session.py` 绑定共享项目与持久会话）
 
-## 1. 自动定位与安装检查（跨设备通用）
+## 1. 为什么必须用 `dual_session.py agy-turn`
 
-调用前先通过探测脚本定位 `agy` 二进制（默认安装在 `~/.local/bin/agy`，自动复用 Antigravity 桌面端 Google 登录态）：
-
-```bash
-AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
-"$AGY_BIN" --version
-```
-
-若新设备尚未安装 `agy` CLI，先告知 Casper 安装命令（联网下载前遵守确认门禁）：
-- macOS / Linux：`curl -fsSL https://antigravity.google/cli/install.sh | bash`
-- Windows (PowerShell)：`irm https://antigravity.google/cli/install.ps1 | iex`
-- 若未复用桌面登录态，首次执行 `"$AGY_BIN" login` 完成账号授权即可。
+1. **自动匹配或创建 AGV 共享项目**：自动扫描 `~/.gemini/config/projects/*.json`（桌面端与 CLI 共用项目注册目录），支持按 `--project-name "<项目名>"` 或 `--project-dir` 自动归入已有项目（如 `二期项目`、`Claw`）；若项目尚不存在，自动创建标准项目配置并传 `--project <id>`。
+2. **自动拉起 `agy server start` 热服务 + 单 Session 85%+ 缓存命中**：避免每次无头调用冷启动语言服务（从百秒级降至数秒级），首轮自动将 `agy_conversation_id` 与锁定模型存入 `.tmp/dual-collab/<task-slug>/session.json`，后续轮次自动传 `--conversation <id>` 续聊，实测缓存命中率 **85%+**。
+3. **代码级模型白名单与单任务锁死**：硬性拦截低思考深度模型，并在多轮续聊中锁死首轮选定的精确模型 ID，防止切模型清零缓存。
+4. **可视化查看对话过程**：所有会话均归属在对应 `--project` 下，Casper 可随时通过 `agy --hub`（本地 `http://127.0.0.1:4400` 完整 Web UI，注意若由 Agent 展示必须在内置浏览器打开，严禁调系统 `open` 拉起外置浏览器）或终端 `agy agentview` 实时查看每一轮交流。
 
 ---
 
-## 2. 实测精确模型路由与思考深度硬规矩（`agy 1.6.2` 已验证）
+## 2. 实测精确模型路由白名单（`agy 1.6.2`）
 
-`agy models` 的模型 ID 已将思考深度编码在后缀中，直接传 `--model <精确ID>` 即可：
-
-| 场景类型 | 首选家族 | 允许的精确 `--model` ID | 严禁使用的低档位 |
+| 场景类型 | 首选家族 | 允许传入 `--model` 的精确 ID | 严禁使用的低档位 |
 | :--- | :--- | :--- | :--- |
 | **复杂规划 / 系统架构 / 方案深度挑刺** | **Carbon** | `gemini-4-carbon-medium`<br>`gemini-4-carbon-high` | `gemini-4-carbon-low` |
 | **通用编码 / 模块实现 / 深度代码挑刺** | **Neon**（或 **Helium**） | `gemini-4-neon-high`<br>`gemini-4-neon-xhigh` | `gemini-4-neon-medium`<br>`gemini-4-neon-low` |
 | **快速执行 / 轻量校验 / 生图调度** | **Helium** | `gemini-helium-high`<br>`gemini-helium-xhigh` | `gemini-helium-medium`<br>`gemini-helium-low` |
 
-- **单任务锁定**：选定某一个精确 `--model` ID 后，同一任务全流程（含 `--conversation <id>` 续跑与复核）锁定不切换。
-- 如后续 CLI 大版本升级改名，运行 `"$AGY_BIN" models` 实时核对。
+> 若新设备尚未安装 `agy` CLI，先告知 Casper 官方安装命令：`curl -fsSL https://antigravity.google/cli/install.sh | bash`（自动复用桌面端登录态）。
 
 ---
 
-## 3. 核心调用命令模板（无头非交互 `-p`）
+## 3. 标准多轮调用模板（同一任务保持 `--task` 不变）
 
-### 3.1 架构设计 / 方案编写 / 方案挑刺（找 Carbon：`medium` 或 `high`）
+### 3.1 架构设计 / 方案编写 / 方案挑刺（找 Carbon，`--mode plan`）
+> 若 Casper 指定了项目名（如“在二期项目的会话里”），加上 `--project-name "二期项目"`。
+
 ```bash
-cd "<项目根目录>"
-TASK_DIR=".tmp/dual-collab/<task-slug>"
-mkdir -p "$TASK_DIR"
+SCRIPT="$HOME/.agents/skills/dual-agent-collab/scripts/dual_session.py"
+PROJ_DIR="<项目根目录绝对路径>"
+TASK_SLUG="<英文短横线任务名>"
 
-"$AGY_BIN" -p "$(cat <<'EOF'
+python3 "$SCRIPT" agy-turn \
+  --project-dir "$PROJ_DIR" \
+  --task "$TASK_SLUG" \
+  --title "[Codex协同] <简短中文任务标题>" \
+  --model gemini-4-carbon-high \
+  --mode plan \
+  --out "$PROJ_DIR/.tmp/dual-collab/$TASK_SLUG/agy-design-r1.md" <<'EOF'
 请先阅读 .tmp/dual-collab/<task-slug>/PLAN.md 与相关核心源码，以架构师视角完成以下工作：
 1. 评审当前目标与架构设计，指出模块边界、耦合风险、数据契约漏洞或更简洁的方案；
 2. 输出清晰可执行的架构方案或分级挑刺意见（P0 阻塞 / P1 重要 / P2 建议），写清修改建议与验收标准；
 3. 本轮为只读规划/评审，严禁修改代码文件，严禁执行任何 git 写操作。
 EOF
-)" \
+```
+
+### 3.2 同 Session 第 2 轮复核或协作写码（锁死同一 `--task`，吃满 85%+ 缓存）
+```bash
+# 若首轮是 Carbon 做架构评审，第 2 轮在同一 --task 下继续让它复审代码 diff（自动沿用首轮模型与会话 ID）
+python3 "$SCRIPT" agy-turn \
+  --project-dir "$PROJ_DIR" \
+  --task "$TASK_SLUG" \
   --model gemini-4-carbon-high \
   --mode plan \
-  --output-format text | tee "$TASK_DIR/agy-design-r1.md"
-```
-
-### 3.2 协作编码 / 模块实现（找 Neon 或 Helium：`high` 或 `xhigh`）
-```bash
-cd "<项目根目录>"
-
-# 常规/复杂实现用 gemini-4-neon-high 或 gemini-4-neon-xhigh；偏快交付用 gemini-helium-high
-"$AGY_BIN" -p "$(cat <<'EOF'
-请先完整阅读 .tmp/dual-collab/<task-slug>/PLAN.md，严格按「分工与文件写锁表」完成分配给 AGV 的实现：
-1. 只修改分配给 AGV 的目录/文件，严禁触碰 Codex 写锁范围或禁区；
-2. 遵循项目风格与中文关键步骤注释，非测试文件禁含 test 字样；
-3. 改完必须运行真实验证命令，汇报改动文件、实测输出与剩余风险；
-4. 严禁执行 git commit / push / reset / 删分支 / 修改 .env。
+  --out "$PROJ_DIR/.tmp/dual-collab/$TASK_SLUG/agy-review-r2.md" <<'EOF'
+Codex 已按定稿方案完成代码实现并自测通过，请在同一上下文中复查当前 git diff，确认 P0/P1 是否全部闭环，并排查潜在边界漏洞。只读审查，严禁 git 写操作。
 EOF
-)" \
-  --model gemini-4-neon-high \
-  --mode accept-edits \
-  --output-format text | tee "$TASK_DIR/agy-impl-r1.md"
 ```
+> 若某项独立子任务专门需要 AGV 动手写码（用 `gemini-4-neon-high` + `--mode accept-edits`）或快速校验（用 `gemini-helium-high`），为其指定独立的子任务 `--task <subtask-slug>`，使每个子会话内部始终锁定单一模型不断缓存。
 
-### 3.3 快速交叉校验（找 Helium：`high` 或 `xhigh`）
-```bash
-cd "<项目根目录>"
-
-"$AGY_BIN" -p "$(cat <<'EOF'
-请快速检查当前 git diff 是否符合 .tmp/dual-collab/<task-slug>/PLAN.md 的验收标准，并重点排查边界错误、空值、路径硬编码和遗漏测试。只读审查，按 P0/P1/P2 输出。
-EOF
-)" \
-  --model gemini-helium-high \
-  --mode plan \
-  --output-format text | tee "$TASK_DIR/agy-fast-check.md"
-```
-
-### 3.4 原生内置生图（`image-generator` 子代理 / Nano Banana 3，与 Codex 均分择优）
-- **均分与择优原则**：生图任务由 AGV 与 Codex **均分承担、谁出图质量好用谁**（关键资产可双端同题出图对比择优）。`agy -p` 内置 `image-generator` 子代理（底层 `generate_image`，模型 `gemini-nano-banana-3`，无需 API Key），原始文件输出在 `~/.gemini/antigravity-cli/brain/<conversation_id>/*.jpg`（原生为 RGB JPEG；若刚需直出真透明 Alpha 通道免抠图可搭配 Codex `image_gen`）。遇瞬时 `503` 容量波动时让子代理自动重试 1 次即可。
-- **调用命令模板**（推荐用 `gemini-helium-high` 快速调度生图子代理，并加 `--disable-slash-commands` 避免无关技能干扰）：
-```bash
-cd "<项目根目录>"
-
-"$AGY_BIN" -p "$(cat <<'EOF'
-请直接调用你内置的 image-generator 子代理生成指定视觉素材（禁止用 Python/PIL/SVG 代码画图），生成后将图片复制到 <目标绝对路径>（若需 PNG 容器可用 sips -s format png 转换），核验文件尺寸后汇报原始生成路径与最终保存路径。
-素材要求：<在此填写具体视觉提示词与比例>
-EOF
-)" \
-  --model gemini-helium-high \
-  --mode auto \
-  --dangerously-skip-permissions \
-  --disable-slash-commands \
-  --output-format text | tee "$TASK_DIR/agy-imagegen.md"
-```
-
-### 3.5 续跑同一会话（保持上下文与模型锁定）
-```bash
-# 推荐：显式指定会话 ID 续跑（保持原 --model 锁定）
-"$AGY_BIN" --conversation "<CONVERSATION_ID>" \
-  --model gemini-4-carbon-high \
-  --mode plan \
-  -p "Codex 已按第 1 轮意见更新实现并自测通过，请复查最新 git diff，确认 P0/P1 是否全部闭环。"
-
-# 当前目录单任务也可使用 --continue (-c)
-# "$AGY_BIN" -c --model gemini-4-carbon-high --mode plan -p "..."
-```
-
----
-
-## 4. 安全边界与注意事项
-
-- **权限模式选择**：
-  - 方案设计／挑刺／只读审查：一律用 `--mode plan`。
-  - 授权修改指定模块代码：优先用 `--mode accept-edits` 或 `--mode auto`（纯后台无人值守需调用子代理或终端验证时，可在明确写清禁区的前提下配 `--dangerously-skip-permissions` 或 `--sandbox`）。
-- **跨目录读取**：需读取外部公共契约或相邻仓库时，追加 `--add-dir <path>`。
-- **严禁擅自提交 Git**：AGV 作为被调起方同样严禁执行 `git commit` / `push` / 删分支。
+### 3.3 原生内置生图（`image-generator` / Nano Banana 3，与 Codex 均分择优）
+- 生图任务在 AGV 与 Codex 之间**均分调用、谁出图质量好用谁**（批量生图前先向 Casper 确认数量与规格）。
+- 调用生图时传 `--model gemini-helium-high --mode auto --skip-permissions`（内置 `image-generator` 子代理原生输出 `.jpg` 至 `~/.gemini/antigravity-cli/brain/<conv_id>/`，提示词中要求复制到目标路径并汇报绝对路径）。

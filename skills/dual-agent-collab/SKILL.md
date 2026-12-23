@@ -20,13 +20,20 @@ description: Proactively use by DEFAULT (without waiting for the user to mention
 - **当前在 Antigravity / Cursor / Claude Code 中**：主控负责架构、规划、审阅与收口，通过 [references/codex-cli.md](references/codex-cli.md) 调用 **Codex CLI** 承担书写大头与反向挑刺（**禁止**套娃调 `agy -p`）。
 - **当前在 Codex 中**（检测到 `$CODEX_SESSION_ID` 或 Codex 运行时）：主控负责主力执行，通过 [references/agy-cli.md](references/agy-cli.md) 调用 **AGV (`agy`) CLI** 做架构设计、方案评审、快速辅助任务或交叉挑刺（**禁止**套娃调 `codex exec`）。
 
-### 3. 跨设备 CLI 自动探测（换电脑零配置）
-调用前先运行本 Skill 自带的探测脚本，自动定位真实二进制路径（不依赖用户手动配 `PATH`）：
+### 3. 统一会话锁、桌面项目归属与缓存命中执行器（必用）
+**严禁每轮裸调无 ID 的 CLI 命令另开新窗口**（会导致丢记忆、前缀缓存清零、且在对方软件里散落不可见）。所有跨端调用**统一走 `dual_session.py` 执行器**：
 ```bash
-CODEX_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh codex)"
-AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
+# AGV 调 Codex（自动挂入 Codex 桌面端对应项目、显示标题、锁死同一 Thread 吃满 ~99% 缓存）
+python3 ~/.agents/skills/dual-agent-collab/scripts/dual_session.py codex-turn ...
+
+# Codex 调 AGV（自动挂入 AGV 共享项目、常驻热服务、锁死同一 Conversation 吃满 ~85% 缓存）
+python3 ~/.agents/skills/dual-agent-collab/scripts/dual_session.py agy-turn ...
 ```
-若目标 CLI 未安装，立即如实告知缺失与官方安装方式，不静默假装已调用。
+- **持久化状态**：首轮自动将 `codex_thread_id` / `agy_conversation_id`、归属项目 ID、锁定模型与每轮缓存命中率落盘至 `<project-dir>/.tmp/dual-collab/<task-slug>/session.json`，后续所有轮次（方案挑刺 → 代码书写 → 审查返修 → 终验）**100% 在同一个 Session 内连续对话**。
+- **自动匹配／创建项目与软件内可见**：
+  - 若 Casper 指定了项目名（如“放到某某项目的会话里”），传 `--project-name "<项目名>"`；未指定则按 `--project-dir` 自动匹配已有项目，**若项目不存在则自动在对方软件中创建该项目**。
+  - **Codex 桌面端可见**：`codex-turn` 通过官方 `codex app-server` 创建 `source=vscode` 级交互会话并设置 `--title "[AGV协同] <任务标题>"`，直接在 **Codex 桌面端对应项目侧边栏**实时可见、可随时点开查看完整交流过程。
+  - **AGV 可视化可见**：`agy-turn` 自动匹配／创建 `~/.gemini/config/projects/` 共享项目、开启后台热服务 `agy server start` 并绑定 `--project`；Casper 可随时通过 `agy --hub`（本地 `http://127.0.0.1:4400` Web 界面，注意只在内置浏览器打开，禁调外置浏览器）或 `agy agentview` 按项目查看完整多轮对话。
 
 ---
 
@@ -74,7 +81,7 @@ AGY_BIN="$(bash ~/.agents/skills/dual-agent-collab/scripts/resolve-cli.sh agy)"
    - **均分与择优原则**：生图**不强制某一方占大头**，Codex（内置 `image_gen`）与 AGV（内置 `image-generator` / `gemini-nano-banana-3`）均可灵活均分调用，**谁出图质量好、质感更贴合当前需求就用谁**；关键主视觉／核心资产可让双端同题各出一版，肉眼对比挑刺后择优录用。
    - **格式互补提示**：需**原生真透明通道 RGBA PNG**（如免抠 UI 图标／精灵贴图）时 Codex `image_gen` 更省事；重光影构图、插画质感、海报／背景原画等场景两边均可出图择优（AGV 原生输出 `.jpg`，按需转格式或二次抠图）。
    - 任何生成的图片必须在回复与 `PLAN.md` 中登记最终绝对路径，并开图做视觉质量验收。
-4. **同任务续跑**：同一任务后续修改统一沿用 `codex exec resume <session_id>` 或 `agy --conversation <id>`，复用上下文与 Prompt Cache，避免重复探索仓库。
+4. **同任务单 Session 到底（严禁重开会话丢缓存）**：同一任务从方案挑刺、主力编码到返修验收，必须保持同一个 `--task <task-slug>` 调用 `dual_session.py`，脚本会自动续跑同一会话并锁死首轮模型／档位（实测第 2 轮起前缀缓存命中率 Codex ~99.8%、AGV ~85.2%），并在向 Casper 汇报时附上会话标题与缓存命中摘要。
 
 ### 阶段 3：互相验证与对抗挑刺（带轮次熔断）
 1. **交付必须带证据**：书写方交卷时必须列出「改动文件 + 实际执行的验证命令与输出」，不得只口头宣称完成。
