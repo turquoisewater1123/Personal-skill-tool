@@ -178,13 +178,23 @@ def ensure_codex_project(
     plist = client.call("project/list", {}).get("data", [])
     target_str = str(project_dir)
 
-    # 1. 若用户显式指定了项目名，优先按名称精确匹配
+    # 1. 若用户显式指定了项目名：存在则直接复用，不存在则按该名字新建独立项目（不被父目录吞并）
     if project_name:
         for p in plist:
             if p.get("name", "").strip().lower() == project_name.strip().lower():
                 return p["id"], p["name"]
+        created = client.call(
+            "project/create",
+            {
+                "idempotencyKey": f"dual-collab-proj-{project_name}-{abs(hash(target_str))}",
+                "name": project_name.strip(),
+                "roots": [{"path": target_str}],
+            },
+        )
+        proj = created.get("project", created)
+        return proj["id"], proj.get("name", project_name.strip())
 
-    # 2. 按目录前缀匹配最具体的已有项目根路径
+    # 2. 未显式指定项目名时，按目录前缀匹配最具体的已有项目根路径
     best_match: tuple[int, str, str] | None = None
     for p in plist:
         for r in p.get("roots", []):
@@ -224,6 +234,9 @@ def run_codex_turn(args: argparse.Namespace) -> int:
     project_dir = Path(args.project_dir).expanduser().resolve()
     session_file = project_dir / ".tmp" / "dual-collab" / args.task / "session.json"
     state = load_session_state(session_file)
+    if args.new_session and state.get("codex_thread_id"):
+        for k in ("codex_thread_id", "codex_turns", "codex_last_usage", "codex_effort", "codex_title"):
+            state.pop(k, None)
     codex_bin = resolve_binary("codex")
 
     client = CodexAppServerClient(codex_bin)
@@ -338,6 +351,23 @@ def ensure_agy_project(project_dir: Path, project_name: str | None) -> tuple[str
         for data in loaded:
             if data.get("name", "").strip().lower() == project_name.strip().lower():
                 return data["id"], data["name"]
+        # 用户显式指定了新项目名且尚不存在：直接新建该项目（不被父目录吞并）
+        new_id = str(uuid.uuid4())
+        clean_name = project_name.strip()
+        folder_uri = "file://" + urllib.parse.quote(target_str, safe="/:")
+        new_proj = {
+            "id": new_id,
+            "name": clean_name,
+            "projectResources": {"resources": [{"folderUri": folder_uri}]},
+            "permissionGrants": {"v2Migrated": True},
+            "settings": {},
+            "isWorkspaceOnly": False,
+        }
+        (projects_dir / f"{new_id}.json").write_text(
+            json.dumps(new_proj, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return new_id, clean_name
 
     best_match: tuple[int, str, str] | None = None
     for data in loaded:
@@ -397,6 +427,9 @@ def run_agy_turn(args: argparse.Namespace) -> int:
     project_dir = Path(args.project_dir).expanduser().resolve()
     session_file = project_dir / ".tmp" / "dual-collab" / args.task / "session.json"
     state = load_session_state(session_file)
+    if args.new_session and state.get("agy_conversation_id"):
+        for k in ("agy_conversation_id", "agy_turns", "agy_last_usage", "agy_model", "agy_title"):
+            state.pop(k, None)
     agy_bin = resolve_binary("agy")
     ensure_agy_server_running(agy_bin)
 
@@ -501,6 +534,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_codex.add_argument("--effort", default="max", choices=["max", "ultra"], help="首轮锁定的推理档位")
     p_codex.add_argument("--mode", default="write", choices=["read-only", "write"], help="本轮读写沙箱模式")
     p_codex.add_argument("--image", action="append", default=[], help="可选附加本地图片路径（可重复）")
+    p_codex.add_argument("--new-session", action="store_true", help="强制在该项目下新建全新 Codex 会话（不复用旧 Thread）")
     p_codex.add_argument("--out", default=None, help="将本轮最终回复落盘到指定 Markdown 文件")
 
     p_agy = sub.add_parser("agy-turn", help="在指定项目下创建或续聊 AGV 会话")
@@ -512,6 +546,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_agy.add_argument("--mode", default="plan", choices=["plan", "accept-edits", "auto"], help="本轮执行权限模式")
     p_agy.add_argument("--skip-permissions", action="store_true", help="无人值守调用内置子代理（如生图）时放行工具确认")
     p_agy.add_argument("--allow-from-agy", action="store_true", help="仅限人工显式自检时跳过防套娃开关")
+    p_agy.add_argument("--new-session", action="store_true", help="强制在该项目下新建全新 AGV 会话（不复用旧 Conversation）")
     p_agy.add_argument("--out", default=None, help="将本轮最终回复落盘到指定 Markdown 文件")
 
     return parser

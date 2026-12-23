@@ -30,8 +30,9 @@ python3 ~/.agents/skills/dual-agent-collab/scripts/dual_session.py codex-turn ..
 python3 ~/.agents/skills/dual-agent-collab/scripts/dual_session.py agy-turn ...
 ```
 - **持久化状态**：首轮自动将 `codex_thread_id` / `agy_conversation_id`、归属项目 ID、锁定模型与每轮缓存命中率落盘至 `<project-dir>/.tmp/dual-collab/<task-slug>/session.json`，后续所有轮次（方案挑刺 → 代码书写 → 审查返修 → 终验）**100% 在同一个 Session 内连续对话**。
-- **自动匹配／创建项目与软件内可见**：
-  - 若 Casper 指定了项目名（如“放到某某项目的会话里”），传 `--project-name "<项目名>"`；未指定则按 `--project-dir` 自动匹配已有项目，**若项目不存在则自动在对方软件中创建该项目**。
+- **自动匹配／新建项目与新建会话**：
+  - **新建或指定项目**：若 Casper 指定了项目名（如“在某某新项目里开个会话”），传 `--project-name "<项目名>"`——已存在则归入该项目，**不存在则直接在对方软件中新建该独立项目**（不会被外层父目录吞并）；未指定项目名但目录也未注册时，同样自动以目录名新建项目。
+  - **新建会话**：每个新 `--task <task-slug>` 首轮都会在目标项目下自动新建会话；若同一任务中途需要强制另开新会话（如阶段切换），传 `--new-session` 即可立即在该项目下新建全新会话。
   - **Codex 桌面端可见**：`codex-turn` 通过官方 `codex app-server` 创建 `source=vscode` 级交互会话并设置 `--title "[AGV协同] <任务标题>"`，直接在 **Codex 桌面端对应项目侧边栏**实时可见、可随时点开查看完整交流过程。
   - **AGV 可视化可见**：`agy-turn` 自动匹配／创建 `~/.gemini/config/projects/` 共享项目、开启后台热服务 `agy server start` 并绑定 `--project`；Casper 可随时通过 `agy --hub`（本地 `http://127.0.0.1:4400` Web 界面，注意只在内置浏览器打开，禁调外置浏览器）或 `agy agentview` 按项目查看完整多轮对话。
 
