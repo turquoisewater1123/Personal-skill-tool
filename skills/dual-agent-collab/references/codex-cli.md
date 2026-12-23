@@ -59,6 +59,7 @@ python3 "$SCRIPT" codex-turn \
 EOF
 ```
 
-## 3. 大里程碑换届（`--new-session`）
+## 3. 弃用旧 Codex 会话换新（`--new-session` / `--bind-id`）
 
-当同一 1:1 主会话连续对话超 15–20 轮明显过重、或进入全新大阶段时，先写 `.tmp/handoffs/` 简短交接摘要，再传 `--new-session`（脚本会自动将旧主会话归档收起，并在同项目下开启新一届 1:1 主会话）。
+- 当 Casper 说**“之前的 Codex 会话不用了，换个新 Codex 会话”**（或同一会话超 15–20 轮大里程碑换届）：加 `--new-session`（脚本自动把旧 Codex 会话 `thread/archive` 归档收起，在同项目下新建并换绑到全新 Codex 会话，同时允许重新选定 `max`/`ultra`）。
+- 当 Casper 指定改绑到某个已有 Codex 会话 ID：传 `--bind-id "<THREAD_ID>"`。

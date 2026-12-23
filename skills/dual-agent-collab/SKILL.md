@@ -32,6 +32,12 @@ description: Proactively use by DEFAULT (without waiting for the user to mention
 - **显式指定／跨项目直接跳转**：
   - 用户说“跳到那边的 XXX 项目里聊”：直接传 `--project-name "XXX"`（若对方已有该项目，脚本自动反查其绑定的本地文件夹跳过去；若对方还没有，配合 `--project-dir` 直接在对方新建该项目并绑定文件夹）；
   - 用户说“顺手打开那边窗口让我看”：在 `codex-turn` 追加 `--focus-app` 即可直接唤起 Codex 桌面软件定位到该项目。
+- **双向自动互认与随时弃旧换新（换会话 3 种方式）**：
+  - **双向互认**：Codex 调 `agy-turn` 时自动把自身 `$CODEX_THREAD_ID` 反向写入 `session.json`；AGV 调 `codex-turn` 时也自动把自身 `$ANTIGRAVITY_CONVERSATION_ID`（含桌面端实时 `transcript.jsonl` 路径）写入 `session.json`，两边双向认人不断片。
+  - **弃旧换新（例如“之前的 AGV 会话不用了，从这个 Codex 连一个新 AGV 会话”或反之）**：
+    1. **指令新建换绑（`--new-session`）**：传 `--new-session` 即可**保留本端当前会话不变**，彻底解绑/归档之前的对端旧会话，并在对端新建并绑定一个全新会话（同时自动解除旧模型锁，允许新会话重新选模型档位）；
+    2. **桌面手动开新窗自动换绑**：若 Casper 直接在桌面端关掉旧窗口、点 `+` 新开了一个窗口发起协作，脚本检测到新的 `$CODEX_THREAD_ID` 或 `$ANTIGRAVITY_CONVERSATION_ID` 后自动无感换绑到新窗口；
+    3. **指定已有会话 ID 改绑（`--bind-id <ID>`）**：若 Casper 指定连到某个现成会话 ID，传 `--bind-id <ID>` 一键改绑。
 
 ---
 

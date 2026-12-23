@@ -42,6 +42,10 @@ Codex 已按定稿方案完成代码实现并自测通过，请在同一上下�
 EOF
 ```
 
+### 2.3 弃用旧 AGV 会话、从当前 Codex 换绑到一个全新 AGV 会话（`--new-session` / `--bind-id`）
+- 当 Casper 说**“之前的 AGV 会话不用了，换一个新的 AGV 会话”**：直接加 `--new-session`（当前 Codex 会话保持不变，旧 AGV 会话及旧桌面日志引用自动解绑停用，立即新建并绑定全新 AGV 会话，且可自由选定新模型 ID）。
+- 当 Casper 指定连到某一个已有 AGV 会话 ID：传 `--bind-id "<CONVERSATION_ID>"`。
+
 ---
 
 ## 3. 独立盲测 / 跨模型快活（`--ephemeral`，跑完自动清理不留垃圾会话）

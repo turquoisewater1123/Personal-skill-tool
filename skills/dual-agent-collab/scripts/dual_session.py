@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""AGV ⇄ Codex 双脑协作统一 1:1 会话锁与盲测归档 CLI 主入口。
+"""AGV ⇄ Codex 双脑协作统一 1:1 会话锁、双向互认换绑与盲测归档 CLI 主入口。
 
 职责边界：
 - 项目发现、双向项目/文件夹自动镜像与 `codex app-server` RPC 客户端见同目录 `project_mirror.py`；
-- 本文件负责 1:1 `primary` 会话锁状态持久化、模型档位代码级锁定、多轮续聊与 `--ephemeral` 自动归档。
+- 本文件负责：
+  1. 1:1 `primary` 会话锁持久化（双向自动登记调用方自身 `$CODEX_THREAD_ID` 与 `$ANTIGRAVITY_CONVERSATION_ID`）；
+  2. 无感换绑与主动换会话：支持桌面新开窗口自动换绑、`--new-session` 弃旧换新（保留本端、仅重开对端新会话）、`--bind-id` 精准改绑指定会话；
+  3. 单会话模型与推理档位代码级锁定（换新会话时自动解锁允许重定档）及 `--ephemeral` 盲测自动归档。
 """
 
 from __future__ import annotations
@@ -58,8 +61,60 @@ def resolve_slot_name(args: argparse.Namespace) -> str:
     return (args.slot or args.task or "primary").strip()
 
 
+def record_agy_caller_identity(state: dict[str, Any]) -> None:
+    """当从 AGV（桌面端或 agy CLI）调用 Codex 时，反向登记/更新当前 AGV 会话身份与日志路径。"""
+    agv_cid = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+    if not agv_cid:
+        return
+
+    cli_db = Path.home() / ".gemini" / "antigravity-cli" / "conversations" / f"{agv_cid}.db"
+    desk_transcript = (
+        Path.home()
+        / ".gemini"
+        / "antigravity"
+        / "brain"
+        / agv_cid
+        / ".system_generated"
+        / "logs"
+        / "transcript.jsonl"
+    )
+
+    if cli_db.exists():
+        prev = state.get("agy_conversation_id")
+        if prev and prev != agv_cid:
+            sys.stderr.write(f"[REBIND] 检测到新 AGY CLI 会话，已从 {prev} 换绑至 {agv_cid}\n")
+            state.pop("agy_model", None)
+            state["agy_turns"] = 0
+        state["agy_conversation_id"] = agv_cid
+    else:
+        prev_desk = state.get("agv_desktop_conversation_id")
+        if prev_desk and prev_desk != agv_cid:
+            sys.stderr.write(f"[REBIND] 检测到新 AGV 桌面窗口，已从 {prev_desk} 换绑至 {agv_cid}\n")
+            state["previous_agv_desktop_conversation_id"] = prev_desk
+        state["agv_desktop_conversation_id"] = agv_cid
+        if desk_transcript.exists():
+            state["agv_desktop_transcript"] = str(desk_transcript)
+
+
+def record_codex_caller_identity(state: dict[str, Any]) -> None:
+    """当从 Codex 桌面端/CLI 调用 AGV 时，自动反向登记或无感换绑当前 `$CODEX_THREAD_ID`。"""
+    caller_tid = (
+        os.environ.get("CODEX_THREAD_ID", "").strip()
+        or os.environ.get("CODEX_SESSION_ID", "").strip()
+    )
+    if not caller_tid:
+        return
+    prev_tid = state.get("codex_thread_id")
+    if prev_tid and prev_tid != caller_tid:
+        sys.stderr.write(f"[REBIND] 检测到新 Codex 会话窗口，已从 {prev_tid} 换绑至 {caller_tid}\n")
+        state["previous_codex_thread_id"] = prev_tid
+        state.pop("codex_effort", None)
+        state["codex_turns"] = 0
+    state["codex_thread_id"] = caller_tid
+
+
 def run_codex_turn(args: argparse.Namespace) -> int:
-    """执行一轮 AGV -> Codex 调用（默认 1:1 主会话、双向项目镜像、临时盲测自动归档）。"""
+    """执行一轮 AGV -> Codex 调用（支持双向互认、弃旧换新 `--new-session` 与精准指派 `--bind-id`）。"""
     if os.environ.get("CODEX_SESSION_ID") or os.environ.get("CODEX_THREAD_ID"):
         raise RuntimeError("防套娃熔断：检测到当前已在 Codex 运行时内，严禁调用自身 CLI。")
     if args.effort not in ALLOWED_CODEX_EFFORTS:
@@ -80,19 +135,32 @@ def run_codex_turn(args: argparse.Namespace) -> int:
         session_file = project_dir / ".tmp" / "dual-collab" / slot / "session.json"
         state = {} if args.ephemeral else load_session_state(session_file)
 
-        if args.new_session and state.get("codex_thread_id"):
+        if not args.ephemeral:
+            record_agy_caller_identity(state)
+
+        if args.bind_id:
+            old_tid = state.get("codex_thread_id")
+            if old_tid and old_tid != args.bind_id:
+                state["previous_codex_thread_id"] = old_tid
+                state.pop("codex_effort", None)
+            state["codex_thread_id"] = args.bind_id.strip()
+            sys.stderr.write(f"[BIND] 已显式绑定至指定 Codex 会话: {state['codex_thread_id']}\n")
+        elif args.new_session and state.get("codex_thread_id"):
+            old_tid = state["codex_thread_id"]
             try:
-                client.call("thread/archive", {"threadId": state["codex_thread_id"]})
+                client.call("thread/archive", {"threadId": old_tid})
             except Exception:
                 pass
+            state["previous_codex_thread_id"] = old_tid
             for k in ("codex_thread_id", "codex_turns", "codex_last_usage", "codex_effort", "codex_title"):
                 state.pop(k, None)
+            sys.stderr.write(f"[SWITCH] 旧 Codex 会话 {old_tid} 已归档停用，即将新建并绑定新会话\n")
 
         thread_id = state.get("codex_thread_id")
         locked_effort = state.get("codex_effort") or args.effort
         if state.get("codex_effort") and state["codex_effort"] != args.effort:
             sys.stderr.write(
-                f"[LOCK] 单任务锁死档位生效：沿用首轮 {locked_effort}（忽略传入的 {args.effort}）\n"
+                f"[LOCK] 单会话锁死档位生效：沿用首轮 {locked_effort}（忽略传入的 {args.effort}）\n"
             )
 
         if not thread_id:
@@ -125,6 +193,10 @@ def run_codex_turn(args: argparse.Namespace) -> int:
             )
         else:
             client.call("thread/resume", {"threadId": thread_id})
+            state.setdefault("codex_project_id", proj_id)
+            state.setdefault("codex_project_name", proj_name)
+            state.setdefault("codex_model", ALLOWED_CODEX_MODEL)
+            state.setdefault("codex_effort", locked_effort)
             if args.title and args.title != state.get("codex_title"):
                 client.call("thread/name/set", {"threadId": thread_id, "name": args.title})
                 state["codex_title"] = args.title
@@ -198,7 +270,7 @@ def ensure_agy_server_running(agy_bin: str) -> None:
 
 
 def run_agy_turn(args: argparse.Namespace) -> int:
-    """执行一轮 Codex -> AGV 调用（默认 1:1 主会话、双向项目镜像、临时盲测完即清理/隔离）。"""
+    """执行一轮 Codex -> AGV 调用（支持自动记录调用方 Codex ID、弃旧换新 `--new-session` 与 `--bind-id`）。"""
     if os.environ.get("ANTIGRAVITY_AGENT") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID"):
         if not args.allow_from_agy:
             raise RuntimeError("防套娃熔断：检测到当前已在 Antigravity 运行时内，严禁常规套娃调用 agy。")
@@ -219,20 +291,52 @@ def run_agy_turn(args: argparse.Namespace) -> int:
     session_file = project_dir / ".tmp" / "dual-collab" / slot / "session.json"
     state = {} if args.ephemeral else load_session_state(session_file)
 
-    if args.new_session and state.get("agy_conversation_id"):
-        for k in ("agy_conversation_id", "agy_turns", "agy_last_usage", "agy_model", "agy_title"):
+    if not args.ephemeral:
+        record_codex_caller_identity(state)
+
+    if args.bind_id:
+        old_cid = state.get("agy_conversation_id")
+        if old_cid and old_cid != args.bind_id:
+            state["previous_agy_conversation_id"] = old_cid
+            state.pop("agy_model", None)
+        state["agy_conversation_id"] = args.bind_id.strip()
+        sys.stderr.write(f"[BIND] 已显式绑定至指定 AGV 会话: {state['agy_conversation_id']}\n")
+    elif args.new_session:
+        old_cid = state.get("agy_conversation_id")
+        if old_cid:
+            state["previous_agy_conversation_id"] = old_cid
+            sys.stderr.write(f"[SWITCH] 旧 AGV 会话 {old_cid} 已停用解绑，即将新建并绑定全新 AGV 会话\n")
+        # 彻底切断旧 AGV 会话（含旧桌面会话日志引用），让新 AGV 会话干净起步并允许重新选定模型
+        for k in (
+            "agy_conversation_id",
+            "agy_turns",
+            "agy_last_usage",
+            "agy_model",
+            "agy_title",
+            "agv_desktop_conversation_id",
+            "agv_desktop_transcript",
+        ):
             state.pop(k, None)
 
     conv_id = state.get("agy_conversation_id")
     locked_model = state.get("agy_model") or args.model
     if state.get("agy_model") and state["agy_model"] != args.model:
         sys.stderr.write(
-            f"[LOCK] 单任务锁死 AGV 模型生效：沿用首轮 {locked_model}（忽略传入的 {args.model}）\n"
+            f"[LOCK] 单会话锁死 AGV 模型生效：沿用首轮 {locked_model}（忽略传入的 {args.model}）\n"
         )
 
     default_tag = "[Codex盲测/临时]" if args.ephemeral else "[Codex协同]"
     title = state.get("agy_title") or args.title or f"{default_tag} {proj_name}"
-    effective_prompt = f"{title}\n\n{prompt}" if not conv_id else prompt
+    if not conv_id:
+        desk_log = state.get("agv_desktop_transcript")
+        log_hint = (
+            f"\n[关联 AGV 桌面主会话日志参考（按需只读末尾上下文）：{desk_log}]"
+            if (desk_log and not args.ephemeral)
+            else ""
+        )
+        effective_prompt = f"{title}{log_hint}\n\n{prompt}"
+    else:
+        effective_prompt = prompt
 
     cmd = [
         agy_bin,
@@ -315,38 +419,35 @@ def run_agy_turn(args: argparse.Namespace) -> int:
 
 
 def add_common_session_args(p: argparse.ArgumentParser) -> None:
-    """为子命令挂载统一的跨项目跳转、1:1 主槽位与临时盲测开关。"""
-    p.add_argument(
-        "--project-dir",
-        default=None,
-        help="项目本地文件夹路径（若仅指定 --project-name 跳往已有项目，可省略并自动反查该项目绑定路径）",
-    )
-    p.add_argument("--project-name", default=None, help="显式指定目标项目名（已有则直接跳过去，不存在则新建并绑定文件夹）")
-    p.add_argument("--slot", default=None, help="会话槽位（默认省略即固定为 primary，维持全项目 1:1 唯一主搭档会话）")
-    p.add_argument("--task", default=None, help="兼容旧参数（未指定 --slot 时回退，日常请保持默认 primary）")
+    """为子命令挂载统一的跨项目跳转、双向换绑与临时盲测开关。"""
+    p.add_argument("--project-dir", default=None, help="项目本地文件夹路径（仅传 --project-name 跳已有项目时可省略）")
+    p.add_argument("--project-name", default=None, help="显式指定目标项目名（已有则跳过去，不存在则新建并绑文件夹）")
+    p.add_argument("--slot", default=None, help="会话槽位（默认省略即固定为 primary 1:1 唯一主会话）")
+    p.add_argument("--task", default=None, help="兼容旧参数（日常请省略以保持 primary 1:1 主会话）")
     p.add_argument("--title", default=None, help="桌面侧栏可见会话标题")
-    p.add_argument("--new-session", action="store_true", help="大里程碑切换时归档旧主会话并在该项目下新建主会话")
     p.add_argument(
-        "--ephemeral",
+        "--new-session",
         action="store_true",
-        help="一次性临时会话（仅限独立盲测/跨模型快活/双线并行，跑完自动归档清理不占侧边栏）",
+        help="弃用之前的对端会话，保留本端不变，在对端新建并换绑一个全新会话（同时允许重新选模型档位）",
     )
+    p.add_argument("--bind-id", default=None, help="显式改绑到指定的已有对端会话 ID（Thread ID 或 Conversation ID）")
+    p.add_argument("--ephemeral", action="store_true", help="一次性临时会话（盲测/跨模型快活/双线并行，完即归档）")
     p.add_argument("--out", default=None, help="将本轮最终回复落盘到指定 Markdown 文件")
 
 
 def build_parser() -> argparse.ArgumentParser:
     """构建命令行参数解析器。"""
-    parser = argparse.ArgumentParser(description="AGV ⇄ Codex 1:1 持久会话、双向项目镜像与盲测归档执行器")
+    parser = argparse.ArgumentParser(description="AGV ⇄ Codex 1:1 持久会话、双向互认换绑与盲测归档执行器")
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
-    p_codex = sub.add_parser("codex-turn", help="在目标项目下创建或续聊 1:1 Codex 桌面可见会话")
+    p_codex = sub.add_parser("codex-turn", help="在目标项目下创建、续聊或换绑 1:1 Codex 桌面可见会话")
     add_common_session_args(p_codex)
     p_codex.add_argument("--effort", default="max", choices=["max", "ultra"], help="首轮锁定的推理档位")
     p_codex.add_argument("--mode", default="write", choices=["read-only", "write"], help="本轮读写沙箱模式")
     p_codex.add_argument("--image", action="append", default=[], help="可选附加本地图片路径（可重复）")
     p_codex.add_argument("--focus-app", action="store_true", help="顺手唤起 Codex 桌面软件并定位到目标项目目录")
 
-    p_agy = sub.add_parser("agy-turn", help="在目标项目下创建或续聊 1:1 AGV 会话")
+    p_agy = sub.add_parser("agy-turn", help="在目标项目下创建、续聊或换绑 1:1 AGV 会话")
     add_common_session_args(p_agy)
     p_agy.add_argument("--model", required=True, choices=sorted(ALLOWED_AGY_MODELS), help="首轮锁定的 AGV 模型 ID")
     p_agy.add_argument("--mode", default="plan", choices=["plan", "accept-edits", "auto"], help="本轮执行权限模式")
