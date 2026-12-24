@@ -1,6 +1,6 @@
 ---
 name: novel-manju-studio
-description: Use when creating, structuring, writing, storyboarding, or auditing a dual-track Novel + AI Manju (short anime video) cross-media IP project, including canon locking, pure-reader clarity, de-AI prose, unified 3A cinema assets, causal single-event storytelling, last-frame chaining (Action-Delta), AI-native in-scene visuals, and independent review.
+description: 小说与 AI 漫剧双线总控，涵盖设定锁定、改编、分镜、视觉资产与独立审片。在漫剧开拍、继续下一镜、Flow Extend、指定首帧、转场、补拍、重剪和交片前核对角色定稿、运镜与接缝。
 ---
 
 # Novel + AI Manju Cross-Media Studio（小说与 AI 漫剧双轨总控规范）
@@ -22,22 +22,24 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
    - 写任何单集／单幕漫剧剧本前，**必须自动**读取 `short-drama-write`（`script-craft.md`、`dialogue-craft.md`）、`muse-video`（`roles/writer.md`、`roles/sound-designer.md`、`compilers/google-flow-veo.md`）与本 Skill 的 [cinema-transitions-and-director-craft.md](references/cinema-transitions-and-director-craft.md)，落盘标准剧本并**真实运行 `python3 ~/.agents/skills/short-drama-write/scripts/duration_estimate.py` 通过 0 格式报错校验**；
    - **核心角色首秀运镜＋转场硬门禁**：每个重要角色首次出场**严禁平庸中景干走进画**，必须按 `cinema-transitions-and-director-craft.md` 第三节显式设计专属运镜语言与张力揭示（如高定女领导低机位露趾丝袜高跟→仰拍上摇身材曲线→冷眸定格），且每个换场与高潮衔接必须明确绑定 `#1–#12` 电影转场技法（严禁全片只会硬切）；
    - 拍每场戏前必先按 `novel-staging` 锁定空间与 180° 轴线，再读 `visual-video-director/references/`（`dramaturgy.md`、`universal-rules.md`、`veo.md`、`retention.md`），并用 **0 积分 2K `Nano Banana 3` 首帧**先锁关键场景与画内中文 UI！
-3. **默认「真实尾帧压首帧接力（Last-Frame Chaining + Action-Delta）」**：
-   - **相邻镜头绝不各自独立新对话硬切重启！**
-   - 拍完第 $N$ 段 8 秒视频 → 用 `scripts/extract_last_frame.py` 抽取**真实最后一帧 1080p 无损图**上传 Flow，作为第 $N+1$ 段的起始参考图；
-   - 第 $N+1$ 段 Prompt 严格采用 **State-Preservation / Action-Delta** 结构：**`[继承上一帧完整人物姿态/表情/光影/空间] + [镜头自然过渡] + [仅描述变化的动作增量 Action-Delta]`**，并划分 **🔒 `STRICT LOCKS`（硬枷锁：原脸、穿搭、固定 1.2cm 菱形芯片 `LOCK-PROP-CHIP`、闭嘴心声零口型、主角近麦无空旷回声）** 与 **🕊️ `CREATIVE FREEDOM`（放权运镜微调、群演反应与台词自然停顿顿挫）**。
+3. **逐镜连戏（首次、续拍、补拍、重抽、重剪、换端均执行）**
+   - **续拍**：以实际剪辑出点最后保留帧为准。连续动作优先 `Extend`，逐镜比对真实尾帧。原生续接跳位、需指定开场时，保存末帧，切到 `Frames` 的 `Start` 明确绑定并核对槽位。参考素材不等同指定首帧。全息奇观不绑 `End`。有意切景写清动机、轴线和动作匹配点。
+   - **人物与场景**：先列本镜所有出镜人物及场景定稿，再对照当前输入区实际附图逐一核对版本、用途与槽位。历史卡不算。遇槽位限制，先核实能否用已确认的同框定稿或首帧覆盖，逐项注明并查画面。缺失、错版或不能确认就停。
+   - **运镜**：提示词按「起始构图 → 运动路径 → 结束构图」写，先接姿态、目光、光影和动作，再写增量与台词归属。镜头换成过肩时须交代如何移过去。严禁开头瞬间改站位、反轴、跳景别。沿用 STRICT LOCKS（原脸、穿搭、该角色规定的 1.2cm 菱形芯片 LOCK-PROP-CHIP、闭嘴心声、近麦干声、空间与物理连续性）与 CREATIVE FREEDOM（运镜微调、群演反应和自然停顿）两个分区。
+   - **验收**：原生接缝和实际剪点分别取前后各 1 秒，按真实帧时序逐帧看，再原速连看直听。核脸、站位与轴线、视线和双手、道具、光影、口型和说话人、环境音。六格图仅初筛。首镜无接缝则查首尾。发现跳变先定位是底片还是剪辑造成，未修复并复验不得接拍、交片或自行扣点重抽。
+   - **执行**：按 [逐镜检查说明](references/continuity.md) 运行 `scripts/continuity.py`。开拍前报镜号、方式、挂图实核、运动与 READY。拍后报帧区间、观察结论和 PASS 或 BLOCK。AGV 与 Codex 换端读同一记录。缺证不许改口称通过，也不得换目录跳过。检查不代替用户授权。
 4. **画面视觉与字体样式 100% 由 AI 原生生成＋字体样式母图锁（`LOCK-UI-TYPOGRAPHY`）**：
    - 开机建资产库时，必须与角色／场景母图同步生成 **2 张「原生字体与出场介绍样式参考母图」（0 积分 `Nano Banana 3` 2K）**：① **场景时空介绍样式母图**（电影级无框冷白细线＋空气景深排版）；② **人物出场名牌样式母图**（悬浮空间景深的高定字体＋微光引导线）。
    - 凡涉及新场景切入或核心角色首次出场时，**直接把对应字体样式母图挂作视频参考图（Style Reference）**，让视频模型按全剧统一的高级字体与光影样式原生生成开场字、窗口标牌、人物出场名牌与全息报价（`¥300`）；**彻底废弃 FFmpeg 后期往画面糊黑底方块字卡／铭牌**！后期仅做音频混音、`-16 LUFS` 标准化与按需无框底边字幕。
 5. **从 `00:00` 严格顺序连拍 ＋ 6 项硬核逐帧自检（带穿帮严禁交片！）＋ 云端随手清回收站**：
-   - 严格按剧情时间轴从 `00:00` 逐段向后拍；每条出片必须由 AI **先自主完成 6 项硬核逐帧＋直听尸检**，**命中任何一项当场移入 Flow 回收站自废重拍，严禁带着已知穿帮甩给用户抓虫**：
+   - 严格按剧情时间轴从 `00:00` 逐段向后拍；每条出片必须由 AI **先自主完成 6 项硬核逐帧＋直听尸检**，**命中任何一项先标记 BLOCK，保留原件和证据，按本轮授权修复并复验**：
      1. **空间物理站位**：玻璃隔断／门窗内外是否严格隔离（如工作人员在窗内、顾客在窗外，严禁两人钻到玻璃同一侧）？
      2. **芯片数量与归属**：有贴片角色是否仅右颈 1 枚固定 1.2cm 菱形芯片（严禁左右颈双芯片，也严禁该戴芯片的人漏掉芯片）？
      3. **道具守恒与状态推进**：撕掉的膏药是否彻底消失不复原？台面物件（如保温杯）是否保持唯一不凭空多出一个？
      4. **穿搭连戏锁**：单手露指手套／光腕旧银表／围裙毛巾等是否全程一致？
      5. **声音与口型**：旁白／心声是否 100% 无真人张嘴穿帮？对白是否近麦清晰无空旷回声？
      6. **画内原生文字**：字样是否清晰无乱码且符合全剧字体样式母图？
-6. **交付路径铁律 ＋ 内置浏览器展示 ＋ 手机审片台自动更新清旧片**：凡涉及让用户找文件、看图、看片、下载或上传，必须直接贴出可一键复制的**完整本机绝对路径**与目标页面链接；每合成完新版成片并自检通过后，**自动同步更新私有手机审片台并删除远端及本地已被替代的历史旧视频**，同时在内置浏览器里打开展示（**严禁调用 `open` 拉起外置系统浏览器**）。
+6. **交付路径铁律 ＋ 内置浏览器展示 ＋ 手机审片台自动更新清旧片**：凡涉及让用户找文件、看图、看片、下载或上传，必须直接贴出可一键复制的**完整本机绝对路径**与目标页面链接；每合成完新版成片并通过实际剪点复验后，**按本轮授权更新手机审片台，清理另核对授权、备份与引用**，同时在内置浏览器里打开展示（**严禁调用 `open` 拉起外置系统浏览器**）。
 7. **每日雷达知识库自动吸收与漫剧工具自主安全合并（已获长期授权）**：每次启动漫剧制作前，**必须自动读取 [references/daily-radar-knowledge.md](references/daily-radar-knowledge.md)**；每日 10:00 本窗口巡检发现的高价值漫剧纯知识与**通过 `dependency-guard` 安全审计且适配本机环境的轻量开源工具／Skill 精华**，可直接自主吸收合并或安装至项目隔离 `.venv` 并完成 `sync.sh` 全端同步，无需逐次打断用户授权（不盲装无宿主软件支撑或重型垃圾依赖）。
 
 ---
@@ -67,10 +69,10 @@ description: Use when creating, structuring, writing, storyboarding, or auditing
 2. **资产与连戏锁（`short-drama-assets`）**：锁定人物原脸/穿搭、单手套、固定 1.2cm 菱形颈侧芯片（`LOCK-PROP-CHIP`）及高频场景 2K 母图；所有人物参考优先选全身/七分身/中景（避开纯大头特写触发 Flow 名人拦截）。
 3. **导演化尾帧接力拍摄（`visual-video-director` + Last-Frame Chaining）**：
    - 先读 `dramaturgy.md` + `universal-rules.md` + `veo.md` + `retention.md`；
-   - 第 1 段走 Flow `/video`（`Omni 1.2 Flash` · `16:9` · `8s` · `x1` · 24 点，免费 1080p），AI 原生生成画内开场氛围字/窗口标牌/全息屏 UI；
-   - 拍完立刻抽第 1 段真实最后一帧上传 Flow，作为第 2 段首帧参考图，用 **Action-Delta** 写法无缝续演下一拍，依次串行推进；
+   - 机型、画幅、每段时长和价格按本次授权及当前模式的实际面板核对，8 秒只作示例。
+   - 每段按上文「逐镜连戏」核验真实出点。用首帧接力时优先在 Flow 保存准确帧，原生延续同样必须核对接缝。
    - 声音：心声必须 100% 闭嘴零口型＋近麦干声；对白按 `≤ 3.2 汉字/秒` 控字，主角对白锁定近麦实心电影演员质感（严禁加空旷大厅回声）；单条关随机配乐（`NO background music`），保留真实原生拟音，成片音频后期按需铺免费商用 BGM（`PeriTune`/`White Bat Audio`）或 AI Studio `Lyria 4` 自生成原曲，但**绝不往画面上贴任何后期黑框贴纸**。
-4. **独立复审与云端卫生（`short-drama-review`）**：每完成 1 组 24–30 秒闭环，对照因果链、6 格抽帧图与 MP3 直听音频做严格核查；全部过关后随手清理 Flow 淘汰废片进回收站，更新本地 `测试记录/` 与项目仓库。
+4. **独立复审与云端卫生（`short-drama-review`）**：每完成 1 组 24–30 秒闭环，对照因果链、逐帧接缝证据与原声做严格核查，按授权处理废片并更新本地 `测试记录/` 与项目仓库。
 
 ---
 
