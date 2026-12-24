@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-23*  
+*最后更新：2026-12-24*
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -61,7 +61,7 @@
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 
-## 五、开源或外部引入 Skill（30 个现役）
+## 五、开源或外部引入 Skill（128 个现役）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -92,7 +92,123 @@
 | 25 | `short-drama-assets` | 短剧人物、造型、固定高频场景、道具、声线与 `LOCK-...` 跨场连戏锁拆解 | 固定场景库建档、角色声线与跨场连戏锁 | `skills/short-drama-assets` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，6 文件） |
 | 26 | `short-drama-write` | 短剧与漫剧单集可拍摄因果剧本写作（全网盲评第一：短台词、动作外化、情绪落物件、因果不跳步） | 编写/重构单集短剧因果剧本、对白润色与场次衔接 | `skills/short-drama-write` | 全端实体同步；2026-12-20 引入 `zenstory-ai/drama-skills`（MIT，8 文件），替代已淘汰的 `short-drama-storyboard`/`video-prompts`/`edit` |
 | 27 | `short-drama-review` | 短剧上下游连戏审查、缩略图批量横排查穿帮与六档返工分流 | 审分镜/素材/成片切点与穿帮归因 | `skills/short-drama-review` | 全端实体同步；2026-12-13 原包引入 `zenstory-ai/drama-skills`（MIT，9 文件） |
+| 28 | `novel-staging` | AI 短剧/漫剧开场物理空间站位（先认场景图→俯视平面排位→锁清玻璃/门窗内外与朝向→防人物钻同侧穿帮） | 拍片前锁死空间站位、群戏与隔断内外站位 | `skills/novel-staging` | 全端实体同步；2026-12-20 引入 `eternityspring/shuohao-skills`（★7.7k，Apache-2.0） |
+| 29 | `muse-video` | 六角色虚拟剧组引擎（导演/编剧/摄影/美术/VFX/声音＋38 标杆大片技法库＋Google Flow Veo 专编译适配＋参考图优先级法则） | 电影级策划、分镜、转场技法、Google Flow Veo 编译与多参考图治理 | `skills/muse-video` | 全端实体同步；2026-12-20 引入 `LuoJiangYong/muse-video-skill`（★463，MIT） |
 | 30 | `visual-video-director` | AI 电影导演与编剧视频提示词规范（含 `dramaturgy`/`retention`/`veo`/`kling`/`seedance` 全套 14 份原件） | 电影级运镜调度、留存审计与 Veo/Omni 提示词 | `skills/visual-video-director` | 全端实体同步；2026-12-13 原包引入 `smixs/visual-skills/video`（CC-BY-4.0，14 文件，仅改目录/frontmatter 名防冲突） |
+
+### 游戏开发技能库（82 项专业技能和 1 个路由）
+
+引自 [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be)，3.1.0，Apache-2.0。保留全部专业技能、脚本与参考资料。路由补充中文提示和 `skills/router/references/zh-CN.md`，上游许可和署名保存在 `skills/router/`。
+
+| # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
+| --- | --- | --- | --- | --- | --- |
+| 31 | `router` | 按引擎、玩法和当前意图选技能 | 游戏场景中的模糊描述或跨领域需求 | `skills/router` | 全端实体同步，游戏开发 3.1.0，按全局游戏条款自动定位，补中文索引与长局检查表 |
+| 32 | `game-loop` | 制作完整可玩版本并迭代 | 从点子做到能玩，或反复试玩后改进 | `skills/game-loop` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 33 | `prototype-fast` | 快速验证单个玩法假设 | 只验证一个机制是否值得继续 | `skills/prototype-fast` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 34 | `game-jam` | 限时开发与范围取舍 | 参加 Game Jam，按截止时间裁剪功能 | `skills/game-jam` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 35 | `game-docs` | 同步游戏设计文档 | 整理 GDD、功能索引或单项规格 | `skills/game-docs` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 36 | `steam-publish` | 准备 SteamPipe 构建与发布 | 配置 Depot、测试分支或核对上架步骤 | `skills/steam-publish` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 37 | `itch-publish` | 准备 itch.io 构建与发布 | 检查 butler 渠道、网页包或更新流程 | `skills/itch-publish` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 38 | `web-game-playtest` | 在浏览器里实操与断言 | 验证点击、拖动、长按、重开或触屏输入 | `skills/web-game-playtest` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 39 | `game-feel` | 调整动作的反馈强度与时间 | 命中太轻、跳跃落地发飘、震屏太猛 | `skills/game-feel` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 40 | `game-visuals` | 把氛围需求转为渲染方案 | 需要湿润反光、空气微粒或场景光影 | `skills/game-visuals` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 41 | `create-game-assets` | 制作和验收成组美术素材 | 一套角色、图标、贴图要统一尺寸和风格 | `skills/create-game-assets` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 42 | `game-ui-ux` | 设计可读、可操作的游戏界面 | HUD 挡视线、按键难点、手柄焦点混乱 | `skills/game-ui-ux` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 43 | `level-design` | 调整关卡教学、节奏和可达性 | 玩家卡关、路线难读或可能遇到死局 | `skills/level-design` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 44 | `physics-tuning` | 调校固定步长和连续碰撞 | 高速穿墙、帧率改变运动结果或碰撞抖动 | `skills/physics-tuning` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 45 | `performance-optimization` | 测量帧耗时并定位瓶颈 | 掉帧、内存回收尖峰、首个特效卡顿 | `skills/performance-optimization` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 46 | `camera-systems` | 设计跟随镜头和边界 | 镜头追不上、转向突兀或需要分屏 | `skills/camera-systems` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 47 | `input-systems` | 配置动作映射与输入缓冲 | 按键漏响应、摇杆漂移、改键冲突 | `skills/input-systems` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 48 | `save-systems` | 管理存档版本和故障恢复 | 扩关迁档、坏档恢复、自动保存或多槽位 | `skills/save-systems` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 49 | `audio-design` | 设计混音、动态音量与音效层级 | 对白被背景声盖住、连续命中声音重复 | `skills/audio-design` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 50 | `shader-programming` | 编写和调试着色器 | 实现溶解、描边、边缘光或后处理 | `skills/shader-programming` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 51 | `procedural-gen` | 用种子生成可复现的内容 | 随机关卡、地牢、地形、掉落表需要复现 | `skills/procedural-gen` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 52 | `game-ai` | 选择 NPC 决策和移动方式 | 敌人感知、追击、寻路或状态机选型 | `skills/game-ai` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 53 | `ai-behavior-trees-utility-ai` | 实现行为树与效用评分 | 黑板、反应式节点或多个动作按分数竞争 | `skills/ai-behavior-trees-utility-ai` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 54 | `dialogue-systems` | 实现对话分支和变量 | 对话选项、条件、Ink、Yarn 或本地化 ID | `skills/dialogue-systems` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 55 | `platformer` | 平台跳跃与容错 | 跳不稳、离开平台仍想起跳、调整下落速度 | `skills/platformer` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 56 | `roguelike` | 组织逐局挑战与成长 | 随机种子、局内重开、局外继承或每日挑战 | `skills/roguelike` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 57 | `rpg` | 搭建角色、战斗和任务数值 | 属性叠加、等级、伤害公式或装备成长 | `skills/rpg` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 58 | `fps-shooter` | 调校射击与命中 | 弹道、命中判定、击杀时间、后坐力 | `skills/fps-shooter` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 59 | `tower-defense` | 设计塔防波次与经济 | 敌人强度突然超出造塔预算、选敌不合理 | `skills/tower-defense` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 60 | `card-game` | 实现卡牌数据和效果结算 | 洗牌、牌堆流转、连锁触发与构筑 | `skills/card-game` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 61 | `visual-novel` | 组织视觉小说的叙事流程 | 多结局、回溯、已读快进或任意存档 | `skills/visual-novel` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 62 | `survival-crafting` | 设计生存与制作循环 | 采集、配方、科技树、饥饿和基地建设 | `skills/survival-crafting` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 63 | `puzzle` | 设计离散棋盘和求解器 | 三消、推箱子、唯一解校验或精确撤销 | `skills/puzzle` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 64 | `godot-gdscript` | Godot 脚本与类型 | GDScript 类型推断、导出变量、协程或迁移 | `skills/godot-gdscript` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 65 | `godot-nodes-scenes` | Godot 节点与场景生命周期 | 实例化场景、节点失效、自动加载或资源路径 | `skills/godot-nodes-scenes` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 66 | `godot-signals-groups` | Godot 信号与分组 | 信号重复触发、事件连接或组广播 | `skills/godot-signals-groups` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 67 | `godot-2d-movement` | Godot 二维角色移动 | 角色在斜坡、地面或单向平台上异常 | `skills/godot-2d-movement` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 68 | `godot-tilemap` | Godot 地图绘制与地形 | TileMapLayer、自动拼接或瓦片坐标 | `skills/godot-tilemap` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 69 | `godot-physics` | Godot 物理与检测 | 碰撞层、刚体、Area2D 信号或射线异常 | `skills/godot-physics` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 70 | `godot-ui-control` | Godot 控件与布局 | Control 锚点、主题、焦点或点击被拦截 | `skills/godot-ui-control` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 71 | `godot-animation` | Godot 动画播放与混合 | 动画状态过渡、混合树或 Tween | `skills/godot-animation` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 72 | `godot-shaders` | Godot 着色器与材质参数 | 引擎着色语言、空间材质或画布特效 | `skills/godot-shaders` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 73 | `godot-3d-essentials` | Godot 三维场景基础 | 搭建 3D 相机、光照、空间节点和模型 | `skills/godot-3d-essentials` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 74 | `godot-resources` | Godot 资源管理 | 自定义资源、实例间误共享或加载问题 | `skills/godot-resources` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 75 | `godot-audio` | Godot 播放器与音频总线 | 无声音、总线设置、空间音频或多音播放 | `skills/godot-audio` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 76 | `godot-multiplayer` | Godot 多人同步 | RPC、联机生成、权限或状态复制 | `skills/godot-multiplayer` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 77 | `godot-export` | 导出 Godot 游戏 | 导出预设、模板和平台构建故障 | `skills/godot-export` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 78 | `godot-csharp` | Godot 的 C# 开发 | 处理 .NET 构建、类型互通或脚本绑定 | `skills/godot-csharp` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 79 | `godot-gdscript-headless-testing` | Godot 无界面自动验证 | 在命令行执行 GDScript 回归和退出码断言 | `skills/godot-gdscript-headless-testing` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 80 | `unity-csharp-scripting` | Unity 组件与 C# 生命周期 | 脚本初始化、协程、组件引用或编译失败 | `skills/unity-csharp-scripting` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 81 | `unity-input-system` | Unity 输入系统 | Input Actions、设备方案或玩家输入绑定 | `skills/unity-input-system` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 82 | `unity-physics` | Unity 物理系统 | 刚体、碰撞器、触发器或分层检测异常 | `skills/unity-physics` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 83 | `unity-animation` | Unity 动画状态和混合 | Animator、混合树、动画过渡或根运动 | `skills/unity-animation` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 84 | `unity-scriptableobjects` | Unity 数据资产 | 用 ScriptableObject 组织物品或技能配置 | `skills/unity-scriptableobjects` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 85 | `unity-tilemap-2d` | Unity 二维瓦片地图 | Tile Palette、规则瓦片或复合碰撞体 | `skills/unity-tilemap-2d` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 86 | `unity-navmesh` | Unity 寻路网格 | 烘焙导航、动态障碍、跨越链接或更新路径 | `skills/unity-navmesh` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 87 | `unity-build-pipeline` | Unity 构建流程 | 脚本构建、IL2CPP、资源寻址或代码裁剪 | `skills/unity-build-pipeline` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 88 | `unity-build-size` | Unity 包体分析 | 从构建报告定位贴图、音频和平台体积问题 | `skills/unity-build-size` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 89 | `unreal-blueprints` | 虚幻引擎蓝图 | 事件图、接口、类型转换或事件分发 | `skills/unreal-blueprints` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 90 | `unreal-cpp-gameplay` | 虚幻引擎 C++ 玩法框架 | 反射宏、对象引用、角色框架或编译 | `skills/unreal-cpp-gameplay` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 91 | `unreal-enhanced-input` | 虚幻引擎增强输入 | 动作、映射上下文和触发事件绑定 | `skills/unreal-enhanced-input` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 92 | `unreal-behavior-trees` | 虚幻引擎 AI 决策 | 行为树、黑板、EQS 或 StateTree | `skills/unreal-behavior-trees` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 93 | `unreal-niagara` | 虚幻引擎粒子特效 | Niagara 发射器、参数、包围盒或模拟 | `skills/unreal-niagara` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 94 | `unreal-packaging` | 虚幻引擎打包 | 定位 Cook、UAT、Pak 或 IoStore 故障 | `skills/unreal-packaging` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 95 | `ebitengine-game` | Go 与 Ebitengine 二维游戏 | 输入、缩放、资源、桌面或 WASM 构建 | `skills/ebitengine-game` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 96 | `phaser-core` | Phaser 游戏场景与启动 | 场景生命周期、加载器、配置或版本迁移 | `skills/phaser-core` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 97 | `phaser-arcade-physics` | Phaser 街机物理 | 碰撞与重叠、重力、速度、弹丸对象池 | `skills/phaser-arcade-physics` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 98 | `pixijs-rendering` | PixiJS 渲染和交互 | 精灵、容器、资源加载、指针拖动或升级 | `skills/pixijs-rendering` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 99 | `threejs-scene-setup` | Three.js 场景初始化 | 搭建渲染器、相机、渲染循环和窗口适配 | `skills/threejs-scene-setup` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 100 | `threejs-gltf-loading` | Three.js 模型与骨骼动画 | GLB 加载、贴图压缩、动画混合或克隆 | `skills/threejs-gltf-loading` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 101 | `threejs-materials-lighting` | Three.js 材质与光照 | 金属质感、阴影、HDR 环境和色调映射 | `skills/threejs-materials-lighting` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 102 | `bevy-ecs` | Rust 与 Bevy 实体组件系统 | 查询、调度、状态切换或无界面验证 | `skills/bevy-ecs` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 103 | `pygame-core` | Python 与 pygame-ce 游戏循环 | 事件、渲染、矩形碰撞和精灵组 | `skills/pygame-core` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 104 | `love2d-core` | Lua 与 LÖVE 游戏框架 | 回调、像素缩放、时间步或文件保存 | `skills/love2d-core` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 105 | `defold-core` | Defold 场景与对象 | 消息、工厂、输入焦点、场景切换或 Bob 构建 | `skills/defold-core` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 106 | `roblox-luau` | Roblox 脚本开发 | Luau 类型、服务、实例与脚本运行位置 | `skills/roblox-luau` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 107 | `roblox-datastores` | Roblox 持久化 | 进出服存取、并发覆盖、会话锁和排行榜 | `skills/roblox-datastores` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 108 | `roblox-ui` | Roblox 用户界面 | 多屏布局、安全区、手柄焦点或触摸控件 | `skills/roblox-ui` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 109 | `roblox-networking` | Roblox 网络消息 | 远程事件、服务端校验、权限和同步 | `skills/roblox-networking` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 110 | `roblox-characters` | Roblox 角色生命周期 | 重生、骨架、工具和 Humanoid | `skills/roblox-characters` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 111 | `roblox-physics` | Roblox 物理模拟 | 约束、射线、碰撞组、物体抖动和网络归属 | `skills/roblox-physics` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 112 | `roblox-studio-workflow` | Roblox Studio 工程操作 | 编辑现有场景、Rojo 项目或在 Studio 验证 | `skills/roblox-studio-workflow` | 全端实体同步，游戏开发 3.1.0 原包 |
+| 113 | `roblox-simulator-economy` | Roblox 模拟经营数值 | 放置收益、升级花费、重生周期和概率 | `skills/roblox-simulator-economy` | 全端实体同步，游戏开发 3.1.0 原包 |
+
+### 游戏专项补充（15 项）
+
+游戏语境下的简短反馈由现有 `router` 根据当前画面、操作和目标分流。按证据读取所需专项，不需要用户指定名称。见[中文索引](../skills/router/references/zh-CN.md)。下列技能保留原版脚本和参考资料，每个目录附 MIT 许可。来源链接指向本次选用的版本。
+
+| # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
+| --- | --- | --- | --- | --- | --- |
+| 114 | `auditing-game-screen-readability` | 游戏实屏可读性 | 战斗时文字遮挡、提示一闪而过或小屏裁切 | `skills/auditing-game-screen-readability` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 115 | `gating-intent-legibility` | 首玩目标辨识 | 玩家看得清画面，仍不知道该点哪里、躲什么或怎么赢 | `skills/gating-intent-legibility` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 116 | `designing-mini-games` | 微型玩法设计 | 想把一个动作或单指操作做成有取舍的一局 | `skills/designing-mini-games` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 117 | `stress-testing-game-concepts` | 玩法规则漏洞检查 | 怀疑一招通吃、无脑连点或存在永远达不到的目标 | `skills/stress-testing-game-concepts` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 118 | `evaluating-gameplay-balance` | 实玩策略与收益对比 | 已有回放或数据，需要比较不同打法的成功率与得分 | `skills/evaluating-gameplay-balance` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 119 | `localizing-game-state-divergence` | 逐步追踪游戏状态 | 能复现重复结算、漏记奖励或存档数值漂移，需定位第一处错误 | `skills/localizing-game-state-divergence` | 四端实体同步，[abagames/agentic-gamedev-skills](https://github.com/abagames/agentic-gamedev-skills/tree/85d072d6237d8b4531fcdb31ca6fe3d413d11200)，原包 |
+| 120 | `gamedev-growth-designer` | 回访与留存 | 游戏首局结束后缺少次日回来的理由 | `skills/gamedev-growth-designer` | 四端实体同步，[bindaksu/gamedev-skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e)，限定游戏语境，精简触发说明 |
+| 121 | `gamedev-meta-progression-designer` | 局外成长与收集 | 图鉴快集满后缺乏目标，升级、收集或解锁节奏失衡 | `skills/gamedev-meta-progression-designer` | 四端实体同步，[bindaksu/gamedev-skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e)，限定游戏语境，精简触发说明 |
+| 122 | `gamedev-liveops-designer` | 游戏活动设计 | 限时活动重复、赛季节奏不合理或活动奖励互相挤占 | `skills/gamedev-liveops-designer` | 四端实体同步，[bindaksu/gamedev-skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e)，限定游戏语境，精简触发说明 |
+| 123 | `gamedev-analytics-engineer` | 游戏数据分析 | 要定义流失漏斗、核对留存口径或设计游戏对照实验 | `skills/gamedev-analytics-engineer` | 四端实体同步，[bindaksu/gamedev-skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e)，限定游戏语境，精简触发说明 |
+| 124 | `gamedev-monetization-designer` | 游戏商业化体验 | 已有广告打断对局或需评估付费设计、玩家选择和公平性 | `skills/gamedev-monetization-designer` | 四端实体同步，[bindaksu/gamedev-skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e)，限定游戏语境，精简触发说明 |
+| 125 | `game-development` | 游戏设计依据检索 | 多个解释都说得通，需要核查研究或 GDC 经验来判断设计取舍 | `skills/game-development` | 四端实体同步，[sbenson2/game-development](https://github.com/sbenson2/game-development/tree/de100b6f8c16edd4164a0e899e8650ec2c53fec3)，收窄为查证与诊断 |
+| 126 | `game-debug` | 游戏故障复现 | 对局崩溃、卡死、状态异常或升级后出现回归 | `skills/game-debug` | 四端实体同步，[ThiagoFdaSLopes/game-dev-skills](https://github.com/ThiagoFdaSLopes/game-dev-skills/tree/0b57f930cee5fcb5fb4b3f90cf6e41b180e43445)，限定游戏故障，兼容字段，补模板，移除默认建分支 |
+| 127 | `threejs-debug-profiler` | Three.js 游戏渲染排障 | 已确认是 Three.js 游戏，出现白屏、模型消失或帧耗时异常 | `skills/threejs-debug-profiler` | 四端实体同步，[uustudy/game-threejs-game-skills](https://github.com/uustudy/game-threejs-game-skills/tree/8286774b22a2566bf894dbc825825c16921866af)，限定 Three.js 游戏，移除外部生成器依赖 |
+| 128 | `threejs-aaa-graphics-builder` | Three.js 游戏整体美术评估 | 已确认是 Three.js 游戏，造型、光影和材质整体显得粗糙 | `skills/threejs-aaa-graphics-builder` | 四端实体同步，[uustudy/game-threejs-game-skills](https://github.com/uustudy/game-threejs-game-skills/tree/8286774b22a2566bf894dbc825825c16921866af)，限定 Three.js 游戏，移除外部生成器依赖，移除凭据探测，使用现有指标 |
+
+另参考 [pa4uslf/Codex-Game-Studios](https://github.com/pa4uslf/Codex-Game-Studios/tree/6035b28fd6f89c382b4d6216d47cf0c2d0105d9f)（MIT）整理[长时间试玩检查表](../skills/router/references/long-session.md)，用于反复重开、长局性能与疲劳观察。随原路由同步，仅作参考，未启用该库的代理、钩子或工作流。
 
 ## 六、已退役归档 Skill（存于 `Personal-skill-tool/archive/`，不参与同步）
 
@@ -111,5 +227,3 @@
 | :--- | :--- | :--- |
 | Codex 系统内置 skill | `/Users/zzk/.codex/skills/.system/` | Codex 系统管理，`sync.sh` 自动排除 |
 | Codex 本地专用 skill：`hatch-pet` | `/Users/zzk/.codex/skills/hatch-pet` | Codex 本地娱乐插件，`sync.sh` 自动保留但不跨端同步 |
-| 50 | `novel-staging` | AI 短剧/漫剧开场物理空间站位（先认场景图→俯视平面排位→锁清玻璃/门窗内外与朝向→防人物钻同侧穿帮） | 拍片前锁死空间站位、群戏与隔断内外站位 | `skills/novel-staging` | 全端实体同步；2026-12-20 引入 `eternityspring/shuohao-skills`（★7.7k，Apache-2.0） |
-| 51 | `muse-video` | 六角色虚拟剧组引擎（导演/编剧/摄影/美术/VFX/声音＋38 标杆大片技法库＋Google Flow Veo 专编译适配＋参考图优先级法则） | 电影级策划、分镜、转场技法、Google Flow Veo 编译与多参考图治理 | `skills/muse-video` | 全端实体同步；2026-12-20 引入 `LuoJiangYong/muse-video-skill`（★463，MIT） |
