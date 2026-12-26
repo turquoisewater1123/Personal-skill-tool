@@ -29,9 +29,11 @@ from agv_desktop_bridge import (
 )
 from project_mirror import (
     CodexAppServerClient,
+    archive_codex_thread_reliable,
     resolve_binary,
     resolve_or_mirror_agy_project,
     resolve_or_mirror_codex_project,
+    resume_or_fork_codex_thread,
 )
 from session_state import (
     acquire_slot_lock,
@@ -74,6 +76,8 @@ def run_codex_turn(args: argparse.Namespace) -> int:
     slot = resolve_slot_name(args)
 
     client = CodexAppServerClient(codex_bin)
+    ephemeral_tid_to_cleanup: str | None = None
+    eph_archived = False
     try:
         proj_id, proj_name, project_dir = resolve_or_mirror_codex_project(
             client, args.project_dir, args.project_name
@@ -122,13 +126,21 @@ def run_codex_turn(args: argparse.Namespace) -> int:
                     "sandbox": "workspace-write",
                     "approvalPolicy": "never",
                 }
+                if args.ephemeral:
+                    start_params["ephemeral"] = True
                 if proj_id:
                     start_params["projectId"] = proj_id
                 tstart = client.call("thread/start", start_params)
                 thread_id = tstart["thread"]["id"]
+                if args.ephemeral:
+                    ephemeral_tid_to_cleanup = thread_id
                 caller_main_title = "" if args.ephemeral else (state.get("agy_caller_title") or lookup_agy_caller_title())
                 title = clean_req_title or caller_main_title or f"{default_tag} {proj_name}"
-                client.call("thread/name/set", {"threadId": thread_id, "name": title})
+                try:
+                    client.call("thread/name/set", {"threadId": thread_id, "name": title})
+                except Exception:
+                    if not args.ephemeral:
+                        raise
                 state.update(
                     {
                         "slot": slot,
@@ -143,12 +155,30 @@ def run_codex_turn(args: argparse.Namespace) -> int:
                     }
                 )
             else:
-                client.call("thread/resume", {"threadId": thread_id})
+                inherit_title = (
+                    clean_req_title
+                    or state.get("codex_title")
+                    or state.get("agy_caller_title")
+                    or lookup_agy_caller_title()
+                    or f"{default_tag} {proj_name}"
+                )
+                new_tid, forked_from = resume_or_fork_codex_thread(
+                    client, thread_id, project_dir, ALLOWED_CODEX_MODEL, inherit_title
+                )
+                if forked_from:
+                    old_tid_to_retire = forked_from
+                    thread_id = new_tid
+                    state["previous_codex_thread_id"] = forked_from
+                    state["codex_thread_id"] = new_tid
+                    state["codex_title"] = inherit_title
+                    sys.stderr.write(
+                        f"[FORK-UNLOCK] 原会话 {forked_from} 被桌面端占用，已无损继承历史至 {new_tid} 并将归档旧副本\n"
+                    )
                 state.setdefault("codex_project_id", proj_id)
                 state.setdefault("codex_project_name", proj_name)
                 state.setdefault("codex_model", ALLOWED_CODEX_MODEL)
                 state.setdefault("codex_effort", locked_effort)
-                if clean_req_title:
+                if clean_req_title and state.get("codex_title") != clean_req_title:
                     client.call("thread/name/set", {"threadId": thread_id, "name": clean_req_title})
                     state["codex_title"] = clean_req_title
 
@@ -185,13 +215,15 @@ def run_codex_turn(args: argparse.Namespace) -> int:
             if not args.ephemeral:
                 save_session_state(session_file, state)
                 if old_tid_to_retire and old_tid_to_retire != thread_id:
-                    try:
-                        client.call("thread/archive", {"threadId": old_tid_to_retire})
-                    except Exception as exc:
-                        sys.stderr.write(f"[WARN] 旧 Codex 会话 {old_tid_to_retire} 归档失败: {exc}\n")
+                    if not archive_codex_thread_reliable(client, old_tid_to_retire):
+                        sys.stderr.write(f"[WARN] 旧 Codex 会话 {old_tid_to_retire} 归档兜底仍未成功\n")
             else:
-                client.call("thread/archive", {"threadId": thread_id})
+                eph_archived = archive_codex_thread_reliable(client, thread_id)
+                if eph_archived:
+                    ephemeral_tid_to_cleanup = None
     finally:
+        if ephemeral_tid_to_cleanup:
+            eph_archived = archive_codex_thread_reliable(client, ephemeral_tid_to_cleanup) or eph_archived
         client.close()
 
     if args.focus_app:
@@ -202,7 +234,11 @@ def run_codex_turn(args: argparse.Namespace) -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(reply_text + "\n", encoding="utf-8")
 
-    eph_note = " | 已自动归档(ephemeral)" if args.ephemeral else ""
+    eph_note = (
+        (" | 已自动归档(ephemeral)" if eph_archived else " | 归档失败(请检查stderr)")
+        if args.ephemeral
+        else ""
+    )
     print(
         f"[Codex Session] 项目={proj_name} ({project_dir}) | "
         f"标题={state.get('codex_title')} | Thread={thread_id} | "

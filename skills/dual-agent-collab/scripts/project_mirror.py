@@ -191,6 +191,104 @@ class CodexAppServerClient:
             self.proc.kill()
 
 
+def _sqlite_archive_codex_thread(thread_id: str) -> bool:
+    """当桌面端持有 writer 锁导致 RPC `thread/archive` 被拒时，安全落盘归档 SQLite 与 rollout 文件。"""
+    tid = (thread_id or "").strip()
+    if not tid:
+        return True
+    db_path = Path.home() / ".codex" / "state_5.sqlite"
+    if not db_path.exists():
+        return False
+    conn = sqlite3.connect(str(db_path), timeout=5.0)
+    try:
+        row = conn.execute(
+            "SELECT rollout_path, archived FROM threads WHERE id = ?",
+            (tid,),
+        ).fetchone()
+        if row is None:
+            return True
+        rollout_str, archived_flag = row[0] or "", int(row[1] or 0)
+        new_rollout_str = rollout_str
+        if rollout_str:
+            src = Path(rollout_str)
+            arch_dir = Path.home() / ".codex" / "archived_sessions"
+            if src.parent != arch_dir:
+                arch_dir.mkdir(parents=True, exist_ok=True)
+                dst = arch_dir / src.name
+                if src.exists():
+                    os.replace(str(src), str(dst))
+                    new_rollout_str = str(dst)
+                elif dst.exists():
+                    new_rollout_str = str(dst)
+        if archived_flag == 1 and new_rollout_str == rollout_str:
+            return True
+        now_sec = int(time.time())
+        conn.execute(
+            "UPDATE threads SET archived = 1, archived_at = ?, updated_at = ?, "
+            "updated_at_ms = ?, rollout_path = ? WHERE id = ?",
+            (now_sec, now_sec, now_sec * 1000, new_rollout_str, tid),
+        )
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def archive_codex_thread_reliable(
+    client: CodexAppServerClient | None,
+    thread_id: str | None,
+) -> bool:
+    """可靠归档指定 Codex 会话：先释放当前连接订阅并走 RPC，遇桌面 writer 锁占用自动走 SQLite 兜底。"""
+    tid = (thread_id or "").strip()
+    if not tid:
+        return True
+    if client is not None:
+        try:
+            client.call("thread/unsubscribe", {"threadId": tid})
+        except Exception:
+            pass
+        try:
+            client.call("thread/archive", {"threadId": tid})
+            return True
+        except Exception:
+            pass
+    try:
+        return _sqlite_archive_codex_thread(tid)
+    except Exception:
+        return False
+
+
+def resume_or_fork_codex_thread(
+    client: CodexAppServerClient,
+    thread_id: str,
+    project_dir: Path,
+    model: str,
+    inherit_title: str,
+) -> tuple[str, str | None]:
+    """续聊已有 Codex 会话；若桌面端持有 writer 锁拒绝 `thread/resume`，自动 `thread/fork` 无损继承历史。"""
+    try:
+        client.call("thread/resume", {"threadId": thread_id})
+        return thread_id, None
+    except RuntimeError as exc:
+        if "already has an active writer" not in str(exc):
+            raise
+        tfork = client.call(
+            "thread/fork",
+            {
+                "threadId": thread_id,
+                "cwd": str(project_dir),
+                "model": model,
+                "sandbox": "workspace-write",
+                "approvalPolicy": "never",
+                "excludeTurns": True,
+            },
+        )
+        new_tid = tfork["thread"]["id"]
+        if inherit_title:
+            client.call("thread/name/set", {"threadId": new_tid, "name": inherit_title})
+        return new_tid, thread_id
+
+
 def _read_codex_ui_bound_project_ids() -> set[str]:
     """只读查询 Codex 桌面端 `.codex-global-state.sqlite` 中已挂载到顶部「项目」栏的 projectId 集合。"""
     if not CODEX_GLOBAL_STATE_DB.exists():
