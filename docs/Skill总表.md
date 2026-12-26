@@ -1,6 +1,6 @@
 # Skill 总表
 
-*最后更新：2026-12-24*
+*最后更新：2026-12-26*
 *维护规则：所有 Skill 以 `/Users/zzk/项目/Personal-skill-tool/`（`git@github.com:turquoisewater1123/Personal-skill-tool.git`）为单一真源，增改删后通过 `scripts/sync.sh` 实体同步至全部本地 Coding 工具，并同步更新本表。*
 
 ## 一、目录约定
@@ -32,7 +32,7 @@
 - 除 `Personal-skill-tool` 私有仓库（通过脱敏与校验后可直接提交推送 `main`）及个人游戏仓库（`turquoisewater1123/*`，正式上线前通过验证后可自动走完常规提交推送、同源服同步与小游戏开发版上传）外，其余业务仓库一律不得自动执行 `git commit`、`git push`、merge 或创建 PR，必须等用户明确发起并确认。
 - Skill 清单按来源分为「用户自主引导设计」和「开源或外部引入」两区。
 
-## 四、用户自主引导设计 Skill（22 个现役 + 1 个已无损并入全局 `AGENTS.md`）
+## 四、用户自主引导设计 Skill（23 个现役 + 1 个已无损并入全局 `AGENTS.md`）
 
 | # | Skill | 功能 | 典型触发场景 | 仓库主路径 | 同步状态 / 来源备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -58,6 +58,7 @@
 | 20 | `google-ai-ultra-toolkit` | Google AI Ultra 20x 媒体与算力调度总纲（总-分 4 板块：`image-gen` 生图、`video-gen` 视频、`audio-and-compute` 音乐 BGM/配音/Colab+30TB、`billing-and-sharing` 计费与共享） | 查全套谷歌媒体/算力额度、零额外扣费生图/视频/BGM音乐/配音、Google Flow/Flow Music、Colab 算力规划、推荐第三方插件前核对已有资产 | `skills/google-ai-ultra-toolkit` | 全端实体同步；2026-12-12 按 Casper 总分结构精简为 4 大生产力板块，已无损整合原 `google-web-image-gen` |
 | 21 | `novel-manju-studio` | 小说与 AI 漫剧总控，因果剧本、角色场景锁定、真实尾帧接力与逐镜连戏 | 开拍、续拍、补拍、重剪与验收 | `skills/novel-manju-studio` | 全端实体同步，AGV 和 Codex 共用拍前检查与接缝前后各 1 秒逐帧验收脚本 |
 | 22 | `dual-agent-collab` | AGV ⇄ Codex 双脑对称协作规范（**按体量三档分级 + 双端桌面侧栏原生 1:1 拓扑**：① 日常小功能/小配置/美化小活单端直出不折腾；② 顺手借脑快审/单次生图比选/零先验盲测走 `--ephemeral` 后台无痕调用完即自动归档；③ 仅正式业务工程/架构/跨模块重构建立双端桌面可见唯一 `primary` 1:1 常驻会话吃满 85%~99.8% 缓存；严格执行「项目对项目、散聊对散聊」严禁拿临时目录建垃圾项目，默认自动继承主对话同名标题，代码级锁死 `gpt-6.3-astra` `max`/`ultra` 与 AGV Carbon `medium+`/Neon/Helium `high+`） | 正式业务工程功能开发、技术方案/架构设计、跨模块重构、核心算法/复杂排障（1:1 常驻配对），或顺手独立盲测/生图比选（`--ephemeral` 无痕归档）；轻量独立小活豁免单端直出 | `skills/dual-agent-collab` | 全端实体同步；2026-12-26 加固 Codex 桌面 writer 锁冲突自动 `thread/fork` 无损续聊、原生 `ephemeral` 与 SQLite 归档兜底（彻底根治旧副本与临时盲测会话残留）；同范围已授权只读评审不重复确认 |
+| 23 | `reverse-engineering` | 通用逆向工程，结合行为对照、文件样本和授权程序分析推断规则 | 逆向 App、反推交互与机制、旧版兼容、分析文件格式、检查工具状态 | `skills/reverse-engineering` | 全端实体同步，个人定制；外部工具独立存放，含离线检查和自建样本验收 |
 
 > **已无损合并至全局 `AGENTS.md`（1 个）**：`markdown-write-selfcheck`（原 12 行）已直接升格为 `AGENTS.md` 第 4 节常驻条款「写/改完任意 `.md` 后立即读盘核对」，原文件保留于 `archive/markdown-write-selfcheck`。
 

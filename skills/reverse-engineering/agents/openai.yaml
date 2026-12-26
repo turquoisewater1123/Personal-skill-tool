@@ -1,0 +1,6 @@
+interface:
+  display_name: "逆向工程"
+  short_description: "从可见行为、文件样本与获准分析的程序中推断规则，用反例验证"
+  default_prompt: "用 $reverse-engineering 分析这个功能的实现机制，区分观察、推断和待验证项。"
+policy:
+  allow_implicit_invocation: true
