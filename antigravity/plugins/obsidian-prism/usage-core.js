@@ -1,1070 +1,469 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.__agCsUsageCore = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
-  const HOME_HEAT_WEEKS = 26;
-  const HOME_HEAT_RAMP = [8, 28, 52, 76, 100];
-  const HOME_HEAT_STEPS = HOME_HEAT_RAMP.length;
-  const HOME_CHART_DAYS = 30;
-  const HOME_MODEL_ROWS = 6;
-  const HOME_MODEL_COLOUR_COUNT = 10;
+})(typeof globalThis < 'u' ? globalThis : window, () => {
+  const fin = Number.isFinite, isA = Array.isArray, M = Math, mx = M.max, mn = M.min, fl = M.floor, rd = M.round, S = String;
+  const isS = (v) => typeof v === 'string', isN = (v) => typeof v === 'number', isB = (v) => typeof v === 'bigint';
+  const numOr = (v) => (isB(v) ? Number(v) : v), isObj = (v) => !!(v && typeof v === 'object');
+  const toNum = (v) => { const n = isN(v) || isB(v) || isS(v) ? Number(v) : 0; return fin(n) ? n : 0; };
+  const L8 = 'zh-CN,zh-TW,en,ja,ko,es,fr,de,tr,vi,pt-BR'.split(',');
+  const resolveLang = (l) => {
+    if (l === true) return 'zh-CN';
+    const lo = S(l || '').trim().toLowerCase().replace(/_/g, '-');
+    return !lo ? 'en' : /^(?:yue|zh)(?:$|-)/.test(lo) ? (lo[0] === 'z' && /tw|hk|mo|hant/.test(lo) ? 'zh-TW' : 'zh-CN') : /^(?:pt(?:$|-)|portugu[eê]s|portuguese)/.test(lo) ? 'pt-BR' : /^(?:vi(?:$|-)|vietnamese|ti[eế]ng\s*vi[eệ]t)/.test(lo) ? 'vi' : lo.match(/^(en|ja|ko|es|fr|de|tr)(?:$|-)/)?.[1] || 'en';
+  };
+  const pick8 = (arr, l) => { const i = L8.indexOf(resolveLang(l)); return arr[i >= 0 ? i : 2] ?? arr[2]; };
+  const HOME_RANGES = 'all|0|全部,全部,All,全期間,전체,Todo,Tout,Alle,Tümü,Tất cả,Tudo;30d|30|30 天,30 天,30d,30日間,30일,30d,30j,30T,30 gün,30 ngày,30d;7d|7|7 天,7 天,7d,7日間,7일,7d,7j,7T,7 gün,7 ngày,7d'.split(';').map((s) => {
+    const [id, d, ls] = s.split('|'), a = ls.split(',');
+    return { id, days: +d, labelZh: a[0], labelEn: a[2], labels: Object.fromEntries(L8.map((k, i) => [k, a[i]])) };
+  });
 
-  function numOr(v) {
-    return typeof v === 'bigint' ? Number(v) : v;
-  }
+  const wrapTitle = (s, l, r) => (s[0] === l ? s : l + s + r);
+  const HOME_BOOKS = `tao|7607|道德经|道德經|老子（道徳経）|Tao Te Ching
+yellow|7778|黄色壁纸|黃色壁紙|黄色い壁紙|The Yellow Wallpaper
+meta|27557|变形记|變形記|変身|Metamorphosis
+jekyll|34713|化身博士||ジーキル博士とハイド氏|The Strange Case of Dr Jekyll and Mr Hyde
+alice|37248|爱丽丝漫游奇境|愛麗絲夢遊仙境|不思議の国のアリス|Alice's Adventures in Wonderland
+animal|39000|动物农场|動物農莊|動物農場|Animal Farm
+carol|40306|圣诞颂歌|小氣財神|クリスマス・キャロル|A Christmas Carol
+wild|42383|野性的呼唤|野性的呼喚|野生の呼び声|The Call of the Wild
+time|42817|时间机器|時間機器|タイム・マシン|The Time Machine
+oz|51004|绿野仙踪|綠野仙蹤|オズの魔法使い|The Wonderful Wizard of Oz
+darkness|52163|黑暗之心||闇の奥|Heart of Darkness
+faust|53930|浮士德||ファウスト|Faust
+screw|57484|螺丝在拧紧|碧廬冤孽|ねじの回転|The Turn of the Screw
+aesop|60707|伊索寓言||イソップ寓話|Aesop's Fables
+peter|63821|彼得·潘|小飛俠彼得潘|ピーター・パン|Peter Pan
+gatsby|65763|了不起的盖茨比|大亨小傳|グレート・ギャツビー|The Great Gatsby
+prince|66670|君主论|君王論|君主論|The Prince
+invisible|68163|隐形人|隱形人|透明人間|The Invisible Man
+andersen|73931|安徒生童话|安徒生童話|アンデルセン童話集|Andersen's Fairy Tales
+worlds|80168|世界大战|世界大戰|宇宙戦争|The War of the Worlds
+beyond|89836|善恶的彼岸|善惡的彼岸|善悪の彼岸|Beyond Good and Evil
+whitefang|96418|白牙||白い牙|White Fang
+meditations|96973|沉思录|沉思錄|自省録|Meditations
+frankenstein|97886|弗兰肯斯坦|科學怪人|フランケンシュタイン|Frankenstein
+stone|100000|哈利·波特与魔法石|哈利波特：神秘的魔法石|ハリー・ポッターと賢者の石|Harry Potter and the Philosopher's Stone
+dorian|106339|道林·格雷的画像|格雷的畫像|ドリアン・グレイの肖像|The Picture of Dorian Gray
+tolive|115000|活着|活著|生きる|To Live
+hobbit|123000|霍比特人|哈比人歷險記|ホビットの冒険|The Hobbit
+grimm|132467|格林童话|格林童話|グリム童話集|Grimms' Fairy Tales
+1984|136278|一九八四||1984年|Nineteen Eighty-Four
+sherlock|138725|福尔摩斯冒险史|福爾摩斯冒險史|シャーロック・ホームズの冒険|The Adventures of Sherlock Holmes
+gulliver|138958|格列佛游记|格列佛遊記|ガリヴァー旅行記|Gulliver's Travels
+walden|152659|瓦尔登湖|湖濱散記|ウォールデン 森の生活|Walden
+crusoe|153596|鲁滨逊漂流记|魯賓遜漂流記|ロビンソン・クルーソー|Robinson Crusoe
+huck|154263|哈克贝利·费恩历险记|頑童歷險記|ハックルベリー・フィンの冒険|Adventures of Huckleberry Finn
+divine|157765|神曲||神曲|The Divine Comedy
+bovary|159575|包法利夫人||ボヴァリー夫人|Madame Bovary
+zarathustra|161488|查拉图斯特拉如是说|查拉圖斯特拉如是說|ツァラトゥストラはこう語った|Thus Spoke Zarathustra
+pride|171701|傲慢与偏见|傲慢與偏見|高慢と偏見|Pride and Prejudice
+odyssey|173150|奥德赛|奧德賽|オデュッセイア|The Odyssey
+twocities|187333|双城记|雙城記|二都物語|A Tale of Two Cities
+threebody|202000|三体|三體|三体|The Three-Body Problem
+dracula|213648|德古拉||ドラキュラ|Dracula
+expectations|252176|远大前程|孤星血淚|大いなる遺産|Great Expectations
+janeeyre|256179|简·爱|簡·愛|ジェイン・エア|Jane Eyre
+republic|279539|理想国|理想國|国家|The Republic
+crime|285009|罪与罚|罪與罰|罪と罰|Crime and Punishment
+leviathan|304696|利维坦|利維坦|リヴァイアサン|Leviathan
+moby|306522|白鲸|白鯨記|白鯨|Moby-Dick
+darkforest|307000|三体Ⅱ·黑暗森林|三體Ⅱ·黑暗森林|三体II 黒暗森林|The Dark Forest
+deathsend|336000|三体Ⅲ·死神永生|三體Ⅲ·死神永生|三体III 死神永生|Death's End
+anna|481659|安娜·卡列尼娜||アンナ・カレーニナ|Anna Karenina
+karamazov|487590|卡拉马佐夫兄弟|卡拉馬佐夫兄弟|カラマーゾフの兄弟|The Brothers Karamazov
+quixote|574243|堂吉诃德|唐吉訶德|ドン・キホーテ|Don Quixote
+lotr|625000|魔戒||指輪物語|The Lord of the Rings
+kingdoms|638009|三国演义|三國演義|三国志演義|Romance of the Three Kingdoms
+montecristo|651128|基督山伯爵|基督山恩仇記|モンテ・クリスト伯|The Count of Monte Cristo
+warpeace|769001|战争与和平|戰爭與和平|戦争と平和|War and Peace
+journeywest|783200|西游记|西遊記|西遊記|Journey to the West
+miserables|801791|悲惨世界|悲慘世界|レ・ミゼラブル|Les Misérables
+redchamber|903956|红楼梦|紅樓夢|紅楼夢|Dream of the Red Chamber
+watermargin|958242|水浒传|水滸傳|水滸伝|Water Margin
+ordinary|998000|平凡的世界||平凡な世界|Ordinary World
+harrypotter|1409000|《哈利·波特》全集|《哈利波特》全集|『ハリー・ポッター』全巻|the entire Harry Potter series
+losttime|1647000|追忆似水年华|追憶似水年華|失われた時を求めて|In Search of Lost Time`.split('\n').map((row) => {
+    const [key, tk, z0, t0, j0, en] = row.split('|');
+    const zh = wrapTitle(z0, '《', '》');
+    return { key, tokens: +tk, zh, zhTW: t0 ? wrapTitle(t0, '《', '》') : zh, ja: wrapTitle(j0, '『', '』'), en };
+  });
 
-  function toNum(v) {
-    const n = typeof v === 'number' || typeof v === 'bigint' || typeof v === 'string' ? Number(v) : 0;
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  function resolveLang(langOrZh) {
-    if (langOrZh === true) return 'zh-CN';
-    if (langOrZh === false || langOrZh === null) return 'en';
-    if (langOrZh === 'zh-TW' || langOrZh === 'yue' || langOrZh === 'en' || langOrZh === 'ja') return langOrZh;
-    return 'zh-CN';
-  }
-
-  function pickByLang(map, langOrZh, fallback = '') {
-    const l = resolveLang(langOrZh);
-    if (!map) return fallback;
-    if (map[l] !== undefined) return map[l];
-    if (l === 'yue' && map['zh-TW'] !== undefined) return map['zh-TW'];
-    return map['zh-CN'] !== undefined ? map['zh-CN'] : (map.en !== undefined ? map.en : fallback);
-  }
-
-  const HOME_RANGES = [
-    { id: 'all', days: 0, labelZh: '全部', labelEn: 'All', labels: { 'zh-CN': '全部', 'zh-TW': '全部', yue: '全部', en: 'All', ja: '全期間' } },
-    { id: '30d', days: 30, labelZh: '30 天', labelEn: '30d', labels: { 'zh-CN': '30 天', 'zh-TW': '30 天', yue: '30 日', en: '30d', ja: '30日間' } },
-    { id: '7d', days: 7, labelZh: '7 天', labelEn: '7d', labels: { 'zh-CN': '7 天', 'zh-TW': '7 天', yue: '7 日', en: '7d', ja: '7日間' } },
-  ];
-
-  // Book yardsticks matched by token count (measured via o200k_base in dsh-claude-style).
-  const HOME_BOOKS = [
-    { key: 'tao', tokens: 7607, zh: '《道德经》', zhTW: '《道德經》', ja: '『老子（道徳経）』', en: 'Tao Te Ching' },
-    { key: 'yellow', tokens: 7778, zh: '《黄色壁纸》', zhTW: '《黃色壁紙》', ja: '『黄色い壁紙』', en: 'The Yellow Wallpaper' },
-    { key: 'meta', tokens: 27557, zh: '《变形记》', zhTW: '《變形記》', ja: '『変身』', en: 'Metamorphosis' },
-    { key: 'jekyll', tokens: 34713, zh: '《化身博士》', zhTW: '《化身博士》', ja: '『ジーキル博士とハイド氏』', en: 'The Strange Case of Dr Jekyll and Mr Hyde' },
-    { key: 'alice', tokens: 37248, zh: '《爱丽丝漫游奇境》', zhTW: '《愛麗絲夢遊仙境》', ja: '『不思議の国のアリス』', en: "Alice's Adventures in Wonderland" },
-    { key: 'animal', tokens: 39000, zh: '《动物农场》', zhTW: '《動物農莊》', ja: '『動物農場』', en: 'Animal Farm' },
-    { key: 'carol', tokens: 40306, zh: '《圣诞颂歌》', zhTW: '《小氣財神》', yue: '《聖誕頌歌》', ja: '『クリスマス・キャロル』', en: 'A Christmas Carol' },
-    { key: 'wild', tokens: 42383, zh: '《野性的呼唤》', zhTW: '《野性的呼喚》', ja: '『野生の呼び声』', en: 'The Call of the Wild' },
-    { key: 'time', tokens: 42817, zh: '《时间机器》', zhTW: '《時間機器》', ja: '『タイム・マシン』', en: 'The Time Machine' },
-    { key: 'oz', tokens: 51004, zh: '《绿野仙踪》', zhTW: '《綠野仙蹤》', ja: '『オズの魔法使い』', en: 'The Wonderful Wizard of Oz' },
-    { key: 'darkness', tokens: 52163, zh: '《黑暗之心》', zhTW: '《黑暗之心》', ja: '『闇の奥』', en: 'Heart of Darkness' },
-    { key: 'faust', tokens: 53930, zh: '《浮士德》', zhTW: '《浮士德》', ja: '『ファウスト』', en: 'Faust' },
-    { key: 'screw', tokens: 57484, zh: '《螺丝在拧紧》', zhTW: '《碧廬冤孽》', ja: '『ねじの回転』', en: 'The Turn of the Screw' },
-    { key: 'aesop', tokens: 60707, zh: '《伊索寓言》', zhTW: '《伊索寓言》', ja: '『イソップ寓話』', en: "Aesop's Fables" },
-    { key: 'peter', tokens: 63821, zh: '《彼得·潘》', zhTW: '《小飛俠彼得潘》', ja: '『ピーター・パン』', en: 'Peter Pan' },
-    { key: 'gatsby', tokens: 65763, zh: '《了不起的盖茨比》', zhTW: '《大亨小傳》', ja: '『グレート・ギャツビー』', en: 'The Great Gatsby' },
-    { key: 'prince', tokens: 66670, zh: '《君主论》', zhTW: '《君王論》', ja: '『君主論』', en: 'The Prince' },
-    { key: 'invisible', tokens: 68163, zh: '《隐形人》', zhTW: '《隱形人》', ja: '『透明人間』', en: 'The Invisible Man' },
-    { key: 'andersen', tokens: 73931, zh: '《安徒生童话》', zhTW: '《安徒生童話》', ja: '『アンデルセン童話集』', en: "Andersen's Fairy Tales" },
-    { key: 'worlds', tokens: 80168, zh: '《世界大战》', zhTW: '《世界大戰》', ja: '『宇宙戦争』', en: 'The War of the Worlds' },
-    { key: 'beyond', tokens: 89836, zh: '《善恶的彼岸》', zhTW: '《善惡的彼岸》', ja: '『善悪の彼岸』', en: 'Beyond Good and Evil' },
-    { key: 'whitefang', tokens: 96418, zh: '《白牙》', zhTW: '《白牙》', ja: '『白い牙』', en: 'White Fang' },
-    { key: 'meditations', tokens: 96973, zh: '《沉思录》', zhTW: '《沉思錄》', ja: '『自省録』', en: 'Meditations' },
-    { key: 'frankenstein', tokens: 97886, zh: '《弗兰肯斯坦》', zhTW: '《科學怪人》', ja: '『フランケンシュタイン』', en: 'Frankenstein' },
-    { key: 'stone', tokens: 100000, zh: '《哈利·波特与魔法石》', zhTW: '《哈利波特：神秘的魔法石》', ja: '『ハリー・ポッターと賢者の石』', en: "Harry Potter and the Philosopher's Stone" },
-    { key: 'dorian', tokens: 106339, zh: '《道林·格雷的画像》', zhTW: '《格雷的畫像》', ja: '『ドリアン・グレイの肖像』', en: 'The Picture of Dorian Gray' },
-    { key: 'tolive', tokens: 115000, zh: '《活着》', zhTW: '《活著》', ja: '『生きる』', en: 'To Live' },
-    { key: 'hobbit', tokens: 123000, zh: '《霍比特人》', zhTW: '《哈比人歷險記》', yue: '《哈比人》', ja: '『ホビットの冒険』', en: 'The Hobbit' },
-    { key: 'grimm', tokens: 132467, zh: '《格林童话》', zhTW: '《格林童話》', ja: '『グリム童話集』', en: "Grimms' Fairy Tales" },
-    { key: '1984', tokens: 136278, zh: '《一九八四》', zhTW: '《一九八四》', ja: '『1984年』', en: 'Nineteen Eighty-Four' },
-    { key: 'sherlock', tokens: 138725, zh: '《福尔摩斯冒险史》', zhTW: '《福爾摩斯冒險史》', ja: '『シャーロック・ホームズの冒険』', en: 'The Adventures of Sherlock Holmes' },
-    { key: 'gulliver', tokens: 138958, zh: '《格列佛游记》', zhTW: '《格列佛遊記》', ja: '『ガリヴァー旅行記』', en: "Gulliver's Travels" },
-    { key: 'walden', tokens: 152659, zh: '《瓦尔登湖》', zhTW: '《湖濱散記》', ja: '『ウォールデン 森の生活』', en: 'Walden' },
-    { key: 'crusoe', tokens: 153596, zh: '《鲁滨逊漂流记》', zhTW: '《魯賓遜漂流記》', ja: '『ロビンソン・クルーソー』', en: 'Robinson Crusoe' },
-    { key: 'huck', tokens: 154263, zh: '《哈克贝利·费恩历险记》', zhTW: '《頑童歷險記》', ja: '『ハックルベリー・フィンの冒険』', en: 'Adventures of Huckleberry Finn' },
-    { key: 'divine', tokens: 157765, zh: '《神曲》', zhTW: '《神曲》', ja: '『神曲』', en: 'The Divine Comedy' },
-    { key: 'bovary', tokens: 159575, zh: '《包法利夫人》', zhTW: '《包法利夫人》', ja: '『ボヴァリー夫人』', en: 'Madame Bovary' },
-    { key: 'zarathustra', tokens: 161488, zh: '《查拉图斯特拉如是说》', zhTW: '《查拉圖斯特拉如是說》', ja: '『ツァラトゥストラはこう語った』', en: 'Thus Spoke Zarathustra' },
-    { key: 'pride', tokens: 171701, zh: '《傲慢与偏见》', zhTW: '《傲慢與偏見》', ja: '『高慢と偏見』', en: 'Pride and Prejudice' },
-    { key: 'odyssey', tokens: 173150, zh: '《奥德赛》', zhTW: '《奧德賽》', ja: '『オデュッセイア』', en: 'The Odyssey' },
-    { key: 'twocities', tokens: 187333, zh: '《双城记》', zhTW: '《雙城記》', ja: '『二都物語』', en: 'A Tale of Two Cities' },
-    { key: 'threebody', tokens: 202000, zh: '《三体》', zhTW: '《三體》', ja: '『三体』', en: 'The Three-Body Problem' },
-    { key: 'dracula', tokens: 213648, zh: '《德古拉》', zhTW: '《德古拉》', ja: '『ドラキュラ』', en: 'Dracula' },
-    { key: 'expectations', tokens: 252176, zh: '《远大前程》', zhTW: '《孤星血淚》', ja: '『大いなる遺産』', en: 'Great Expectations' },
-    { key: 'janeeyre', tokens: 256179, zh: '《简·爱》', zhTW: '《簡·愛》', ja: '『ジェイン・エア』', en: 'Jane Eyre' },
-    { key: 'republic', tokens: 279539, zh: '《理想国》', zhTW: '《理想國》', ja: '『国家』', en: 'The Republic' },
-    { key: 'crime', tokens: 285009, zh: '《罪与罚》', zhTW: '《罪與罰》', ja: '『罪と罰』', en: 'Crime and Punishment' },
-    { key: 'leviathan', tokens: 304696, zh: '《利维坦》', zhTW: '《利維坦》', ja: '『リヴァイアサン』', en: 'Leviathan' },
-    { key: 'moby', tokens: 306522, zh: '《白鲸》', zhTW: '《白鯨記》', ja: '『白鯨』', en: 'Moby-Dick' },
-    { key: 'darkforest', tokens: 307000, zh: '《三体Ⅱ·黑暗森林》', zhTW: '《三體Ⅱ·黑暗森林》', ja: '『三体II 黒暗森林』', en: 'The Dark Forest' },
-    { key: 'deathsend', tokens: 336000, zh: '《三体Ⅲ·死神永生》', zhTW: '《三體Ⅲ·死神永生》', ja: '『三体III 死神永生』', en: "Death's End" },
-    { key: 'anna', tokens: 481659, zh: '《安娜·卡列尼娜》', zhTW: '《安娜·卡列尼娜》', ja: '『アンナ・カレーニナ』', en: 'Anna Karenina' },
-    { key: 'karamazov', tokens: 487590, zh: '《卡拉马佐夫兄弟》', zhTW: '《卡拉馬佐夫兄弟》', ja: '『カラマーゾフの兄弟』', en: 'The Brothers Karamazov' },
-    { key: 'quixote', tokens: 574243, zh: '《堂吉诃德》', zhTW: '《唐吉訶德》', ja: '『ドン・キホーテ』', en: 'Don Quixote' },
-    { key: 'lotr', tokens: 625000, zh: '《魔戒》', zhTW: '《魔戒》', ja: '『指輪物語』', en: 'The Lord of the Rings' },
-    { key: 'kingdoms', tokens: 638009, zh: '《三国演义》', zhTW: '《三國演義》', ja: '『三国志演義』', en: 'Romance of the Three Kingdoms' },
-    { key: 'montecristo', tokens: 651128, zh: '《基督山伯爵》', zhTW: '《基督山恩仇記》', ja: '『モンテ・クリスト伯』', en: 'The Count of Monte Cristo' },
-    { key: 'warpeace', tokens: 769001, zh: '《战争与和平》', zhTW: '《戰爭與和平》', ja: '『戦争と平和』', en: 'War and Peace' },
-    { key: 'journeywest', tokens: 783200, zh: '《西游记》', zhTW: '《西遊記》', ja: '『西遊記』', en: 'Journey to the West' },
-    { key: 'miserables', tokens: 801791, zh: '《悲惨世界》', zhTW: '《悲慘世界》', yue: '《孤星淚》', ja: '『レ・ミゼラブル』', en: 'Les Misérables' },
-    { key: 'redchamber', tokens: 903956, zh: '《红楼梦》', zhTW: '《紅樓夢》', ja: '『紅楼夢』', en: 'Dream of the Red Chamber' },
-    { key: 'watermargin', tokens: 958242, zh: '《水浒传》', zhTW: '《水滸傳》', ja: '『水滸伝』', en: 'Water Margin' },
-    { key: 'ordinary', tokens: 998000, zh: '《平凡的世界》', zhTW: '《平凡的世界》', ja: '『平凡な世界』', en: 'Ordinary World' },
-    { key: 'harrypotter', tokens: 1409000, zh: '《哈利·波特》全集', zhTW: '《哈利波特》全集', ja: '『ハリー・ポッター』全巻', en: 'the whole Harry Potter series' },
-    { key: 'losttime', tokens: 1647000, zh: '《追忆似水年华》', zhTW: '《追憶似水年華》', ja: '『失われた時を求めて』', en: 'In Search of Lost Time' },
-  ];
-
-  function homeBookTitle(book, langOrZh) {
-    if (!book) return '';
-    const l = resolveLang(langOrZh);
-    if (l === 'en') return book.en;
-    if (l === 'ja') return book.ja || book.en;
-    if (l === 'yue') return book.yue || book.zhTW || book.zh;
-    if (l === 'zh-TW') return book.zhTW || book.zh;
-    return book.zh;
-  }
-
-  function homeRangeLabel(rangeOrId, langOrZh) {
-    const r = typeof rangeOrId === 'string' ? (HOME_RANGES.find((x) => x.id === rangeOrId) || HOME_RANGES[0]) : rangeOrId;
-    if (!r) return '';
-    return pickByLang(r.labels, langOrZh, r.labelZh);
-  }
-
-  function pad2(v) {
-    return v < 10 ? '0' + v : String(v);
-  }
-
-  function homeDayKey(date) {
-    const d = date instanceof Date ? date : new Date(numOr(date));
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-  }
-
-  function homeRangeStart(windowDays, nowDate) {
-    if (!windowDays) return null;
-    const start = nowDate ? new Date(nowDate.getTime()) : new Date();
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - (windowDays - 1));
-    return homeDayKey(start);
-  }
-
-  function formatHomeCount(count) {
-    const value = Math.round(toNum(count));
-    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-
-  function formatCompactTokens(count) {
-    const value = toNum(count);
-    const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']];
-    for (let u = 0; u < units.length; u++) {
-      const scaled = Math.round((value / units[u][0]) * 10) / 10;
-      if (scaled >= 1) return String(scaled) + units[u][1];
-    }
-    return String(Math.round(value));
-  }
-
-  function formatHomeHour(hour, langOrZh) {
-    const h = ((Math.floor(toNum(hour)) % 24) + 24) % 24;
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    const l = resolveLang(langOrZh);
-    if (l === 'zh-CN') return (h < 12 ? '上午 ' : '下午 ') + h12 + ' 点';
-    if (l === 'zh-TW') return (h < 12 ? '上午 ' : '下午 ') + h12 + ' 點';
-    if (l === 'yue') return (h < 12 ? '上晝 ' : '下晝 ') + h12 + ' 點';
-    if (l === 'ja') return (h < 12 ? '午前 ' : '午後 ') + h12 + ' 時';
-    return h12 + (h < 12 ? ' AM' : ' PM');
-  }
-
-  function homeShortDateFormat(langOrZh) {
-    const map = { 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', yue: 'zh-HK', en: 'en-US', ja: 'ja-JP' };
-    return new Intl.DateTimeFormat(map[resolveLang(langOrZh)] || 'en-US', { month: 'short', day: 'numeric' });
-  }
-
-  function homeShortDate(format, day) {
-    const parts = String(day || '').split('-');
-    if (parts.length !== 3) return String(day || '');
-    return format.format(new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
-  }
-
-  function tsToMs(ts) {
+  const hBkT = (b, l) => (!b ? '' : (l = resolveLang(l), l === 'zh-CN' ? b.zh : l === 'zh-TW' ? b.zhTW || b.zh : l === 'ja' ? b.ja || b.en : b.en));
+  const pad2 = (v) => (v < 10 ? '0' + v : S(v));
+  const hDayK = (date) => { const d = date instanceof Date ? date : new Date(numOr(date)); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+  const hRngS = (days, now) => { if (!days) return null; const s = now ? new Date(now.getTime()) : new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - days + 1); return hDayK(s); };
+  const fmtHC = (c) => S(rd(toNum(c))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fmtHH = (hour, langOrZh) => {
+    const h = ((fl(toNum(hour)) % 24) + 24) % 24, h12 = h % 12 || 12, pm = h >= 12 ? 1 : 0, l = resolveLang(langOrZh);
+    if (l === 'fr') return h + 'h';
+    if (l === 'de') return h + ' Uhr';
+    if (l === 'es' || l === 'tr' || l === 'vi' || l === 'pt-BR') return h + ':00';
+    if (l === 'en') return h12 + (pm ? ' PM' : ' AM');
+    const [a, b, s] = pick8(['上午 |下午 | 点', '上午 |下午 | 點', '', '午前 |午後 | 時', '오전 |오후 |시', '', '', '', '', '', ''], l).split('|');
+    return (pm ? b : a) + h12 + s;
+  };
+  const tsToMs = (ts) => {
     if (!ts) return 0;
-    if (typeof ts === 'number') return Number.isFinite(ts) ? ts : 0;
-    if (typeof ts === 'string' || typeof ts === 'bigint') {
-      const parsed = typeof ts === 'string' ? Date.parse(ts) : NaN;
-      if (Number.isFinite(parsed) && parsed > 0) return parsed;
-      const num = toNum(ts);
-      return num > 0 ? (num > 1e11 ? num : num * 1000) : 0;
+    if (isN(ts)) return fin(ts) ? ts : 0;
+    if (isS(ts) || isB(ts)) {
+      const p = isS(ts) ? Date.parse(ts) : NaN;
+      if (p > 0) return p;
+      const n = toNum(ts);
+      return n > 0 ? (n > 1e11 ? n : n * 1000) : 0;
     }
-    const sec = toNum(ts.seconds);
-    return sec > 0 ? sec * 1000 + Math.floor(toNum(ts.nanos) / 1e6) : 0;
-  }
+    const s = toNum(ts.seconds);
+    return s > 0 ? s * 1000 + fl(toNum(ts.nanos) / 1e6) : 0;
+  };
+  const PH_RE = /^model_placeholder_/i;
+  const ROLLUP_ALIAS = {
+    model_openai_gpt_oss_120b_medium: 'GPT-OSS 120B (Medium)',
+    ...Object.fromEntries(
+      '318,319,320:Gemini 3.8 Flash:High,Medium,Low|381:Gemini Flash Next:|427,437,438:Gemini Carbon:High,Medium,Low|532,533,534,535:Gemini Neon:High,Medium,Low,XHigh|556,557,558,559:Gemini Helium:High,Medium,Low,XHigh|525,526,527,528:Gemini Hydrogen:High,Medium,Low,XHigh|537,667:Orchestrator:Neon,Carbon|400,401,402:Claude Opus 5.5:Low,Medium,High|403,404,405:Claude Sonnet 5.5:Low,Medium,High|35:Claude Sonnet 4.6:Thinking|26:Claude Opus 4.6:Thinking'
+        .split('|')
+        .flatMap((row) => {
+          const [ids, base, effs] = row.split(':'), es = effs.split(',');
+          return ids.split(',').map((id, i) => [`model_placeholder_m${id}`, es[i] ? `${base} (${es[i]})` : base]);
+        })
+    ),
+  };
+  const cleanM = (val) => {
+    const cs = [val?.responseModelFull, val?.responseModel, val?.modelDisplayName, val?.selectedModel, val?.modelName].map((x) => S(x || '').trim()).filter(Boolean);
+    const m = val?.model, ms = isS(m) ? m.trim() : '';
+    if (ms && !/^\d+$/.test(ms)) cs.push(ms);
+    const hit = cs.find((s) => !PH_RE.test(s) || ROLLUP_ALIAS[s.toLowerCase()]);
+    return hit || cs[0] || (ms ? 'Model #' + ms : m ? 'Model #' + m : 'unknown');
+  };
+  const eqId = (a, b) => !!(a && b && S(a).trim().toLowerCase() === S(b).trim().toLowerCase());
+  const pickS = (...a) => S(a.find(Boolean) || '').trim();
+  const isSub = (sum, selfId) => {
+    if (!isObj(sum)) return false;
+    const s = pickS(selfId, sum.cascadeId, sum.id), m = sum.trajectoryMetadata || {}, p = pickS(m.parentConversationId, sum.parentConversationId, sum.parentId), r = pickS(m.rootConversationId, sum.rootConversationId, sum.rootId);
+    return !!((p && !eqId(p, s)) || (s && r && !eqId(r, s)) || toNum(m.nestingDepth) > 0 || (sum.subagent === true && !eqId(p, s) && !eqId(r, s)));
+  };
+  const normWs = (raw) => { let s = S(raw || '').trim(); if (!s) return ''; try { s = decodeURIComponent(s.replace(/^file:\/\//i, '')); } catch {} return s.replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean).pop() || ''; };
+  const extWs = (sum, traj) => {
+    if (isS(sum?.workspace) && sum.workspace.trim()) return normWs(sum.workspace);
+    const tm = sum?.trajectoryMetadata, ws = sum?.workspaces || tm?.workspaces || traj?.metadata?.workspaces, f = isA(ws) ? ws[0] : null;
+    return normWs(f?.workspaceFolderAbsoluteUri || f?.gitRootAbsoluteUri || f?.uri || f?.path || sum?.workspaceUri || sum?.workspacePath || tm?.workspaceUri || '');
+  };
+  const extPar = (sum, traj, selfId) => {
+    const s = pickS(selfId, sum?.cascadeId, sum?.id, traj?.cascadeId), tm = sum?.trajectoryMetadata, p = pickS(tm?.parentConversationId, sum?.parentConversationId, sum?.parentId, traj?.metadata?.parentConversationId);
+    if (p) return eqId(p, s) ? '' : p;
+    const r = pickS(tm?.rootConversationId, sum?.rootConversationId, sum?.rootId);
+    return r && s && !eqId(r, s) ? r : '';
+  };
 
-  function cleanModelName(val) {
-    const direct = val?.modelDisplayName || val?.responseModel || val?.modelName;
-    if (direct && String(direct).trim()) return String(direct).trim();
-    const m = val?.model;
-    if (typeof m === 'string' && m.trim()) {
-      return /^\d+$/.test(m.trim()) ? 'Model #' + m.trim() : m.trim();
-    }
-    if (m) return 'Model #' + m;
-    return 'unknown';
-  }
+  const M_KEYS = 'input,output,cacheRead,cacheWrite,total,calls'.split(',');
+  const mkMod = () => Object.fromEntries(M_KEYS.map((k) => [k, 0]));
+  const mkDay = () => ({ ...mkMod(), hours: new Array(24).fill(0), models: {} });
+  const addHrs = (t, s) => {
+    if (isA(s)) for (let h = 0; h < 24; h++) t[h] += toNum(s[h]);
+    else if (s) for (const k in s) { const h = +k; if (h >= 0 && h < 24) t[h] += toNum(s[k]); }
+  };
 
-  function isSubagentSummary(summary) {
-    if (!summary || typeof summary !== 'object') return false;
-    if (summary.subagent === true) return true;
-    const meta = summary.trajectoryMetadata || {};
-    return Boolean(meta.parentConversationId || summary.parentConversationId) || toNum(meta.nestingDepth) > 0;
-  }
-
-  function normalizeWorkspaceLabel(rawUriOrPath) {
-    const s = String(rawUriOrPath || '').trim();
-    if (!s) return '';
-    try {
-      const decoded = decodeURIComponent(s.replace(/^file:\/\//i, '')).replace(/[\\/]+$/, '');
-      const segs = decoded.split(/[\\/]/).filter(Boolean);
-      return segs.length ? segs[segs.length - 1] : '';
-    } catch {
-      const segs = s.replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean);
-      return segs.length ? segs[segs.length - 1] : '';
-    }
-  }
-
-  function extractWorkspaceId(summaryObj, trajObj) {
-    if (summaryObj && typeof summaryObj.workspace === 'string' && summaryObj.workspace.trim()) {
-      return normalizeWorkspaceLabel(summaryObj.workspace);
-    }
-    const wsList =
-      summaryObj?.workspaces ||
-      summaryObj?.trajectoryMetadata?.workspaces ||
-      trajObj?.metadata?.workspaces ||
-      [];
-    const first = Array.isArray(wsList) && wsList.length ? wsList[0] : null;
-    const candidate =
-      first?.workspaceFolderAbsoluteUri ||
-      first?.gitRootAbsoluteUri ||
-      first?.uri ||
-      first?.path ||
-      summaryObj?.workspaceUri ||
-      summaryObj?.workspacePath ||
-      summaryObj?.trajectoryMetadata?.workspaceUri ||
-      '';
-    return normalizeWorkspaceLabel(candidate);
-  }
-
-  function extractParentConversationId(summaryObj, trajObj) {
-    const pid =
-      summaryObj?.trajectoryMetadata?.parentConversationId ||
-      summaryObj?.parentConversationId ||
-      summaryObj?.rootConversationId ||
-      trajObj?.metadata?.parentConversationId ||
-      '';
-    return String(pid || '').trim();
-  }
-
-  // Extract a compact, JSON-serializable per-conversation usage record for caching.
-  function analyzeTrajectoryForUsage(trajObj, summaryObj, cascadeId) {
-    const t = trajObj?.response?.trajectory || trajObj?.trajectory || trajObj || {};
-    const steps = Array.isArray(t.steps) ? t.steps : [];
-    const gmList = Array.isArray(t.generatorMetadata) ? t.generatorMetadata : [];
-    const stepTime = new Map();
-    for (let i = 0; i < steps.length; i++) {
-      const ms = tsToMs(steps[i]?.metadata?.createdAt || steps[i]?.createdAt);
-      if (ms > 0) stepTime.set(i, ms);
-    }
-    const createdMs = tsToMs(summaryObj?.createdTime) || tsToMs(t?.metadata?.createdAt) || 0;
-    const lastModMs = tsToMs(summaryObj?.lastModifiedTime) || 0;
-    const fallbackMs = lastModMs || createdMs || 0;
-    const totalStepSpan = Math.max(1, toNum(summaryObj?.stepCount ?? trajObj?.numTotalSteps ?? steps.length ?? 1));
-
-    const days = {}; // YYYY-MM-DD -> { calls, input, output, cacheRead, cacheWrite, total, hours: number[24], models: { [id]: { input, output, cacheRead, cacheWrite, total, calls } } }
-    let calls = 0;
-
-    for (let i = 0; i < gmList.length; i++) {
-      const val = gmList[i]?.metadata?.value || gmList[i]?.chatModel;
-      if (!val) continue;
-      const u = val.usage || val.retryInfos?.[val.retryInfos.length - 1]?.usage || gmList[i]?.usage;
-      if (!u) continue;
-      const input = toNum(u.inputTokens);
-      const cacheRead = toNum(u.cacheReadTokens);
-      const cacheWrite = toNum(u.cacheWriteTokens);
-      const output = toNum(u.outputTokens);
-      const total = input + cacheRead + cacheWrite + output;
-      if (total <= 0 && input === 0 && output === 0) continue;
-
-      calls += 1;
-      const sIndices = Array.isArray(gmList[i].stepIndices) ? gmList[i].stepIndices : [];
-      let ts = 0;
-      for (let k = 0; k < sIndices.length; k++) {
-        const hit = stepTime.get(numOr(sIndices[k]));
-        if (hit) {
-          ts = hit;
-          break;
-        }
-      }
-      if (!ts) {
-        const chatCreatedMs = tsToMs(val?.chatStartMetadata?.createdAt);
-        if (chatCreatedMs > 0) {
-          ts = chatCreatedMs;
-        } else if (steps.length === 0 && createdMs > 0 && lastModMs > createdMs && sIndices.length > 0) {
-          const ratio = Math.min(1, Math.max(0, toNum(sIndices[0]) / totalStepSpan));
-          ts = Math.round(createdMs + ratio * (lastModMs - createdMs));
-        } else {
-          ts = fallbackMs;
-        }
-      }
-      if (!ts) continue;
-
-      const d = new Date(ts);
-      const dayKey = homeDayKey(d);
-      const hour = d.getHours();
-      const modelId = cleanModelName(val);
-
-      let day = days[dayKey];
-      if (!day) {
-        day = {
-          calls: 0,
-          input: 0,
-          output: 0,
-          cacheRead: 0,
-          cacheWrite: 0,
-          total: 0,
-          hours: new Array(24).fill(0),
-          models: {},
-        };
-        days[dayKey] = day;
-      }
-      day.calls += 1;
-      day.input += input;
-      day.output += output;
-      day.cacheRead += cacheRead;
-      day.cacheWrite += cacheWrite;
-      day.total += total;
-      day.hours[hour] = (day.hours[hour] || 0) + 1;
-
-      let mod = day.models[modelId];
-      if (!mod) {
-        mod = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, calls: 0 };
-        day.models[modelId] = mod;
-      }
-      mod.input += input;
-      mod.output += output;
-      mod.cacheRead += cacheRead;
-      mod.cacheWrite += cacheWrite;
-      mod.total += total;
-      mod.calls += 1;
-    }
-
-    const lastModifiedSec =
-      toNum(summaryObj?.lastModifiedSec) ||
-      toNum(summaryObj?.lastModifiedTime?.seconds) ||
-      (lastModMs > 0 ? Math.floor(lastModMs / 1000) : 0);
-    const workspace = extractWorkspaceId(summaryObj, t);
-    const parentId = extractParentConversationId(summaryObj, t);
-
-    return {
-      cascadeId: String(cascadeId || t.cascadeId || ''),
-      stepCount: Math.max(toNum(summaryObj?.stepCount), toNum(trajObj?.numTotalSteps), steps.length),
-      lastModifiedSec,
-      gmCount: toNum(trajObj?.numTotalGeneratorMetadata ?? gmList.length),
-      subagent: isSubagentSummary(summaryObj),
-      workspace,
-      parentId,
-      calls,
-      days,
-    };
-  }
-
-  function mergeUsageRecordDelta(baseRec, deltaRec, nextMeta = {}) {
-    if (!baseRec || !baseRec.days) return deltaRec;
-    const days = {};
-    for (const [dk, d] of Object.entries(baseRec.days)) {
-      if (!d) continue;
-      const models = {};
-      for (const [mk, mv] of Object.entries(d.models || {})) {
-        if (mv) models[mk] = { input: toNum(mv.input), output: toNum(mv.output), cacheRead: toNum(mv.cacheRead), cacheWrite: toNum(mv.cacheWrite), total: toNum(mv.total), calls: toNum(mv.calls) };
-      }
-      const hours = new Array(24).fill(0);
-      if (Array.isArray(d.hours)) for (let h = 0; h < 24; h++) hours[h] = toNum(d.hours[h]);
-      days[dk] = {
-        calls: toNum(d.calls),
-        input: toNum(d.input),
-        output: toNum(d.output),
-        cacheRead: toNum(d.cacheRead),
-        cacheWrite: toNum(d.cacheWrite),
-        total: toNum(d.total),
-        hours,
-        models,
-      };
-    }
-    if (deltaRec && deltaRec.days) {
-      for (const [dk, dd] of Object.entries(deltaRec.days)) {
-        if (!dd) continue;
-        let dst = days[dk];
-        if (!dst) {
-          dst = {
-            calls: 0,
-            input: 0,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            total: 0,
-            hours: new Array(24).fill(0),
-            models: {},
-          };
-          days[dk] = dst;
-        }
-        dst.calls += toNum(dd.calls);
-        dst.input += toNum(dd.input);
-        dst.output += toNum(dd.output);
-        dst.cacheRead += toNum(dd.cacheRead);
-        dst.cacheWrite += toNum(dd.cacheWrite);
-        dst.total += toNum(dd.total);
-        if (Array.isArray(dd.hours)) {
-          for (let h = 0; h < 24; h++) dst.hours[h] = (dst.hours[h] || 0) + toNum(dd.hours[h]);
-        }
-        for (const [mk, mv] of Object.entries(dd.models || {})) {
-          if (!mv) continue;
-          let dm = dst.models[mk];
-          if (!dm) {
-            dm = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, calls: 0 };
-            dst.models[mk] = dm;
-          }
-          dm.input += toNum(mv.input);
-          dm.output += toNum(mv.output);
-          dm.cacheRead += toNum(mv.cacheRead);
-          dm.cacheWrite += toNum(mv.cacheWrite);
-          dm.total += toNum(mv.total);
-          dm.calls += toNum(mv.calls);
-        }
-      }
-    }
-    return {
-      cascadeId: String(nextMeta.cascadeId ?? deltaRec?.cascadeId ?? baseRec.cascadeId ?? ''),
-      stepCount: toNum(nextMeta.stepCount ?? deltaRec?.stepCount ?? baseRec.stepCount ?? 0),
-      lastModifiedSec: toNum(nextMeta.lastModifiedSec ?? deltaRec?.lastModifiedSec ?? baseRec.lastModifiedSec ?? 0),
-      gmCount: toNum(nextMeta.gmCount ?? deltaRec?.gmCount ?? baseRec.gmCount ?? 0),
-      subagent: Boolean(nextMeta.subagent ?? deltaRec?.subagent ?? baseRec.subagent),
-      workspace: String(nextMeta.workspace ?? deltaRec?.workspace ?? baseRec.workspace ?? ''),
-      parentId: String(nextMeta.parentId ?? deltaRec?.parentId ?? baseRec.parentId ?? ''),
-      calls: toNum(baseRec.calls) + toNum(deltaRec?.calls),
-      days,
-    };
-  }
-
-  function homeHeatGrid(dayTotalsMap, nowDate) {
+  const hGrid = (dayTotalsMap, nowDate) => {
     const today = nowDate ? new Date(nowDate.getTime()) : new Date();
     today.setHours(0, 0, 0, 0);
     const start = new Date(today);
-    start.setDate(start.getDate() - (HOME_HEAT_WEEKS * 7 - 1));
+    start.setDate(start.getDate() - 181);
     start.setDate(start.getDate() - start.getDay());
     const cells = [];
     let peak = 0;
-    for (const cursor = new Date(start); cursor <= today; cursor.setDate(cursor.getDate() + 1)) {
-      const key = homeDayKey(cursor);
-      const tokens = toNum(dayTotalsMap[key]);
+    for (const cur = new Date(start); cur <= today; cur.setDate(cur.getDate() + 1)) {
+      const key = hDayK(cur), tokens = toNum(dayTotalsMap[key]);
       if (tokens > peak) peak = tokens;
       cells.push({ date: key, tokens, level: 0 });
     }
-    for (let c = 0; c < cells.length; c++) {
-      if (cells[c].tokens <= 0 || peak <= 0) continue;
-      cells[c].level = Math.max(1, Math.min(HOME_HEAT_STEPS, Math.ceil((cells[c].tokens / peak) * HOME_HEAT_STEPS)));
-    }
+    for (const c of cells) if (c.tokens > 0 && peak > 0) c.level = mx(1, mn(5, M.ceil((c.tokens / peak) * 5)));
     return { cells, peak };
-  }
+  };
 
-  function aggregateUsageRollup(records, rangeId, bookPick, zh, nowDate, options = {}) {
-    const list = Array.isArray(records) ? records : [];
-    const rangeObj = HOME_RANGES.find((r) => r.id === rangeId) || HOME_RANGES[0];
-    const start = homeRangeStart(rangeObj.days, nowDate);
-    const inRange = (dateStr) => start === null || dateStr >= start;
-    const workspaceFilter =
-      options && typeof options.workspace === 'string' && options.workspace && options.workspace !== 'all'
-        ? options.workspace
-        : '';
+  const L8_T = `你的 Token 用量相当于 {c} 本{t}。|您的 Token 用量相當於 {c} 本{t}。|You've used ~{c}× the tokens in {t}.|消費トークン数は{t} {c} 冊分に相当します。|사용한 토큰은 {t} 약 {c}권 분량입니다.|Has usado ~{c}× los tokens de {t}.|Vous avez utilisé ~{c}× les tokens de {t}.|Verbraucht: ~{c}× die Token von {t}.|Yaklaşık {c} adet {t} kadar token kullandınız.|Bạn đã dùng lượng token tương đương ~{c}× cuốn {t}.|Você usou ~{c}× os tokens de {t}.
+预计 {e}后耗尽|預計 {e}後耗盡|Est. empty in {e}|約{e}で枯渇予測|약 {e} 후 소진|Se agota en ~{e}|Vide dans ~{e}|Leer in ~{e}|Tahmini {e} içinde biter|Dự kiến cạn sau {e}|Esgota em ~{e}
+{e}后重置 · 预计结余 {p}%|{e}後重設 · 預計結餘 {p}%|Resets in {e} · Est. {p}% left|{e}後に更新 · 予測残 {p}%|{e} 후 초기화 · 예상 잔여 {p}%|Reinicio en {e} · Est. {p}%|Reset dans {e} · Est. {p}%|Reset in {e} · Ca. {p}%|{e} sonra yenilenir · Tahmini %{p} kalır|Làm mới sau {e} · Dự kiến còn {p}%|Renova em {e} · Est. {p}% restante
+模型配额|模型配額|Quota Pool|クォータ|할당량 풀|Cuota|Quota|Kontingent|Kota Havuzu|Quota|Grupo de Cota
+即将刷新|即將重設|Refreshing|間もなく更新|곧 초기화|Actualizando|Actualisation|Aktualisiert|Yenileniyor|Đang làm mới|Atualizando
+提前耗尽|提前耗盡|Depleting early|早期枯渇予測|조기 소진 예상|Se agota pronto|Épuisement rapide|Bald erschöpft|Erken tükeniyor|Sắp cạn sớm|Esgotando cedo
+配速偏紧|配速偏緊|Burning fast|消費やや速め|소모 빠름|Consumo rápido|Conso rapide|Hoher Verbrauch|Hızlı tüketim|Tiêu thụ nhanh|Consumo rápido
+配额充裕|配額充裕|On track|ペース良好|정상 페이스|En rango|Dans les temps|Im Plan|Normal tempo|Ổn định|No ritmo
+待命充裕|待命充裕|Standby|待機中|대기 중|En espera|En veille|Bereit|Beklemede|Sẵn sàng|Em espera
+你的计费 Token 用量相当于 {c} 本{t}。|您的計費 Token 用量相當於 {c} 本{t}。|Your billable token usage equals ~{c}× {t}.|課金トークン使用量は{t} {c} 冊分に相当します。|과금 토큰 사용량은 {t} 약 {c}권 분량입니다.|Tu uso de tokens facturables equivale a ~{c}× {t}.|Vos jetons facturés équivalent à ~{c}× {t}.|Dein berechneter Token-Verbrauch entspricht ~{c}× {t}.|Ücretli token kullanımınız yaklaşık {c} adet {t} değerindedir.|Lượng token tính phí tương đương ~{c}× cuốn {t}.|Seu uso de tokens cobráveis equivale a ~{c}× {t}.
+偏快|偏快|Fast|速め|빠름|Rápido|Rapide|Schnell|Hızlı|Nhanh|Rápido
+正常|正常|On pace|適正|적정|Normal|Normal|Im Takt|Dengeli|Ổn định|No ritmo
+偏慢|偏慢|Slow|緩やか|여유|Lento|Lent|Langsam|Yavaş|Chậm|Lento
+应余 {p}%|應餘 {p}%|Exp {p}%|目安 {p}%|예상 {p}%|Esp. {p}%|Att. {p}%|Soll {p}%|Bekl. %{p}|Dự kiến {p}%|Esp. {p}%`.split('\n').map((s) => s.split('|'));
+  const t8 = (i, l) => pick8(L8_T[i], l);
 
-    const byId = new Map();
-    for (let i = 0; i < list.length; i++) {
-      const r = list[i];
-      if (r && r.cascadeId) byId.set(r.cascadeId, r);
-    }
-    const resolveRecWorkspace = (rec) => {
-      if (!rec) return '';
-      if (rec.workspace) return String(rec.workspace);
-      let cur = rec;
-      for (let hop = 0; hop < 4 && cur && cur.parentId; hop++) {
-        const p = byId.get(cur.parentId);
-        if (!p) break;
-        if (p.workspace) return String(p.workspace);
-        cur = p;
-      }
-      return '';
-    };
-
-    let totalTokens = 0;
-    let mainTokens = 0;
-    let subagentTokens = 0;
-    let totalCalls = 0;
-    let totalInput = 0;
-    let totalCacheRead = 0;
-    const sessionSet = new Set();
-    const subagentSessionSet = new Set();
-    const activeDaySet = new Set();
-    const hourCounts = new Array(24).fill(0);
-    const modelTotals = {}; // modelId -> { id, input, output, cacheRead, cacheWrite, tokens, subagentTokens, calls, sessionsSet: Set }
-    const allDayTotals = {}; // full calendar day -> tokens (heat grid shows 26 weeks)
-    const allDayModels = {}; // full calendar day -> { modelId: tokens } (chart shows 30d/7d)
-    const workspaceMap = {}; // wsId -> { id, tokens, sessionsSet: Set }
-
-    for (let i = 0; i < list.length; i++) {
-      const rec = list[i];
-      if (!rec || !rec.days) continue;
-      const wsId = resolveRecWorkspace(rec);
-      const dayKeys = Object.keys(rec.days);
-
-      // Accumulate workspace index across all records in range regardless of active workspaceFilter
-      if (wsId) {
-        let wsEntry = workspaceMap[wsId];
-        if (!wsEntry) {
-          wsEntry = { id: wsId, tokens: 0, sessionsSet: new Set() };
-          workspaceMap[wsId] = wsEntry;
-        }
-        for (let d = 0; d < dayKeys.length; d++) {
-          const dk = dayKeys[d];
-          if (!inRange(dk)) continue;
-          const day = rec.days[dk];
-          if (!day) continue;
-          const dt = toNum(day.total);
-          wsEntry.tokens += dt;
-          if (!rec.subagent && (dt > 0 || toNum(day.calls) > 0)) {
-            wsEntry.sessionsSet.add(rec.cascadeId || String(i));
-          }
-        }
-      }
-
-      if (workspaceFilter && wsId !== workspaceFilter) continue;
-
-      let countedSessionInRange = false;
-      for (let d = 0; d < dayKeys.length; d++) {
-        const dk = dayKeys[d];
-        const day = rec.days[dk];
-        if (!day) continue;
-        const dTotal = toNum(day.total);
-        allDayTotals[dk] = (allDayTotals[dk] || 0) + dTotal;
-
-        if (day.models) {
-          if (!allDayModels[dk]) allDayModels[dk] = {};
-          for (const [mId, mData] of Object.entries(day.models)) {
-            allDayModels[dk][mId] = (allDayModels[dk][mId] || 0) + toNum(mData.total);
-          }
-        }
-
-        if (!inRange(dk)) continue;
-        const dCalls = toNum(day.calls);
-        if (dTotal > 0 || dCalls > 0) {
-          activeDaySet.add(dk);
-          if (rec.subagent) {
-            subagentSessionSet.add(rec.cascadeId || String(i));
-          } else if (!countedSessionInRange) {
-            sessionSet.add(rec.cascadeId || String(i));
-            countedSessionInRange = true;
-          }
-        }
-        totalTokens += dTotal;
-        if (rec.subagent) subagentTokens += dTotal;
-        else mainTokens += dTotal;
-        totalCalls += dCalls;
-        const dCacheRead = toNum(day.cacheRead);
-        const dInp = toNum(day.input) + dCacheRead + toNum(day.cacheWrite);
-        totalInput += dInp;
-        totalCacheRead += dCacheRead;
-
-        if (Array.isArray(day.hours)) {
-          for (let h = 0; h < 24; h++) {
-            hourCounts[h] += toNum(day.hours[h]);
-          }
-        }
-        if (day.models) {
-          for (const [mId, mData] of Object.entries(day.models)) {
-            let entry = modelTotals[mId];
-            if (!entry) {
-              entry = {
-                id: mId,
-                input: 0,
-                output: 0,
-                cacheRead: 0,
-                cacheWrite: 0,
-                tokens: 0,
-                subagentTokens: 0,
-                calls: 0,
-                sessionsSet: new Set(),
-              };
-              modelTotals[mId] = entry;
-            }
-            const mTok = toNum(mData.total);
-            entry.input += toNum(mData.input);
-            entry.output += toNum(mData.output);
-            entry.cacheRead += toNum(mData.cacheRead);
-            entry.cacheWrite += toNum(mData.cacheWrite);
-            entry.tokens += mTok;
-            if (rec.subagent) entry.subagentTokens += mTok;
-            entry.calls += toNum(mData.calls);
-            if (!rec.subagent) entry.sessionsSet.add(rec.cascadeId || String(i));
-          }
-        }
-      }
-    }
-
-    let bestHour = 0;
-    let hourSum = 0;
-    for (let h = 0; h < 24; h++) {
-      hourSum += hourCounts[h];
-      if (hourCounts[h] > hourCounts[bestHour]) bestHour = h;
-    }
-    const peakHour = hourSum > 0 ? formatHomeHour(bestHour, zh) : null;
-
-    const models = Object.values(modelTotals)
-      .map((m) => {
-        const mInp = m.input + m.cacheRead + m.cacheWrite;
-        return {
-          id: m.id,
-          input: m.input,
-          output: m.output,
-          cacheRead: m.cacheRead,
-          cacheWrite: m.cacheWrite,
-          tokens: m.tokens,
-          subagentTokens: m.subagentTokens,
-          cacheHitRate: mInp > 0 ? m.cacheRead / mInp : null,
-          calls: m.calls,
-          sessions: m.sessionsSet.size,
-        };
-      })
-      .sort((a, b) => b.tokens - a.tokens || b.calls - a.calls || a.id.localeCompare(b.id));
-
-    const workspaces = Object.values(workspaceMap)
-      .map((w) => ({ id: w.id, tokens: w.tokens, sessions: w.sessionsSet.size }))
-      .filter((w) => w.tokens > 0 || w.sessions > 0)
-      .sort((a, b) => b.tokens - a.tokens || a.id.localeCompare(b.id));
-
-    const favModel = models.length > 0 ? models[0].id : null;
-
-    // Book comparison
-    let funBook = null;
-    if (totalTokens > 0) {
-      const pick = typeof bookPick === 'number' && Number.isFinite(bookPick) ? Math.max(0, Math.min(0.999999, bookPick)) : 0.07;
-      let idx = Math.min(HOME_BOOKS.length - 1, Math.floor(pick * HOME_BOOKS.length));
-      while (idx >= 0 && totalTokens < HOME_BOOKS[idx].tokens) idx -= 1;
-      if (idx >= 0) {
-        const book = HOME_BOOKS[idx];
-        const count = Math.max(1, Math.round(totalTokens / book.tokens));
-        const l = resolveLang(zh);
-        const title = homeBookTitle(book, l);
-        const cntStr = formatHomeCount(count);
-        if (l === 'zh-CN') funBook = `你的 Token 用量相当于 ${cntStr} 本${title}。`;
-        else if (l === 'zh-TW') funBook = `您的 Token 用量相當於 ${cntStr} 本${title}。`;
-        else if (l === 'yue') funBook = `你用咗嘅 Token 相當於 ${cntStr} 本${title}。`;
-        else if (l === 'ja') funBook = `消費トークン数は${title} ${cntStr} 冊分に相当します。`;
-        else funBook = `You've used ~${cntStr}× the tokens in ${title}.`;
-      }
-    }
-
-    // Chart columns (last 30d or 7d)
-    const chartSpan = rangeObj.days > 0 && rangeObj.days < HOME_CHART_DAYS ? rangeObj.days : HOME_CHART_DAYS;
-    const chartStart = homeRangeStart(chartSpan, nowDate);
-    const modelDays = Object.keys(allDayModels)
-      .filter((dk) => dk >= chartStart)
-      .sort()
-      .map((dk) => ({ date: dk, models: allDayModels[dk] }));
-
-    return {
-      sessions: sessionSet.size,
-      subagentSessions: subagentSessionSet.size,
-      calls: totalCalls,
-      tokens: totalTokens,
-      mainTokens,
-      subagentTokens,
-      totalInput,
-      cacheReadTokens: totalCacheRead,
-      cacheHitRate: totalInput > 0 ? totalCacheRead / totalInput : null,
-      activeDays: activeDaySet.size,
-      peakHour,
-      model: favModel,
-      grid: homeHeatGrid(allDayTotals, nowDate),
-      funBook,
-      models,
-      modelDays,
-      workspaces,
-    };
-  }
-
-  // ── v0.9.1 Quota Pools, Argon Weekly Allowance & Linear Depletion Forecast ──
-  function quotaGroupKind(group) {
-    if (!group || typeof group !== 'object') return 'other';
-    const w5 = group.windows?.['5h']?.id || group.fiveHour?.id || '';
-    const ww = group.windows?.weekly?.id || group.weekly?.id || '';
-    const hay = `${group.id || ''} ${group.name || ''} ${group.description || ''} ${w5} ${ww}`.toLowerCase();
-    if (/argon|wtu/.test(hay)) return 'gemini-argon';
-    if (/claude|anthropic|gpt|openai/.test(hay)) return 'claude';
-    if (/gemini|google/.test(hay)) return 'gemini';
-    return 'other';
-  }
-
-  function quotaGroupLabel(group, langOrZh) {
-    const kind = quotaGroupKind(group);
-    if (kind === 'gemini-argon') return 'Gemini (Argon)';
-    if (kind === 'claude') return 'Claude / GPT';
-    if (kind === 'gemini') return 'Gemini';
-    const raw = String(group?.name || group?.id || '').trim();
-    if (raw) return raw;
-    return pickByLang({ 'zh-CN': '模型配额', 'zh-TW': '模型配額', yue: '模型配額', en: 'Quota Pool', ja: 'クォータ' }, langOrZh);
-  }
-
-  function quotaRemaining(bucket) {
-    if (!bucket || typeof bucket !== 'object' || bucket.available === false || bucket.disabled === true) return null;
-    if (bucket.expired === true) return 1;
-    const r = numOr(bucket.remaining ?? bucket.remainingFraction);
-    if (typeof r === 'number' && Number.isFinite(r)) return Math.max(0, Math.min(1, r));
-    if (typeof r === 'string' && r.trim() !== '' && Number.isFinite(Number(r))) {
-      return Math.max(0, Math.min(1, Number(r)));
-    }
-    return null;
-  }
-
-  function quotaWindows(group) {
-    if (!group || typeof group !== 'object') return [];
-    const w5 = group.windows?.['5h'] || group.fiveHour || null;
-    const ww = group.windows?.weekly || group.weekly || null;
-    const out = [];
-    if (w5 && quotaRemaining(w5) !== null) out.push(['5h', w5]);
-    if (ww && quotaRemaining(ww) !== null) out.push(['weekly', ww]);
-    return out;
-  }
-
-  function chooseQuotaGroup(groups, models, selectedId) {
-    const list = Array.isArray(groups) ? groups.filter((g) => g && typeof g === 'object') : [];
-    if (!list.length) return null;
-    if (selectedId) {
-      const hit = list.find((g) => g.id === selectedId || g.name === selectedId);
-      if (hit) return hit;
-    }
-    const modelStr = (Array.isArray(models) ? models.join(' ') : String(models || '')).toLowerCase();
-    if (/argon/.test(modelStr)) {
-      const argon = list.find((g) => quotaGroupKind(g) === 'gemini-argon');
-      if (argon) return argon;
-      const gem = list.find((g) => quotaGroupKind(g) === 'gemini');
-      if (gem) return gem;
-    } else if (/claude|anthropic|sonnet|opus|haiku|gpt|openai|o1|o3|o4/.test(modelStr)) {
-      const cld = list.find((g) => quotaGroupKind(g) === 'claude');
-      if (cld) return cld;
-    } else if (/gemini|carbon|hydrogen|pro|flash/.test(modelStr)) {
-      const gem = list.find((g) => quotaGroupKind(g) === 'gemini');
-      if (gem) return gem;
-      const argon = list.find((g) => quotaGroupKind(g) === 'gemini-argon');
-      if (argon) return argon;
-    }
-    return list.find((g) => quotaWindows(g).length > 0) || list[0];
-  }
-
-  function shortEta(ms, langOrZh) {
-    const l = resolveLang(langOrZh);
-    const v = numOr(ms);
-    if (!(v > 0) || !Number.isFinite(v)) {
-      return pickByLang({ 'zh-CN': '即将刷新', 'zh-TW': '即將重設', yue: '就嚟重設', en: 'Refreshing', ja: '間もなく更新' }, l);
-    }
-    const totalSec = Math.max(1, Math.round(v / 1000));
-    const d = Math.floor(totalSec / 86400);
-    const h = Math.floor((totalSec % 86400) / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    if (l === 'zh-CN') return d > 0 ? `${d}天${h}小时` : h > 0 ? `${h}小时${m}分` : `${Math.max(1, m)}分钟`;
-    if (l === 'zh-TW') return d > 0 ? `${d}天${h}小時` : h > 0 ? `${h}小時${m}分` : `${Math.max(1, m)}分鐘`;
-    if (l === 'yue') return d > 0 ? `${d}日${h}個鐘` : h > 0 ? `${h}個鐘${m}分` : `${Math.max(1, m)}分鐘`;
-    if (l === 'ja') return d > 0 ? `${d}日${h}時間` : h > 0 ? `${h}時間${m}分` : `${Math.max(1, m)}分`;
-    if (d > 0) return `${d}d ${h}h`;
-    if (h > 0) return `${h}h ${m}m`;
-    return `${Math.max(1, m)}m`;
-  }
-
-  function quotaForecast(bucket, windowKey, nowMs = Date.now()) {
-    const rem = quotaRemaining(bucket);
+  // ── v0.9.1 Unified Quota Pools (Gemini + Claude / GPT) & Linear Depletion Forecast ──
+  const Q_CL = /claude|anthropic|gpt|openai/i, Q_GM = /gemini|google|neon|carbon|hydrogen|argon|helium|orchestrator|wtu/i;
+  const qKindOf = (s) => (Q_CL.test(s) ? 'claude' : Q_GM.test(s) ? 'gemini' : '');
+  const quotaGroupKind = (g) => (!isObj(g) ? 'other' : qKindOf([g.id, g.groupId, g.name, g.label, g.displayName, g.windows?.['5h']?.id || g.fiveHour?.id, g.windows?.weekly?.id || g.weekly?.id].join(' ')) || (g.description && qKindOf(g.description)) || 'other');
+  const Q_KIND_LBL = { claude: 'Claude / GPT', gemini: 'Gemini' };
+  const quotaRemaining = (b, nowMs = Date.now()) => {
+    if (!isObj(b) || b.available === false || b.disabled === true) return null;
+    const nowV = numOr(nowMs), now = fin(nowV) ? nowV : Date.now(), t = b.resetAt ?? b.resetTime, r0 = numOr(t);
+    const rMs = isN(r0) ? (r0 > 1e11 ? r0 : r0 * 1000) : isS(t) && t.trim() ? (/^\d+(?:\.\d+)?$/.test(t.trim()) ? (+t > 1e11 ? +t : +t * 1000) : Date.parse(t)) : isObj(t) && t.seconds != null ? Number(t.seconds) * 1000 : NaN;
+    if (b.expired === true || (fin(rMs) && rMs <= now)) return 1;
+    const r = numOr(b.remaining ?? b.remainingFraction), n = isN(r) ? r : isS(r) && r.trim() ? Number(r) : NaN;
+    return fin(n) ? mx(0, mn(1, n)) : null;
+  };
+  const quotaWindows = (g) => (isObj(g) ? [['5h', g.windows?.['5h'] || g.fiveHour], ['weekly', g.windows?.weekly || g.weekly]].filter(([, b]) => b && quotaRemaining(b) !== null) : []);
+  const ETA_U = '天|小时|分|分钟|,天|小時|分|分鐘|,d|h|m|m| ,日|時間|分|分|,일|시간|분|분| ,d|h|m|m| ,j|h|m|m| ,T|Std|m|m| ,g|sa|dk|dk| , ngày| giờ| phút| phút| ,d|h|m|min| '.split(',');
+  const fmtEtaSec = (s, l) => {
+    const d = fl(s / 86400), h = fl((s % 86400) / 3600), m = fl((s % 3600) / 60), u = pick8(ETA_U, l).split('|');
+    return d > 0 ? `${d}${u[0]}${u[4]}${h}${u[1]}` : h > 0 ? `${h}${u[1]}${u[4]}${m}${u[2]}` : `${mx(1, m)}${u[3]}`;
+  };
+  const shortEta = (ms, l) => { l = resolveLang(l); const v = numOr(ms); return v > 0 && fin(v) ? fmtEtaSec(mx(1, rd(v / 1000)), l) : t8(4, l); };
+  const quotaForecast = (bucket, windowKey, nowMs = Date.now()) => {
+    const rem = quotaRemaining(bucket, nowMs);
     if (rem === null) return null;
-    const now = numOr(nowMs);
-    const spanMs = windowKey === 'weekly' ? 7 * 86400 * 1000 : 5 * 3600 * 1000;
-    const r0 = numOr(bucket?.resetAt ?? bucket?.resetTime);
-    const resetMs = typeof r0 === 'number' ? (r0 > 1e11 ? r0 : r0 * 1000) : (tsToMs(r0) || NaN);
-
-    if (!Number.isFinite(resetMs) || resetMs <= now) {
-      return {
-        window: windowKey,
-        remaining: rem,
-        endRemaining: rem,
-        forecastDrop: 0,
-        willExhaust: false,
-        exhaustInMs: null,
-        paceRatio: 0,
-        status: rem < 1 ? 'ok' : 'idle',
-        resetAtMs: Number.isFinite(resetMs) ? resetMs : null,
-        resetInMs: 0,
-      };
-    }
-
-    const leftMs = Math.max(0, Math.min(spanMs, resetMs - now));
-    const elapsedMs = Math.max(0, spanMs - leftMs);
-    const used = Math.max(0, 1 - rem);
-    const minSmoothMs = windowKey === 'weekly' ? 2 * 3600 * 1000 : 15 * 60 * 1000;
-
-    if (used < 0.005 || elapsedMs < 3 * 60 * 1000) {
-      return {
-        window: windowKey,
-        remaining: rem,
-        endRemaining: rem,
-        forecastDrop: 0,
-        willExhaust: rem <= 0.005,
-        exhaustInMs: rem <= 0.005 ? 0 : null,
-        paceRatio: 0,
-        status: rem <= 0.005 ? 'exhaust' : 'idle',
-        resetAtMs: resetMs,
-        resetInMs: leftMs,
-      };
-    }
-
-    const burnPerMs = used / Math.max(elapsedMs, minSmoothMs);
-    const projectedExtra = burnPerMs * leftMs;
-    const endRemaining = Math.max(0, Math.min(rem, rem - projectedExtra));
-    const forecastDrop = Math.max(0, rem - endRemaining);
-    const idealUsed = spanMs > 0 ? elapsedMs / spanMs : 0;
-    const paceRatio = idealUsed > 0.02 ? used / idealUsed : used / 0.02;
-    const timeToZeroMs = burnPerMs > 0 ? rem / burnPerMs : Infinity;
-    const willExhaust = rem <= 0.01 || (timeToZeroMs < leftMs * 0.95 && used >= 0.06);
-
-    let status = 'ok';
-    if (willExhaust) status = 'exhaust';
-    else if (paceRatio > 1.18 && used >= 0.05) status = 'tight';
-    else if (used < 0.01) status = 'idle';
-
-    return {
-      window: windowKey,
-      remaining: rem,
-      endRemaining,
-      forecastDrop,
-      willExhaust,
-      exhaustInMs: Number.isFinite(timeToZeroMs) && willExhaust ? Math.max(0, Math.round(timeToZeroMs)) : null,
-      paceRatio: Number(paceRatio.toFixed(2)),
-      status,
-      resetAtMs: resetMs,
-      resetInMs: leftMs,
-    };
-  }
-
-  function groupQuotaPace(group, langOrZh, nowMs = Date.now()) {
-    const l = resolveLang(langOrZh);
-    const wins = quotaWindows(group);
-    const forecasts = wins.map(([wk, b]) => quotaForecast(b, wk, nowMs)).filter(Boolean);
-    const rank = { exhaust: 3, tight: 2, ok: 1, idle: 0 };
-    let primary = null;
-    for (const f of forecasts) {
-      if (!primary || (rank[f.status] ?? 0) > (rank[primary.status] ?? 0)) primary = f;
-    }
-    const status = primary ? primary.status : 'idle';
-    const label = pickByLang(
-      status === 'exhaust'
-        ? { 'zh-CN': '提前耗尽', 'zh-TW': '提前耗盡', yue: '提早用晒', en: 'Depleting early', ja: '早期枯渇予測' }
-        : status === 'tight'
-        ? { 'zh-CN': '配速偏紧', 'zh-TW': '配速偏緊', yue: '進度偏緊', en: 'Burning fast', ja: '消費やや速め' }
-        : status === 'ok'
-        ? { 'zh-CN': '配额充裕', 'zh-TW': '配額充裕', yue: '配額充裕', en: 'On track', ja: 'ペース良好' }
-        : { 'zh-CN': '待命充裕', 'zh-TW': '待命充裕', yue: '待命充裕', en: 'Standby', ja: '待機中' },
-      l
-    );
-    let detail = '';
-    if (primary) {
-      if (primary.willExhaust && primary.exhaustInMs !== null) {
-        const eta = shortEta(primary.exhaustInMs, l);
-        detail = pickByLang(
-          {
-            'zh-CN': `预计 ${eta}后耗尽`,
-            'zh-TW': `預計 ${eta}後耗盡`,
-            yue: `預計 ${eta}後用晒`,
-            en: `Est. empty in ${eta}`,
-            ja: `約${eta}で枯渇予測`,
-          },
-          l
-        );
-      } else if (primary.resetInMs > 0) {
-        const eta = shortEta(primary.resetInMs, l);
-        const endPct = Math.round(primary.endRemaining * 100);
-        detail = pickByLang(
-          {
-            'zh-CN': `${eta}后重置 · 预计结余 ${endPct}%`,
-            'zh-TW': `${eta}後重設 · 預計結餘 ${endPct}%`,
-            yue: `${eta}後重設 · 預計剩 ${endPct}%`,
-            en: `Resets in ${eta} · Est. ${endPct}% left`,
-            ja: `${eta}後に更新 · 予測残 ${endPct}%`,
-          },
-          l
-        );
-      }
-    }
-    return {
-      status,
-      label,
-      detail,
-      primary,
-      forecasts,
-    };
-  }
-
-  function axisMax(peak) {
-    const p = numOr(peak);
-    if (!(p > 0)) return 0;
-    const magnitude = Math.pow(10, Math.floor(Math.log(p) / Math.LN10));
-    const scaled = p / magnitude;
-    const step = scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10;
-    return step * magnitude;
-  }
-
-  function homeChartTicks(widths, axisWidth, gap = 8, columnGap = 2) {
-    const count = widths.length;
-    if (count === 0 || !(axisWidth > 0)) return [];
-    const column = (axisWidth - columnGap * (count - 1)) / count;
-    if (!(column > 0)) return [];
-    let widest = 0;
-    for (let i = 0; i < count; i++) {
-      if (widths[i] > widest) widest = widths[i];
-    }
-    const edgeShift = Math.max(0, widest / 2 - column / 2);
-    let step = 1;
-    while (step < count && step * (column + columnGap) < widest + gap + edgeShift) step += 1;
-    const boxes = [];
-    for (let i = count - 1; i >= 0; i -= step) {
-      const width = widths[i];
-      const centre = i * (column + columnGap) + column / 2;
-      const left = Math.min(Math.max(centre - width / 2, 0), Math.max(axisWidth - width, 0));
-      boxes.unshift({ index: i, left });
-    }
-    const kept = [];
-    for (let i = boxes.length - 1; i >= 0; i--) {
-      const box = boxes[i];
-      const next = kept[0];
-      if (next === undefined || box.left + widths[box.index] + gap <= next.left) kept.unshift(box);
-    }
-    return kept;
-  }
-
-  function createHomeModelColours() {
-    const assigned = new Map();
-    function preferred(id) {
-      let hash = 2166136261;
-      for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
-      return (hash >>> 0) % HOME_MODEL_COLOUR_COUNT;
-    }
-    return function assign(ids) {
-      const unique = Array.from(new Set(ids)).sort();
-      const out = {};
-      for (let i = 0; i < unique.length; i++) {
-        const id = unique[i];
-        if (assigned.has(id)) {
-          out[id] = assigned.get(id);
-          continue;
-        }
-        const used = new Set(assigned.values());
-        let colour = preferred(id);
-        while (used.size < HOME_MODEL_COLOUR_COUNT && used.has(colour)) {
-          colour = (colour + 1) % HOME_MODEL_COLOUR_COUNT;
-        }
-        assigned.set(id, colour);
-        out[id] = colour;
-      }
-      return out;
-    };
-  }
-
-  function durSec(d) {
-    if (!d) return 0;
-    return typeof d === 'object' ? toNum(d.seconds) + toNum(d.nanos) / 1e9 : toNum(d);
-  }
-
-  function tsSec(ts) {
-    if (!ts) return 0;
-    if (typeof ts === 'string') { const ms = Date.parse(ts); return Number.isFinite(ms) ? ms / 1000 : toNum(ts); }
-    return typeof ts === 'object' ? toNum(ts.seconds) + toNum(ts.nanos) / 1e9 : toNum(ts);
-  }
-
-  function fmtK(n) {
-    const v = toNum(n);
-    if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M';
-    if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
-    return String(Math.round(v));
-  }
-
-  function fmtInt(n) {
-    return toNum(n).toLocaleString();
-  }
-
-  function fmtPct(p, digits = 1) {
-    const v = toNum(p);
-    return v.toFixed(digits) + '%';
-  }
-
-  function fmtSec(s) {
-    const v = toNum(s);
-    if (v <= 0) return '—';
-    if (v < 1) return Math.round(v * 1000) + 'ms';
-    return v.toFixed(1) + 's';
-  }
-
-  function fmtResetTime(tsSeconds, langOrZh, nowSec) {
-    const n0 = numOr(nowSec);
-    const now = typeof n0 === 'number' ? n0 : Date.now() / 1000;
-    const sec = (tsSeconds && typeof tsSeconds === 'object' ? tsSec(tsSeconds) : toNum(tsSeconds)) - now;
-    const l = resolveLang(langOrZh);
-    if (sec <= 0) {
-      return pickByLang({ 'zh-CN': '即将刷新', 'zh-TW': '即將重設', yue: '就嚟重設', en: 'Refreshing', ja: '間もなく更新' }, l);
-    }
-    const d = Math.floor(sec / 86400);
-    const h = Math.floor((sec % 86400) / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    if (l === 'zh-CN') return d > 0 ? `${d}天${h}小时` : h > 0 ? `${h}小时${m}分` : `${Math.max(1, m)}分钟`;
-    if (l === 'zh-TW') return d > 0 ? `${d}天${h}小時` : h > 0 ? `${h}小時${m}分` : `${Math.max(1, m)}分鐘`;
-    if (l === 'yue') return d > 0 ? `${d}日${h}個鐘` : h > 0 ? `${h}個鐘${m}分` : `${Math.max(1, m)}分鐘`;
-    if (l === 'ja') return d > 0 ? `${d}日${h}時間` : h > 0 ? `${h}時間${m}分` : `${Math.max(1, m)}分`;
-    if (d > 0) return `${d}d ${h}h`;
-    if (h > 0) return `${h}h ${m}m`;
-    return `${Math.max(1, m)}m`;
-  }
+    const now = numOr(nowMs), spanMs = windowKey === 'weekly' ? 6048e5 : 18e6, r0 = numOr(bucket?.resetAt ?? bucket?.resetTime);
+    const resetMs = isN(r0) ? (r0 > 1e11 ? r0 : r0 * 1000) : (tsToMs(r0) || NaN);
+    const mk = (endRemaining, forecastDrop, willExhaust, exhaustInMs, paceRatio, status, resetAtMs, resetInMs, expectedRemaining = null, paceDelta = null, paceTrend = 'idle') => ({ window: windowKey, remaining: rem, endRemaining, forecastDrop, willExhaust, exhaustInMs, paceRatio, status, resetAtMs, resetInMs, expectedRemaining, paceDelta, paceTrend });
+    if (!fin(resetMs) || resetMs <= now) return mk(rem, 0, false, null, 0, rem < 1 ? 'ok' : 'idle', fin(resetMs) ? resetMs : null, 0);
+    const leftMs = mx(0, mn(spanMs, resetMs - now)), elapsedMs = mx(0, spanMs - leftMs), used = mx(0, 1 - rem);
+    const hasExp = leftMs > 0 && leftMs < spanMs && (rem < 0.995 || leftMs < spanMs * 0.98);
+    const expRem = hasExp ? +mx(0, mn(1, leftMs / spanMs)).toFixed(4) : null;
+    const paceDelta = expRem === null ? null : +(rem - expRem).toFixed(4);
+    const paceTrend = expRem === null ? 'idle' : ((rem <= 0.01 && expRem > 0.02) || paceDelta <= -0.05) ? 'fast' : paceDelta >= 0.05 ? 'slow' : 'on_track';
+    if (used < 0.005 || elapsedMs < 18e4) return mk(rem, 0, rem <= 0.005, rem <= 0.005 ? 0 : null, 0, rem <= 0.005 ? 'exhaust' : 'idle', resetMs, leftMs, expRem, paceDelta, paceTrend);
+    const burn = used / mx(elapsedMs, windowKey === 'weekly' ? 72e5 : 9e5), endRem = mx(0, mn(rem, rem - burn * leftMs));
+    const ideal = spanMs > 0 ? elapsedMs / spanMs : 0, pace = ideal > 0.02 ? used / ideal : used / 0.02, toZero = burn > 0 ? rem / burn : Infinity;
+    const exh = rem <= 0.01 || (toZero < leftMs * 0.95 && used >= 0.06);
+    return mk(endRem, mx(0, rem - endRem), exh, fin(toZero) && exh ? mx(0, rd(toZero)) : null, +pace.toFixed(2), exh ? 'exhaust' : pace > 1.18 && used >= 0.05 ? 'tight' : used < 0.01 ? 'idle' : 'ok', resetMs, leftMs, expRem, paceDelta, paceTrend);
+  };
+  const quotaPaceMeta = (fc, langOrZh) => {
+    if (!isObj(fc) || !isN(fc.expectedRemaining) || !fin(fc.expectedRemaining)) return null;
+    const l = resolveLang(langOrZh), rem = isN(fc.remaining) ? mx(0, mn(1, fc.remaining)) : 0, exp = mx(0, mn(1, fc.expectedRemaining));
+    const delta = isN(fc.paceDelta) ? fc.paceDelta : +(rem - exp).toFixed(4);
+    const trend = fc.paceTrend === 'fast' || fc.paceTrend === 'slow' || fc.paceTrend === 'on_track' ? fc.paceTrend : fc.paceTrend === 'steady' ? 'on_track' : ((rem <= 0.01 && exp > 0.02) || delta <= -0.05 ? 'fast' : delta >= 0.05 ? 'slow' : 'on_track');
+    const sev = trend === 'fast' ? (rem <= 0.15 || delta <= -0.2 ? 2 : 1) : 0;
+    const label = t8(trend === 'fast' ? 10 : trend === 'slow' ? 12 : 11, l);
+    const remPct = rd(rem * 100), expPct = rd(exp * 100), signedDiff = remPct - expPct, diffPct = M.abs(signedDiff);
+    const expectedText = t8(13, l).replace('{p}', S(expPct));
+    const onFill = exp <= rem;
+    const diffTag = trend === 'fast' && diffPct > 0 ? ` (-${diffPct}%)` : trend === 'slow' && diffPct > 0 ? ` (+${diffPct}%)` : '';
+    const full = `${expectedText} · ${label}${diffTag}`;
+    return { expectedRemaining: exp, expectedPct: expPct, remainingPct: remPct, delta, signedDiff, diffPct, trend, sev, onFill, label, expectedText, detail: expectedText, full };
+  };
+  const durSec = (d) => (!d ? 0 : isObj(d) ? toNum(d.seconds) + toNum(d.nanos) / 1e9 : toNum(d));
+  const tsSec = (ts) => (!ts ? 0 : isS(ts) ? (fin(Date.parse(ts)) ? Date.parse(ts) / 1000 : toNum(ts)) : durSec(ts));
+  const Q_IDX = { exhaust: 5, tight: 6, ok: 7, idle: 8 };
+  const capW = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '');
+  const fmtEff = (e) => (!e || e === 'n' || e === 'tiered' || e === 'default' ? '' : e === 'xhigh' ? 'XHigh' : e === 'extra-high' ? 'Extra High' : capW(e));
+  const normRollupModel = (raw) => {
+    if (!isS(raw) || !raw) return S(raw || 'Unknown');
+    const t = raw.trim();
+    if (!t) return 'Unknown';
+    const al = ROLLUP_ALIAS[t.toLowerCase()];
+    if (al) return al;
+    const cl = t.replace(/\s*\[\s*\d+(?:\.\d+)?\s*[km](?:-context)?\s*\]/ig, '').trim();
+    const n = cl.toLowerCase().replace(/^model[-_]+(?!placeholder)/, '').replace(/(\d)[._-](\d)/g, '$1.$2').replace(/[\s()_]+/g, '-').replace(/(?:^|-)tiered(?=-|$)/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    let m = n.match(/^gemini-(3(?:\.\d+)?|2\.5)-(flash-lite|flash|pro|ultra|lite)(?:-(n|xhigh|extra-high|extra|high|medium|low|thinking|default))?(?:-[a-z])?$/);
+    if (m) { const f = m[2].split('-').map(capW).join(' '), e = fmtEff(m[3]); return `Gemini ${m[1]} ${f}${e ? ` (${e})` : ''}`; }
+    m = n.match(/^gemini-(?:4-)?(neon|carbon|argon|hydrogen|helium|pro|flash(?:-next)?|ultra|lite)(?:-(?:[a-z]-)?(xhigh|extra-high|extra|high|medium|low|thinking|default|n)(?:-[a-z])?|-[a-z])?$/);
+    if (m) { const e = fmtEff(m[2]); return `Gemini ${m[1].split('-').map(capW).join(' ')}${e ? ` (${e})` : ''}`; }
+    m = n.match(/^gemini-4(?:\.\d+)?(?:-(n|xhigh|extra-high|extra|high|medium|low|thinking|default))?$/);
+    if (m) { const e = fmtEff(m[1]); return `Gemini 4${e ? ` (${e})` : ''}`; }
+    m = n.match(/^(?:gemini-pro-)?orchestrator(?:-(neon|carbon|argon|hydrogen|helium))?$/);
+    if (m) return `Orchestrator${m[1] ? ` (${capW(m[1])})` : ''}`;
+    m = n.match(/^claude-(sonnet|opus|haiku)-(\d+(?:\.\d+)?)(?:-(thinking|extra-high|xhigh|high|medium|low|max))?(?:-\d{8})?$/);
+    if (m) { const e = fmtEff(m[3]); return `Claude ${capW(m[1])} ${m[2]}${e ? ` (${e})` : ''}`; }
+    return t;
+  };
 
   return {
-    HOME_HEAT_WEEKS,
-    HOME_HEAT_RAMP,
-    HOME_HEAT_STEPS,
-    HOME_CHART_DAYS,
-    HOME_MODEL_ROWS,
-    HOME_RANGES,
-    HOME_BOOKS,
-    resolveLang,
-    homeRangeLabel,
-    homeBookTitle,
-    homeDayKey,
-    homeRangeStart,
-    formatHomeCount,
-    formatCompactTokens,
-    formatHomeHour,
-    homeShortDateFormat,
-    homeShortDate,
-    isSubagentSummary,
-    extractWorkspaceId,
-    analyzeTrajectoryForUsage,
-    mergeUsageRecordDelta,
-    homeHeatGrid,
-    aggregateUsageRollup,
-    quotaGroupKind,
-    quotaGroupLabel,
-    quotaRemaining,
-    quotaWindows,
-    chooseQuotaGroup,
-    shortEta,
-    quotaForecast,
-    groupQuotaPace,
-    axisMax,
-    homeChartTicks,
-    createHomeModelColours,
-    durSec,
-    tsSec,
-    fmtK,
-    fmtInt,
-    fmtPct,
-    fmtSec,
-    fmtResetTime,
+    HOME_CHART_DAYS: 30, HOME_MODEL_ROWS: 6, HOME_RANGES, HOME_BOOKS,
+    resolveLang, homeDayKey: hDayK, formatHomeCount: fmtHC, formatHomeHour: fmtHH,
+    isSubagentSummary: isSub, extractWorkspaceId: extWs, homeHeatGrid: hGrid, quotaGroupKind, quotaRemaining, quotaWindows, shortEta, quotaForecast, quotaPaceMeta, durSec, tsSec,
+    analyzeTrajectoryForUsage: (t0, s0, cid) => {
+      const t = t0?.response?.trajectory || t0?.trajectory || t0 || {}, st = isA(t.steps) ? t.steps : [], gmL = isA(t.generatorMetadata) ? t.generatorMetadata : [], sTm = new Map();
+      for (let i = 0; i < st.length; i++) { const ms = tsToMs(st[i]?.metadata?.createdAt || st[i]?.createdAt); if (ms > 0) sTm.set(i, ms); }
+      const cMs = tsToMs(s0?.createdTime) || tsToMs(t?.metadata?.createdAt) || 0, lMs = tsToMs(s0?.lastModifiedTime) || 0, fbMs = lMs || cMs || 0;
+      const span = mx(1, toNum(s0?.stepCount ?? t0?.numTotalSteps ?? st.length ?? 1)), days = {};
+      let calls = 0;
+      for (const gm of gmL) {
+        const val = gm?.metadata?.value || gm?.chatModel, u = val && (val.usage || val.retryInfos?.[val.retryInfos.length - 1]?.usage || gm?.usage);
+        if (!u) continue;
+        const i0 = toNum(u.inputTokens), cr = toNum(u.cacheReadTokens), cw = toNum(u.cacheWriteTokens), o0 = toNum(u.outputTokens), tot = i0 + cr + cw + o0;
+        if (tot <= 0 && !i0 && !o0) continue;
+        calls += 1;
+        const sI = isA(gm.stepIndices) ? gm.stepIndices : [];
+        let ts = 0;
+        for (const idx of sI) if ((ts = sTm.get(numOr(idx)) || 0)) break;
+        if (!ts) {
+          const cm = tsToMs(val?.chatStartMetadata?.createdAt);
+          ts = cm > 0 ? cm : !st.length && cMs > 0 && lMs > cMs && sI.length > 0 ? rd(cMs + mn(1, mx(0, toNum(sI[0]) / span)) * (lMs - cMs)) : fbMs;
+        }
+        if (!ts) continue;
+        const d = new Date(ts), day = days[hDayK(d)] ||= mkDay(), mod = day.models[cleanM(val)] ||= mkMod();
+        for (const o of [day, mod]) { o.calls += 1; o.input += i0; o.output += o0; o.cacheRead += cr; o.cacheWrite += cw; o.total += tot; }
+        day.hours[d.getHours()] = (day.hours[d.getHours()] || 0) + 1;
+      }
+      return {
+        cascadeId: S(cid || t.cascadeId || ''),
+        stepCount: mx(toNum(s0?.stepCount), toNum(t0?.numTotalSteps), st.length),
+        lastModifiedSec: toNum(s0?.lastModifiedSec) || toNum(s0?.lastModifiedTime?.seconds) || (lMs > 0 ? fl(lMs / 1000) : 0),
+        gmCount: toNum(t0?.numTotalGeneratorMetadata ?? gmL.length),
+        subagent: isSub(s0, cid), workspace: extWs(s0, t), parentId: extPar(s0, t, cid), calls, days,
+      };
+    },
+    mergeUsageRecordDelta: (b0, d0, nm = {}) => {
+      if (!b0?.days) return d0;
+      const days = {};
+      for (const src of [b0.days, d0?.days]) {
+        for (const dk in src || {}) {
+          const dd = src[dk];
+          if (!dd) continue;
+          const dst = days[dk] ||= mkDay();
+          for (const k of M_KEYS) dst[k] += toNum(dd[k]);
+          addHrs(dst.hours, dd.hours);
+          for (const mk in dd.models || {}) if (dd.models[mk]) { const dm = dst.models[mk] ||= mkMod(); for (const k of M_KEYS) dm[k] += toNum(dd.models[mk][k]); }
+        }
+      }
+      const cid = S(nm.cascadeId ?? d0?.cascadeId ?? b0.cascadeId ?? '');
+      const p = S(nm.parentId ?? d0?.parentId ?? b0.parentId ?? '').trim(), r = S(nm.rootId ?? d0?.rootId ?? b0.rootId ?? '').trim();
+      const sp = eqId(p, cid) || (!p && eqId(r, cid)), bp = eqId(b0.parentId, cid) || (!b0.parentId && eqId(b0.rootId || b0.rootConversationId, cid));
+      return {
+        cascadeId: cid, stepCount: toNum(nm.stepCount ?? d0?.stepCount ?? b0.stepCount ?? 0),
+        lastModifiedSec: toNum(nm.lastModifiedSec ?? d0?.lastModifiedSec ?? b0.lastModifiedSec ?? 0),
+        gmCount: toNum(nm.gmCount ?? d0?.gmCount ?? b0.gmCount ?? 0),
+        subagent: sp ? false : Boolean(nm.subagent ?? d0?.subagent ?? (bp ? false : b0.subagent)),
+        workspace: S(nm.workspace ?? d0?.workspace ?? b0.workspace ?? ''), parentId: sp ? '' : p, calls: toNum(b0.calls) + toNum(d0?.calls), days,
+      };
+    },
+    aggregateUsageRollup: (recs, rId, bPk, zh, nowD, opts = {}) => {
+      const list = isA(recs) ? recs : [], rObj = HOME_RANGES.find((r) => r.id === rId) || HOME_RANGES[0], st0 = hRngS(rObj.days, nowD);
+      const inR = (d) => st0 === null || d >= st0, wsF = isS(opts?.workspace) && opts.workspace && opts.workspace !== 'all' ? opts.workspace : '', incA = opts?.includeArchived !== false;
+      const metricMode = opts?.metricMode === 'billable' ? 'billable' : 'all';
+      const pickTok = (o) => {
+        if (!o) return 0;
+        const tot = toNum(o.total);
+        if (metricMode !== 'billable') return tot;
+        return o.input != null || o.output != null || o.cacheWrite != null
+          ? mx(0, toNum(o.input) + toNum(o.cacheWrite) + toNum(o.output))
+          : mx(0, tot - toNum(o.cacheRead));
+      };
+      const byId = new Map();
+      for (const r of list) if (r?.cascadeId) byId.set(r.cascadeId, r);
+      const walk = (rec, fn) => { for (let c = rec, h = 0; c && h < 5; h++) { const v = fn(c); if (v) return v; if (!c.parentId || eqId(c.parentId, c.cascadeId)) break; c = byId.get(c.parentId); } return ''; };
+
+      let totT = 0, mT = 0, subT = 0, totC = 0, totIn = 0, totCR = 0, hasA = false;
+      const cc = [0, 0, 0, 0], sets = [new Set(), new Set(), new Set(), new Set()], actD = new Set();
+      const hrs = new Array(24).fill(0), mTot = {}, dTot = {}, dMod = {}, wsM = {};
+
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i];
+        if (!rec?.days) continue;
+        const rid = rec.cascadeId || S(i), isC = !!rec._cold, cN = isC ? mx(1, toNum(rec._sc || 1)) : 1;
+        const bump = (idx) => (isC ? (cc[idx] += cN) : sets[idx].add(rid));
+        const isS0 = !!(rec.subagent && !eqId(rec.parentId, rec.cascadeId) && (rec.parentId || !eqId(rec.rootId || rec.rootConversationId, rec.cascadeId)));
+        const isA0 = !!walk(rec, (c) => c.archived);
+        if (!isS0 && isA0) hasA = true;
+        const wsId = S(walk(rec, (c) => c.workspace) || ''), dKs = Object.keys(rec.days), okW = !wsF || wsId === wsF;
+        if (!isS0 && isA0 && okW && dKs.some((dk) => inR(dk) && (toNum(rec.days[dk]?.total) > 0 || toNum(rec.days[dk]?.calls) > 0))) bump(2);
+        if (!incA && isA0) continue;
+
+        const wsE = wsId ? (wsM[wsId] ||= { id: wsId, tokens: 0, s: new Set(), c: 0 }) : null;
+        let hitS = false, hitW = false;
+        const cMod = isC && !isS0 ? new Set() : null;
+        for (const dk of dKs) {
+          const day = rec.days[dk];
+          if (!day) continue;
+          const rawDT = toNum(day.total), dT = pickTok(day), dC = toNum(day.calls), okR = inR(dk);
+          if (wsE && okR) { wsE.tokens += dT; if (!isS0 && (rawDT > 0 || dC > 0)) isC ? (!hitW && (wsE.c += cN, hitW = true)) : wsE.s.add(rid); }
+          if (!okW) continue;
+          dTot[dk] = (dTot[dk] || 0) + dT;
+          if (day.models) {
+            for (const mId in day.models) {
+              const mt = pickTok(day.models[mId]);
+              if (metricMode !== 'billable' || mt > 0) { const dm = dMod[dk] ||= {}, nm = normRollupModel(mId); dm[nm] = (dm[nm] || 0) + mt; }
+            }
+          }
+          if (!okR) continue;
+          if (rawDT > 0 || dC > 0) { if (dk !== '1970-01-01') actD.add(dk); if (!hitS) { hitS = true; if (isS0) bump(3); else { bump(0); if (!isA0) bump(1); } } }
+          totT += dT;
+          if (isS0) subT += dT; else mT += dT;
+          totC += dC;
+          const dCR = toNum(day.cacheRead);
+          totIn += toNum(day.input) + dCR + toNum(day.cacheWrite);
+          totCR += dCR;
+          addHrs(hrs, day.hours);
+          for (const mId in day.models || {}) {
+            const md = day.models[mId], nm = normRollupModel(mId), en = mTot[nm] ||= { id: nm, ...mkMod(), tokens: 0, subagentTokens: 0, s: new Set(), c: 0 }, mt = pickTok(md);
+            for (const k of M_KEYS) if (k !== 'total') en[k] += toNum(md[k]);
+            en.tokens += mt;
+            if (isS0) en.subagentTokens += mt;
+            else if (cMod) { if (!cMod.has(nm)) { cMod.add(nm); en.c += cN; } }
+            else en.s.add(rid);
+          }
+        }
+      }
+
+      let bH = 0, hS = 0;
+      for (let h = 0; h < 24; h++) { hS += hrs[h]; if (hrs[h] > hrs[bH]) bH = h; }
+      const models = Object.values(mTot).map(({ s, c, ...m }) => { const inp = m.input + m.cacheRead + m.cacheWrite; return { ...m, cacheHitRate: inp > 0 ? m.cacheRead / inp : null, sessions: s.size + c }; }).sort((a, b) => b.tokens - a.tokens || b.calls - a.calls || a.id.localeCompare(b.id));
+      const workspaces = Object.values(wsM).map((w) => ({ id: w.id, tokens: w.tokens, sessions: w.s.size + w.c })).filter((w) => w.tokens > 0 || w.sessions > 0).sort((a, b) => b.tokens - a.tokens || a.id.localeCompare(b.id));
+
+      let funBook = null;
+      if (totT > 0) {
+        const pk = isN(bPk) && fin(bPk) ? mx(0, mn(0.999999, bPk)) : 0.07;
+        let idx = mn(HOME_BOOKS.length - 1, fl(pk * HOME_BOOKS.length));
+        while (idx >= 0 && totT < HOME_BOOKS[idx].tokens) idx -= 1;
+        if (idx >= 0) { const b = HOME_BOOKS[idx], l = resolveLang(zh); funBook = t8(metricMode === 'billable' ? 9 : 0, l).replace('{c}', fmtHC(mx(1, rd(totT / b.tokens)))).replace('{t}', hBkT(b, l)); }
+      }
+      const cSt = hRngS(rObj.days > 0 && rObj.days < 30 ? rObj.days : 30, nowD);
+      return {
+        metricMode,
+        sessions: sets[0].size + cc[0], activeSessions: sets[1].size + cc[1], archivedSessions: sets[2].size + cc[2], hasArchived: hasA, subagentSessions: sets[3].size + cc[3],
+        calls: totC, tokens: totT, mainTokens: mT, subagentTokens: subT, totalInput: totIn, cacheReadTokens: totCR,
+        cacheHitRate: totIn > 0 ? totCR / totIn : null, activeDays: actD.size,
+        peakHour: hS > 0 ? fmtHH(bH, zh) : null, model: models[0]?.id || null,
+        grid: hGrid(dTot, nowD), funBook, models,
+        modelDays: Object.keys(dMod).filter((dk) => dk >= cSt).sort().map((dk) => ({ date: dk, models: dMod[dk] })),
+        workspaces,
+      };
+    },
+    homeRangeLabel: (r, l) => ((r = isS(r) ? HOME_RANGES.find((x) => x.id === r) || HOME_RANGES[0] : r) ? (r.labels && (r.labels[resolveLang(l)] ?? r.labels.en)) || r.labelEn || '' : ''),
+    formatCompactTokens: (c) => { const v = toNum(c); for (const [b, u] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']]) { const s = rd((v / b) * 10) / 10; if (s >= 1) return s + u; } return S(rd(v)); },
+    homeShortDateFormat: (l) => new Intl.DateTimeFormat(pick8('zh-CN,zh-TW,en-US,ja-JP,ko-KR,es-ES,fr-FR,de-DE,tr-TR,vi-VN,pt-BR'.split(','), l), { month: 'short', day: 'numeric' }),
+    homeShortDate: (f, d) => { const p = S(d || '').split('-'); return p.length === 3 ? f.format(new Date(+p[0], +p[1] - 1, +p[2])) : S(d || ''); },
+    quotaGroupLabel: (g, l) => Q_KIND_LBL[quotaGroupKind(g)] || S(g?.name || g?.id || '').trim() || t8(3, l),
+    chooseQuotaGroup: (groups, models, sid) => {
+      const list = isA(groups) ? groups.filter(isObj) : [];
+      if (!list.length) return null;
+      if (sid) { const hit = list.find((g) => g.id === sid || g.name === sid); if (hit) return hit; }
+      const byK = (k) => list.find((g) => quotaGroupKind(g) === k), ms = (isA(models) ? models.join(' ') : S(models || '')).toLowerCase();
+      return (/claude|anthropic|sonnet|opus|haiku|gpt|openai|o1|o3|o4/.test(ms) ? byK('claude') : /gemini|carbon|hydrogen|neon|argon|helium|orchestrator|pro|flash/.test(ms) ? byK('gemini') : null) || list.find((g) => quotaWindows(g).length > 0) || list[0];
+    },
+    groupQuotaPace: (group, langOrZh, nowMs = Date.now()) => {
+      const l = resolveLang(langOrZh), forecasts = quotaWindows(group).map(([wk, b]) => quotaForecast(b, wk, nowMs)).filter(Boolean), rank = { exhaust: 3, tight: 2, ok: 1, idle: 0 };
+      let primary = null;
+      for (const f of forecasts) if (!primary || (rank[f.status] ?? 0) > (rank[primary.status] ?? 0)) primary = f;
+      const status = primary ? primary.status : 'idle';
+      const det = !primary ? '' : primary.willExhaust && primary.exhaustInMs !== null ? t8(1, l).replace('{e}', shortEta(primary.exhaustInMs, l)) : primary.resetInMs > 0 ? t8(2, l).replace('{e}', shortEta(primary.resetInMs, l)).replace('{p}', S(rd(primary.endRemaining * 100))) : '';
+      return { status, label: t8(Q_IDX[status] ?? 8, l), detail: det, primary, forecasts };
+    },
+    axisMax: (peak) => {
+      const p = numOr(peak);
+      if (!(p > 0)) return 0;
+      const m = 10 ** fl(M.log10(p)), s = p / m;
+      return (s <= 1 ? 1 : s <= 2 ? 2 : s <= 2.5 ? 2.5 : s <= 5 ? 5 : 10) * m;
+    },
+    homeChartTicks: (widths, axisW, gap = 8, colGap = 2) => {
+      const n = widths.length, col = n && axisW > 0 ? (axisW - colGap * (n - 1)) / n : 0;
+      if (!(col > 0)) return [];
+      const w0 = mx(0, ...widths), need = w0 + gap + mx(0, (w0 - col) / 2);
+      let step = 1;
+      while (step < n && step * (col + colGap) < need) step += 1;
+      const boxes = [], kept = [];
+      for (let i = n - 1; i >= 0; i -= step) boxes.unshift({ index: i, left: mn(mx(i * (col + colGap) + (col - widths[i]) / 2, 0), mx(axisW - widths[i], 0)) });
+      for (let i = boxes.length - 1; i >= 0; i--) if (!kept[0] || boxes[i].left + widths[boxes[i].index] + gap <= kept[0].left) kept.unshift(boxes[i]);
+      return kept;
+    },
+    fmtPct: (p, d = 1) => toNum(p).toFixed(d) + '%',
+    fmtSec: (s) => { const v = toNum(s); return v <= 0 ? '—' : v < 1 ? rd(v * 1000) + 'ms' : v.toFixed(1) + 's'; },
+    fmtResetTime: (ts, l, nowS) => { const n0 = numOr(nowS), sec = (isObj(ts) ? tsSec(ts) : toNum(ts)) - (isN(n0) ? n0 : Date.now() / 1000); return sec <= 0 ? t8(4, l) : fmtEtaSec(sec, resolveLang(l)); },
   };
 });

@@ -6,8 +6,11 @@ const path = require('path');
 const {
   PID_FILE,
   REMOVE_EXPRESSION,
+  SWARM_I18N_REMOVE_EXPRESSION,
+  redactSensitiveUrl,
   readPort,
   listPages,
+  listSwarmTargets,
   CdpSession,
   readPidFromLockFile,
   isExpectedDaemonProcess,
@@ -19,14 +22,30 @@ const REDLINE_DIR_SEGMENTS = new Set([
   'prism-knowledge-space',
   'antigravity-spark',
 ]);
-const PURGE_EXACT_FILES = [
+let sharedPurgeDataFiles = null;
+try {
+  const manifestMod = require('./src/platform/install-manifest.cjs');
+  if (Array.isArray(manifestMod?.PURGE_DATA_FILES) && manifestMod.PURGE_DATA_FILES.length > 0) {
+    sharedPurgeDataFiles = [...manifestMod.PURGE_DATA_FILES];
+  }
+} catch {}
+const PURGE_EXACT_FILES = sharedPurgeDataFiles || [
   'obsidian-prism-config.backup.json',
   'obsidian-prism-thought.json',
   'obsidian-prism-thought-cache.json',
   USAGE_ROLLUP_CACHE_FILENAME,
+  'obsidian-prism-storage-guard-state.json',
   'obsidian-prism-sidebar.json',
   'obsidian-prism-sidebar.json.lock',
   'obsidian-prism-wallpaper.json',
+  'obsidian-prism-suggester.json',
+  'llm-profiles.json',
+  'project-partitions.json',
+  'obsidian-prism-proxy.json',
+  'obsidian-prism-network-proxy.json',
+  'obsidian-prism-we-props.json',
+  'obsidian-prism-drafts.json',
+  'obsidian-prism-mascot-bond.json',
 ];
 
 function parseCliArgs(argv = process.argv.slice(2)) {
@@ -139,6 +158,31 @@ function resolveSafeTelemetryDir(hostConfigDir, geminiRoot, envTelemetryDir) {
   return defaultDir;
 }
 
+function resolveSafeAddonsDir(hostConfigDir, geminiRoot, envAddonsDir) {
+  const rawOverride = typeof envAddonsDir === 'string' ? envAddonsDir.trim() : '';
+  if (rawOverride) {
+    const candidate = path.resolve(rawOverride);
+    if (hasRedlineSegment(candidate)) return null;
+    const allowedRoots = [
+      geminiRoot,
+      path.join(os.homedir(), '.gemini'),
+      os.tmpdir(),
+    ].filter(Boolean);
+    const matchedRoot = allowedRoots.find(
+      (root) => isWithinOrEqualDir(candidate, root) && normalizeCmpPath(candidate) !== normalizeCmpPath(root)
+    );
+    if (!matchedRoot) return null;
+    const segs = candidate.split(/[\\/]+/).filter(Boolean);
+    const owned = segs.some((s) => s.toLowerCase() === 'addons' || s.toLowerCase() === 'obsidian-prism');
+    if (!owned || hasSymlinkInChain(candidate, matchedRoot)) return null;
+    return candidate;
+  }
+  if (!geminiRoot) return null;
+  const defaultDir = path.join(geminiRoot, 'antigravity', 'sidecar_data', 'obsidian-prism', 'addons');
+  if (hasRedlineSegment(defaultDir) || hasSymlinkInChain(defaultDir, geminiRoot)) return null;
+  return defaultDir;
+}
+
 function purgeUserPluginData(opts = {}) {
   // 绝对红线：严禁触碰 conversations_archive、Antigravity-Spark、prism-knowledge-space
   const purgedPaths = [];
@@ -178,6 +222,50 @@ function purgeUserPluginData(opts = {}) {
       if (!telStat.isSymbolicLink() && telStat.isDirectory()) {
         fs.rmSync(telemetryDir, { recursive: true, force: true });
         purgedPaths.push(telemetryDir);
+      }
+    } catch {}
+  }
+
+  const envAddons = opts.addonsDir !== undefined ? opts.addonsDir : process.env.AG_PRISM_ADDONS_DIR;
+  const addonsDir = resolveSafeAddonsDir(hostConfigDir, geminiRoot, envAddons);
+  if (addonsDir && fs.existsSync(addonsDir)) {
+    try {
+      const addonsStat = fs.lstatSync(addonsDir);
+      if (!addonsStat.isSymbolicLink() && addonsStat.isDirectory()) {
+        fs.rmSync(addonsDir, { recursive: true, force: true });
+        purgedPaths.push(addonsDir);
+      }
+    } catch {}
+  }
+
+  const sidecarPluginDir = geminiRoot ? path.join(geminiRoot, 'antigravity', 'sidecar_data', 'obsidian-prism') : null;
+  if (sidecarPluginDir && !hasRedlineSegment(sidecarPluginDir) && !hasSymlinkInChain(sidecarPluginDir, geminiRoot) && fs.existsSync(sidecarPluginDir)) {
+    try {
+      const spStat = fs.lstatSync(sidecarPluginDir);
+      if (!spStat.isSymbolicLink() && spStat.isDirectory()) {
+        for (const f of ['obsidian-prism-wallpaper.json', 'obsidian-prism-we-props.json', '.bundle-cache.json']) {
+          const fp = path.join(sidecarPluginDir, f);
+          if (safeUnlinkNoSymlink(fp)) purgedPaths.push(fp);
+        }
+        for (const entry of fs.readdirSync(sidecarPluginDir, { withFileTypes: true })) {
+          if (entry.isSymbolicLink()) continue;
+          if (entry.isFile() && /-cache\.json$/i.test(entry.name)) {
+            const fp = path.join(sidecarPluginDir, entry.name);
+            if (safeUnlinkNoSymlink(fp)) purgedPaths.push(fp);
+          }
+        }
+        for (const d of ['dlc', 'we-scene-props', '.bundle-cache']) {
+          const dp = path.join(sidecarPluginDir, d);
+          if (!hasRedlineSegment(dp) && !hasSymlinkInChain(dp, sidecarPluginDir) && fs.existsSync(dp)) {
+            try {
+              const dStat = fs.lstatSync(dp);
+              if (!dStat.isSymbolicLink() && dStat.isDirectory()) {
+                fs.rmSync(dp, { recursive: true, force: true });
+                purgedPaths.push(dp);
+              }
+            } catch {}
+          }
+        }
       }
     } catch {}
   }
@@ -317,9 +405,28 @@ async function main(argv = process.argv.slice(2), opts = {}) {
         const session = await CdpSession.connect(page.webSocketDebuggerUrl);
         try {
           const res = await session.evaluate(REMOVE_EXPRESSION);
-          console.log(`[✓] 已恢复原生界面: ${page.title || page.url} (清理节点 ${res?.removed ?? 0})`);
+          const safeTitle = redactSensitiveUrl(page.title || page.url || '');
+          console.log(`[✓] 已恢复原生界面: ${safeTitle} (清理节点 ${res?.removed ?? 0})`);
         } finally {
           session.close();
+        }
+      }
+    }
+    let swarmTargets = [];
+    try {
+      swarmTargets = await listSwarmTargets(port);
+    } catch {}
+    if (Array.isArray(swarmTargets) && swarmTargets.length > 0) {
+      for (const target of swarmTargets) {
+        let session = null;
+        try {
+          session = await CdpSession.connect(target.webSocketDebuggerUrl, 2000);
+          await session.evaluate(SWARM_I18N_REMOVE_EXPRESSION);
+          const safeTitle = redactSensitiveUrl(target.title || target.url || 'Swarm');
+          console.log(`[✓] 已恢复原生 Swarm 面板: ${safeTitle}`);
+        } catch {
+        } finally {
+          if (session) session.close();
         }
       }
     }
@@ -340,10 +447,12 @@ if (require.main === module) {
 
 module.exports = {
   USAGE_ROLLUP_CACHE_FILENAME,
+  PURGE_EXACT_FILES,
   DAEMON_STOP_POLL_MS,
   DAEMON_STOP_GRACEFUL_TIMEOUT_MS,
   DAEMON_STOP_SIGKILL_WAIT_MS,
   parseCliArgs,
+  resolveSafeAddonsDir,
   purgeUserPluginData,
   terminatePidAndWait,
   stopPidFile,

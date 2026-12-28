@@ -5,6 +5,8 @@ import {opendir,lstat} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import fsSafe from '../../../../src/utils/fs-safe.cjs';
+const {resolveTrustedWindowsGeminiRootJunction} = fsSafe;
 export const conversationId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const DISCOVERY_LSTAT_CONCURRENCY = 24;
@@ -14,7 +16,12 @@ async function stampInfo(file, directory = false) {
   if (s.isSymbolicLink() || !(directory ? s.isDirectory() : s.isFile())) return null;
   const token = [s.size, s.mtimeNs, s.ctimeNs, s.ino].map(String).join(':');
   const mtimeMs = Number(s.mtimeNs) / 1e6;
-  return { token, mtimeMs: Number.isFinite(mtimeMs) && mtimeMs > 0 ? mtimeMs : 0 };
+  const size = Number(s.size);
+  return {
+   token,
+   mtimeMs: Number.isFinite(mtimeMs) && mtimeMs > 0 ? mtimeMs : 0,
+   size: Number.isFinite(size) && size >= 0 ? size : 0,
+  };
  } catch (e) {
   if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null;
   throw e;
@@ -26,12 +33,13 @@ async function stamp(file, directory = false) {
 }
 export async function discoverLocalConversations({host,home=homedir(),limit=20000}={}){
  if(!['app','ide'].includes(host))throw Error('Explicit conversation host is required');
- const base=join(home,'.gemini',host==='ide'?'antigravity-ide':'antigravity');
+ const rawBase=join(home,'.gemini',host==='ide'?'antigravity-ide':'antigravity');
+ const base=resolveTrustedWindowsGeminiRootJunction(rawBase,{homeDir:home})||rawBase;
  const files=new Map();let errors=0,visited=0;
  for(const [name,directory] of [['conversations',false],['brain',true]]){
   const root=join(base,name);
   try{
-   // Do not follow a redirected host root into another installation.
+   // Resolve only trusted Windows ~/.gemini/antigravity junctions; refuse any other redirected host root.
    if(!await stamp(base,true)||!await stamp(root,true))continue;
    const dir=await opendir(root);
    for await(const entry of dir){
@@ -56,20 +64,21 @@ export async function discoverLocalConversations({host,home=homedir(),limit=2000
    const [id,parts]=entries[idx];
    const readSignatureWithMeta=async()=>{
     const values=[];
-    let dbMtimeMs=0,fallbackMtimeMs=0;
+    let dbMtimeMs=0,dbSize=0,fallbackMtimeMs=0;
     for(const {file,directory}of parts){
      const info=await stampInfo(file,directory);
      if(info===null)return null;
      values.push([directory?'brain':'db',info.token]);
      if(!directory){
       if(info.mtimeMs>dbMtimeMs)dbMtimeMs=info.mtimeMs;
+      if(info.size>dbSize)dbSize=info.size;
       const walInfo=await stampInfo(file+'-wal');
       values.push(['wal',walInfo?walInfo.token:null]);
      }else if(info.mtimeMs>fallbackMtimeMs){
       fallbackMtimeMs=info.mtimeMs;
      }
     }
-    return {signature:digest(JSON.stringify(values)),mtimeMs:dbMtimeMs>0?dbMtimeMs:fallbackMtimeMs,dbMtimeMs};
+    return {signature:digest(JSON.stringify(values)),mtimeMs:dbMtimeMs>0?dbMtimeMs:fallbackMtimeMs,dbMtimeMs,dbSize};
    };
    const readSignature=async()=>{
     const meta=await readSignatureWithMeta();
@@ -77,7 +86,7 @@ export async function discoverLocalConversations({host,home=homedir(),limit=2000
    };
    try{
     const meta=await readSignatureWithMeta();
-    if(meta)results[idx]={id,signature:meta.signature,mtimeMs:meta.mtimeMs,dbMtimeMs:meta.dbMtimeMs,readSignature};
+    if(meta)results[idx]={id,signature:meta.signature,mtimeMs:meta.mtimeMs,dbMtimeMs:meta.dbMtimeMs,dbSize:meta.dbSize,readSignature};
    }catch{errors++;}
   }
  };
