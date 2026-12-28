@@ -7,7 +7,7 @@ description: Use when a task creates, modifies, compares, or verifies files, ima
 
 ## 核心原则
 
-让用户能直接看到、复查、复现实验结果。凡是生成了图片、报告、日志、临时文件、批处理结果或对比结果，都要说明放在哪里、怎么看、是否通过、哪里还有风险。
+让用户能直接看到、复查、复现实验结果。对保留的交付物和复验依据说明位置、查看方法、结论与风险。过程文件按 `temporary-artifact-cleanup` 随用随清，报告不引用已清理的路径。
 
 ## 产物位置
 
